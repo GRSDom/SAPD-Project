@@ -1,6 +1,6 @@
 # 0002 – Frontend platform and separation of game logic
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-10-19
 - **Deciders:** project team
 

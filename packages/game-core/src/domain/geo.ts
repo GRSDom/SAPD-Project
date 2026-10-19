@@ -18,7 +18,7 @@ export function distanceMeters(a: Position, b: Position): number {
   const h =
     Math.sin(dLat / 2) ** 2 +
     Math.cos(toRadians(a.lat)) * Math.cos(toRadians(b.lat)) * Math.sin(dLon / 2) ** 2;
-  return 2 * EARTH_RADIUS_METERS * Math.asin(Math.sqrt(h));
+  return 2 * EARTH_RADIUS_METERS * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
 export function isInsideGeofence(position: Position, geofence: Geofence): boolean {

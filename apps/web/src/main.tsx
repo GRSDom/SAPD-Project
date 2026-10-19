@@ -13,10 +13,12 @@ const demoRoute: Position[] = [
 
 function App() {
   const [inside, setInside] = useState(false);
-  useEffect(
-    () => simulatedLocation(demoRoute, 1500).watch((p) => setInside(isInsideGeofence(p, cathedral))),
-    [],
-  );
+  useEffect(() => {
+    const stop = simulatedLocation(demoRoute, 1500).watch((p) =>
+      setInside(isInsideGeofence(p, cathedral)),
+    );
+    return stop;
+  }, []);
   return <h1>{inside ? "Point of interest reached!" : "Walking…"}</h1>;
 }
 
