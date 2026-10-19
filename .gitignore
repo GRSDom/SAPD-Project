@@ -21,3 +21,6 @@ coverage/
 __pycache__/
 .venv/
 *.log
+
+# Course material (not ours to redistribute)
+docs/Introduction_to_Docker.pdf
