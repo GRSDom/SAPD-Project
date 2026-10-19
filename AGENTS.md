@@ -29,10 +29,19 @@ The course grades the **architecture and its justification**, so the two drivers
 
 See [ADR 0001](docs/decisions/0001-technology-stack.md). TypeScript monorepo with npm workspaces:
 
-- `apps/web` – React + Vite PWA (`vite-plugin-pwa`/Workbox), IndexedDB via Dexie, MapLibre on OpenStreetMap
+- `apps/web` – React + Vite PWA (`vite-plugin-pwa`/Workbox), MapLibre on OpenStreetMap: presentation and browser adapters only
 - `apps/api` – NestJS
-- `packages/shared` – domain types, event and sync schemas, geofence rules shared by client and server
+- `packages/game-core` – pure TypeScript game domain and rules, sync and conflict logic, and the ports (interfaces) to the outside world; see [ADR 0002](docs/decisions/0002-frontend-platform-and-game-core-separation.md)
 - Database: PostgreSQL + PostGIS
+
+### Architecture boundary (hexagonal)
+
+The client is a PWA today but must be replaceable by a native shell later, so **game rules never live in the UI or in platform code**:
+
+- `packages/game-core` must not import React, the DOM, Node APIs, NestJS or anything from `apps/*`. It talks to the outside only through ports (`LocationProvider`, `LocalStore`, `ApiClient`, `Clock`, `IdGenerator`).
+- Platform code (`navigator.geolocation`, IndexedDB/Dexie, `fetch`, service worker) lives in adapters inside `apps/web`; React components only call game-core use cases and render state.
+- A new rule or mechanic goes in `game-core` with unit tests that use fake adapters. Never add it to a component.
+- A simulated `LocationProvider` adapter exists for tests and for demos without walking around the city.
 
 Commands to install, run, test and lint: to be added here once the workspace is scaffolded.
 

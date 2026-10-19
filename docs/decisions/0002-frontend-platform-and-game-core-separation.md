@@ -1,0 +1,57 @@
+# 0002 – Frontend platform and separation of game logic
+
+- **Status:** proposed
+- **Date:** 2026-10-19
+- **Deciders:** project team
+
+## Context
+
+The course brief asks for a mobile **web** game built as a Progressive Web App ([project brief](../project-brief.md)). The team also thought of a more "Pokémon Go"-style native smartphone game, and wants to keep that option open: a PWA cannot read the position with the screen off or use the operating system's geofencing, while a native shell (Capacitor, React Native) can.
+
+If rules and mechanics live inside React components or browser APIs, going native later means a rewrite. Keeping them apart is also what the course grades: clear responsibilities and explicit patterns.
+
+## Options considered
+
+1. **PWA with game logic inside the React app** – fastest to start, but rules, geolocation and storage get tangled with the UI and the browser.
+2. **PWA with a framework-free game core behind ports (Hexagonal / Ports and Adapters)** – a little more structure up front; the platform becomes a replaceable adapter.
+3. **Native app (React Native / Expo) now** – outside the brief, needs tutor approval, and the frontend would be rewritten.
+
+## Decision
+
+Option 2: the client is a PWA now, built so that the platform can change later.
+
+**`packages/game-core`** (replaces `packages/shared` from ADR 0001) holds everything that is not platform-specific:
+
+- domain model: POI, geofence, mission, quiz, badge, team, player progress;
+- rules: geofence matching, mission progression, scoring, badge awarding, team challenges;
+- event and sync types and schemas, the outbox of pending events, conflict resolution;
+- **ports**, i.e. the interfaces to the outside world: `LocationProvider`, `LocalStore` (progress and outbox), `ApiClient`, `Clock`, `IdGenerator`.
+
+It is pure TypeScript with no framework: no React, DOM, Node or NestJS imports. It is compiled with only the ES library (no `DOM`, no Node types), so touching `window` or `navigator` fails the build.
+
+**Adapters** implement the ports in each app:
+
+| Port | `apps/web` (now) | Native shell (maybe later) | Tests and demo |
+|---|---|---|---|
+| `LocationProvider` | `navigator.geolocation` | Capacitor / React Native location, background geofencing | **simulated route** |
+| `LocalStore` | IndexedDB (Dexie) | SQLite | in memory |
+| `ApiClient` | `fetch` plus service worker | `fetch` | fake server |
+
+`apps/web` contains only presentation (React components, map rendering, service worker) and the browser adapters. The UI calls game-core use cases and renders their state; it never decides rules itself. `apps/api` imports `game-core` for validation and sync reconciliation, and implements server-side geofence queries with PostGIS.
+
+**Enforcement:**
+
+- `game-core` TypeScript config without DOM and Node types;
+- an ESLint import rule (or dependency-cruiser) blocking `game-core` from importing anything from `apps/*` or UI libraries;
+- game-core tests run in plain Node with fake adapters, no browser needed.
+
+Patterns applied: Hexagonal architecture, Strategy (replaceable platform adapters), Outbox (offline event queue).
+
+## Consequences
+
+- Moving to Capacitor or React Native later means writing new adapters and a new UI shell; rules, sync and tests stay untouched.
+- The simulated `LocationProvider` is also the **demo tool**: the game can be shown in class without walking around the city.
+- Rules can be unit-tested fast and deterministically, without a map, a browser or GPS.
+- Extra up-front effort: ports must be designed deliberately and the boundary kept clean in every PR.
+- Geofence logic still exists twice (on the device for offline, PostGIS on the server); both must be tested against the same cases from `game-core`.
+- AR and background location are explicitly out of scope for the PWA.
