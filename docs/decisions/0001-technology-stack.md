@@ -26,7 +26,7 @@ Option 1:
 | Layer | Choice | Why |
 |---|---|---|
 | Language | TypeScript | Shared types for POIs, events and sync payloads |
-| Repo layout | Monorepo with npm workspaces: `apps/web`, `apps/api`, `packages/shared` | One clone, one PR per feature across client and server; npm ships with Node, no extra tool |
+| Repo layout | Monorepo with npm workspaces: `apps/web`, `apps/api`, `packages/game-core` (see [ADR 0002](0002-frontend-platform-and-game-core-separation.md)) | One clone, one PR per feature across client and server; npm ships with Node, no extra tool |
 | Runtime | Node.js LTS (≥ 24), same major pinned in Docker images | |
 | Client | React + Vite + `vite-plugin-pwa` (Workbox) | Service worker caching strategies for the offline-first shell |
 | Client storage | IndexedDB via Dexie | Structured local store for content and the outbox of pending progress events |
@@ -36,7 +36,7 @@ Option 1:
 
 ## Consequences
 
-- Client and server share validation and event schemas through `packages/shared`, so a sync payload changes in one place.
-- Geofence logic exists twice (on-device for offline, PostGIS on the server); the shared package must keep the rules consistent.
+- Client and server share validation and event schemas through `packages/game-core`, so a sync payload changes in one place.
+- Geofence logic exists twice (on-device for offline, PostGIS on the server); `game-core` must keep the rules consistent.
 - Geolocation and service workers require HTTPS: fine on `localhost`, but testing on a phone needs a tunnel or local certificates.
 - Left to later ADRs: sync protocol and conflict resolution, geofence event pipeline, ORM, authentication, testing tools, Docker topology.

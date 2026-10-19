@@ -5,3 +5,4 @@ One file per decision, numbered in order (`0001-short-title.md`), copied from [0
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-technology-stack.md) | Technology stack | proposed |
+| [0002](0002-frontend-platform-and-game-core-separation.md) | Frontend platform and separation of game logic | proposed |
