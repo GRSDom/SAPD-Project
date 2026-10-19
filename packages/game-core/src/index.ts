@@ -1,2 +1,4 @@
 export * from "./domain/geo.js";
+export * from "./domain/poi.js";
+export * from "./domain/geofenceWatcher.js";
 export type * from "./ports/index.js";
