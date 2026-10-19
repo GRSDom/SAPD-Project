@@ -27,7 +27,14 @@ The course grades the **architecture and its justification**, so the two drivers
 
 ## Stack
 
-**TBD** – to be decided and recorded as an ADR in `docs/decisions/`. Once chosen, list here the commands to install, run, test and lint.
+See [ADR 0001](docs/decisions/0001-technology-stack.md). TypeScript monorepo with npm workspaces:
+
+- `apps/web` – React + Vite PWA (`vite-plugin-pwa`/Workbox), IndexedDB via Dexie, MapLibre on OpenStreetMap
+- `apps/api` – NestJS
+- `packages/shared` – domain types, event and sync schemas, geofence rules shared by client and server
+- Database: PostgreSQL + PostGIS
+
+Commands to install, run, test and lint: to be added here once the workspace is scaffolded.
 
 Docker setup is pending (mandatory for the course, to be configured later).
 
