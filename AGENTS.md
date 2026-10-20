@@ -65,3 +65,7 @@ Docker setup is pending (mandatory for the course, to be configured later).
 - Justify every new dependency in the PR description.
 - Code, identifiers, comments, commits and docs in English.
 - Location is personal data: do not log raw positions and store only what the game needs.
+
+## Literature and references
+
+The state-of-the-art work lives in [docs/sota/](docs/sota/README.md). Never invent or complete a bibliographic reference from memory: a reference exists only if it was opened (publisher page or DOI) and saved in the team's Zotero library. Mark anything unverified as such.
