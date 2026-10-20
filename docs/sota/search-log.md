@@ -1,0 +1,41 @@
+# Search log
+
+Draft Boolean strings: refine them after the first results, and **log every run** (add a row, never overwrite). Databases: IEEE Xplore (IX), ACM Digital Library (ACM), Google Scholar (GS).
+
+## Strings
+
+**S1**
+```
+("location-based game" OR "location-based games" OR "pervasive game" OR "mobile game")
+AND ("cultural heritage" OR "heritage" OR "museum")
+AND ("serious game" OR "serious games" OR "gamification")
+```
+
+**S2**
+```
+("offline-first" OR "local-first" OR "progressive web app")
+AND ("synchronization" OR "conflict resolution" OR "CRDT" OR "eventual consistency")
+```
+
+**S3**
+```
+("geofence" OR "geofencing")
+AND ("GPS" OR "positioning error" OR "location accuracy" OR "hysteresis" OR "spoofing")
+```
+```
+("location privacy" OR "location data") AND ("mobile game" OR "location-based game")
+```
+
+**S4**
+```
+("hexagonal architecture" OR "ports and adapters" OR "architecture decision records")
+```
+```
+("event-driven architecture") AND ("game" OR "serious game")
+```
+
+## Runs
+
+| Date | Stream | Database | String (or variant) | Results | Imported | Notes |
+|---|---|---|---|---|---|---|
+| | | | | | | |
