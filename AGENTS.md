@@ -42,6 +42,7 @@ The client is a PWA today but must be replaceable by a native shell later, so **
 - Platform code (`navigator.geolocation`, IndexedDB/Dexie, `fetch`, service worker) lives in adapters inside `apps/web`; React components only call game-core use cases and render state.
 - A new rule or mechanic goes in `game-core` with unit tests that use fake adapters. Never add it to a component.
 - A simulated `LocationProvider` adapter exists for tests and for demos without walking around the city.
+- Inside `game-core`, time comes from `Clock`, ids from `IdGenerator`, and there is no `Date.now()`, `new Date()`, `Math.random()` or `console.*`: ESLint enforces it, so rules stay deterministic and raw positions never reach a log.
 
 Commands (run from the repo root, Node >= 24):
 

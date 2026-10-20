@@ -31,6 +31,21 @@ export default tseslint.config(
         { name: "fetch", message: "Use the ApiClient port instead (ADR 0002)." },
         { name: "process", message: "game-core must not depend on Node (ADR 0002)." },
       ],
+      // Determinism and privacy: time, ids and randomness come from ports, so rules are
+      // reproducible in tests; raw positions must never reach a log (AGENTS.md).
+      "no-restricted-properties": [
+        "error",
+        { object: "Date", property: "now", message: "Read the time from the Clock port (ADR 0002)." },
+        { object: "Math", property: "random", message: "Use the IdGenerator port, or inject randomness (ADR 0002)." },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+          message: "Read the time from the Clock port instead of new Date() (ADR 0002).",
+        },
+      ],
+      "no-console": "error",
     },
   },
 );
