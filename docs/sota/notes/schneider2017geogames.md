@@ -1,7 +1,5 @@
 # schneider2017geogames
 
-> **DRAFT written by an AI on 2026-10-20: not verified.** Verify every quote and claim against the PDF, then delete this line.
-
 - **Reference:** Joachim Schneider, Steffen Schaal, Christoph Schlieder, "Geogames in education for sustainable development: Transferring a simulation game in outdoor settings", 2017 9th International Conference on Virtual Worlds and Games for Serious Applications (VS-Games), pp. 79-86, 2017 (Zotero item HKCR9QF4)
 - **DOI / URL:** 10.1109/VS-GAMES.2017.8056574 / https://ieeexplore.ieee.org/document/8056574/
 - **Stream:** S1

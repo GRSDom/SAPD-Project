@@ -1,7 +1,5 @@
 # joson2022manila
 
-> **DRAFT written by an AI on 2026-10-20: not verified.** Verify every quote and claim against the PDF, then delete this line.
-
 - **Reference:** M. J. M. Joson, C. P. Cayetano, J. Dionisio, J. R. T. Belen, E. Q. Ramirez, J. R. Bermudez, R. R. H. Guadana, "Manila Crossing: A Design of a Retro 2D Gamified Learning as a Solution for Educational Virtual Tour in the Pandemic Period", 2022 IEEE 14th International Conference on Humanoid, Nanotechnology, Information Technology, Communication and Control, Environment, and Management (HNICEM), December 2022, pp. 1-6 (Zotero key 9BDGGGPI)
 - **DOI / URL:** 10.1109/HNICEM57413.2022.10109529 / https://ieeexplore.ieee.org/document/10109529/
 - **Stream:** S1

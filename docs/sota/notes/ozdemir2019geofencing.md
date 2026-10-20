@@ -1,7 +1,5 @@
 # ozdemir2019geofencing
 
-> **DRAFT written by an AI on 2026-10-20: not verified.** Verify every quote and claim against the PDF, then delete this line.
-
 - **Reference:** Zeynep Özdemir, Bülent Tuğrul. "Geofencing on the Real-Time GPS Tracking System and Improving GPS Accuracy with Moving Average, Kalman Filter and Logistic Regression Analysis". 2019 3rd International Symposium on Multidisciplinary Studies and Innovative Technologies (ISMSIT), October 2019, pp. 1-6 (Zotero item `I4UYJJNQ`).
 - **DOI / URL:** 10.1109/ISMSIT.2019.8932766 / https://ieeexplore.ieee.org/document/8932766/
 - **Stream:** S3

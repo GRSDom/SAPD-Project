@@ -1,7 +1,5 @@
 # aadhitya2026predictive
 
-> **DRAFT written by an AI on 2026-10-20: not verified.** Verify every quote and claim against the PDF, then delete this line.
-
 - **Reference:** S. Aadhitya, K. Mohan, T. R. Manikandan, S. Mohammed Noorul Aslam, "A Deep Learning-based Predictive GPS Safety Monitoring System With Minimal Network Dependence", 2026 International Conference on Smart Electronic Devices and Intelligent Systems (ICSEDIS), April 2026, pp. 655-662 (Zotero key 4SG7UD44)
 - **DOI / URL:** 10.1109/ICSEDIS68157.2026.11518203 / https://ieeexplore.ieee.org/document/11518203/
 - **Stream:** S3

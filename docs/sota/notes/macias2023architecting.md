@@ -1,7 +1,5 @@
 # macias2023architecting
 
-> **DRAFT written by an AI on 2026-10-20: not verified.** Verify every quote and claim against the PDF, then delete this line.
-
 - **Reference:** Aurora Macías, Elena Navarro, Carlos E. Cuesta, Uwe Zdun, "Architecting Digital Twins Using a Domain-Driven Design-Based Approach", 2023 IEEE 20th International Conference on Software Architecture (ICSA), March 2023, pp. 153-163 (Zotero item `Q975WGVQ`)
 - **DOI / URL:** 10.1109/ICSA56044.2023.00022 / https://ieeexplore.ieee.org/document/10092715/
 - **Stream:** S4

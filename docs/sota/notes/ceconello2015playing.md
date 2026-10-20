@@ -1,7 +1,5 @@
 # ceconello2015playing
 
-> **DRAFT written by an AI on 2026-10-20: not verified.** Verify every quote and claim against the PDF, then delete this line.
-
 - **Reference:** Mauro Ceconello, Alessandra Spagnoli, Davide Spallazzo, Umberto Tolino, "Playing design mobile serious games to valorize design culture in the urban space", 2015 Digital Heritage (conference), vol. 2, pp. 671-674, 2015 (Zotero item M84SUH8G)
 - **DOI / URL:** 10.1109/DigitalHeritage.2015.7419595 / https://ieeexplore.ieee.org/document/7419595/
 - **Stream:** S1

@@ -1,7 +1,5 @@
 # nguyen2022reliable
 
-> **DRAFT written by an AI on 2026-10-20: not verified.** Verify every quote and claim against the PDF, then delete this line.
-
 - **Reference:** Kien Nguyen, John Krumm. "Reliable Geofence Activation with Sparse and Sporadic Location Measurements". 2022 23rd IEEE International Conference on Mobile Data Management (MDM), pp. 35-40, June 2022. (Zotero metadata, item `J4FD627Q`.)
 - **DOI / URL:** 10.1109/MDM55031.2022.00026 / https://ieeexplore.ieee.org/document/9861172/
 - **Stream:** S3
