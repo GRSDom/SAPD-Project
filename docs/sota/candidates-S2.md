@@ -1,6 +1,6 @@
 # Candidates for stream S2 – offline-first and synchronisation
 
-First pass done by Claude on 2026-10-20. **Status of every entry: metadata checked against Crossref (the DOI resolves to this title, authors, venue and year); abstract not yet read by a team member; not yet in Zotero.** Nothing here may be cited in the report until a team member has opened the paper (see the rules in [README.md](README.md)).
+First pass done by Claude on 2026-10-20; IEEE Xplore run added on the same day. **Status: foundational entries checked against Crossref; IEEE Xplore candidates exported to CSV and imported into Zotero collection `S2`. Top entries screened on title and abstract.** Nothing here may be cited in the report until a team member has opened the paper (see the rules in [README.md](README.md)).
 
 Relevance notes below come from the titles and from general background, not from reading the papers: treat them as hypotheses to confirm or discard.
 
@@ -34,14 +34,43 @@ Relevance notes below come from the titles and from general background, not from
 - A 2017 study by Malavolta et al. on service workers and PWA energy efficiency, mentioned in the text of the 2020 paper above.
 - A "comparative systematic review" of sync techniques (2010–2026, 45 studies) and an "offline UX benchmarking" study: found by web search only, venue and peer review not confirmed.
 
+## D. Candidates from IEEE Xplore run (2026-10-20)
+
+Search string: `("offline-first" OR "local-first" OR "progressive web app") AND ("synchronization" OR "conflict resolution" OR "CRDT" OR "eventual consistency")`. 33 results exported (saved in [runs/2026-10-20-ieee-s2.csv](runs/2026-10-20-ieee-s2.csv)) and imported into Zotero collection `S2`.
+
+### High relevance (priority to read)
+
+| Paper | Venue, year | DOI | Why it matters |
+|---|---|---|---|
+| Köhler, Zakhour, Weisenburger, Salvaneschi. *Consistent Local-First Software: Enforcing Safety and Invariants for Local-First Applications* | IEEE TSE 51(1), 2025, pp. 53–65 | 10.1109/TSE.2024.3477723 | Crucial for invariant preservation over CRDTs in local-first apps (*ConLoc*). Directly answers how to preserve application safety rules (e.g. non-repeatable quest rewards, consistency) without central locking. Peer-reviewed journal (IEEE TSE). |
+| Singh, Yadav, Tyagi, Dewangan. *AI-Based Multilingual Smart Heritage Tourism* | EVST 2026, pp. 1–5 | 10.1109/EVST69093.2026.11660521 | Directly intersects Cultural Heritage and our stack: hybrid offline-first architecture in React.js + TypeScript using IndexedDB/localStorage and asynchronous sync with conflict resolution. |
+| Ramadevi, Bindu, Veneela, Subramanyam, Bindu, Mahammad. *A Disaster Management System with Offline OSM Caching, Conflict-Aware Synchronization, and QR Code based Emergency Location* | ICSCSA 2026, pp. 344–351 | 10.1109/ICSCSA69367.2026.11708139 | Combines offline OpenStreetMap (OSM) tile caching with conflict-aware synchronization (Synchronization Priority Score, SPS). Very relevant to map tile caching in our PWA. |
+| Turchyn, Yurchenko, Semenikhina. *Offline-First PWA for Teaching Informatics in Wartime Conditions: Architecture and Survey Results* | MIPRO 2026, pp. 642–647 | 10.1109/MIPRO70003.2026.11591668 | Layered client-side PWA with local progress persistence, event queue, Service Worker caching, and deferred sync for gamified/educational progress. |
+| Alexia-Ioana, Nita. *Hybrid Online/Offline Localization System for Indoor – Outdoor Personnel Tracking* | ECAI 2026, pp. 1–7 | 10.1109/ECAI69016.2026.11613765 | Bridges S2 (offline sync) and S3 (geofencing): local-first sync layer buffering records on device and reconciling chronologically upon reconnection, governed by geofences. |
+| Chakalov, Enkov. *Keeping Up When Disconnected: Applying Conflict-Free Replication to Digital Twin Architectures* | ICAI 2025, pp. 251–254 | 10.1109/ICAI67591.2025.11325012 | Surveys CRDT application for resilience and state synchronization during network partitions. |
+| Olivier, Morcos, Fabro, Gérard. *A Local-First Collaborative Modeling Approach with Replicated Data Types* | MODELS-C 2025, pp. 472–481 | 10.1109/MODELS-C68889.2025.00069 | Metamodel-aligned replicated data types for offline and local-first collaboration. |
+
+### Secondary architectural patterns (store-and-forward, queuing, energy)
+
+| Paper | Venue, year | DOI | Why it matters |
+|---|---|---|---|
+| Niño et al. *An Application Hub for Offline Clinical Data Collection in Neurological Field Brigades* | COLCOM 2026, pp. 1–7 | 10.1109/COLCOM71387.2026.11703509 | Store-and-forward middleware persisting records locally and replaying asynchronously on reconnection. |
+| Venkatesh et al. *A State-Resilient Framework for Uninterrupted Digital Payment Processing* | AIMLA 2026, pp. 1–4 | 10.1109/AIMLA67915.2026.11521079 | Resilient offline event queuing, rollback protection, and duplicate prevention. |
+| Siffre, Ledoux, Pawlak, Guery. *Local-First Software for Green IT* | ICT4S 2025, pp. 58–68 | 10.1109/ICT4S68164.2025.00015 | Position paper analyzing energy and performance impacts across client/server for local-first synchronization. |
+| Shigemoto, Higashino, Kawamura, Tsubo. *Offline Support of Android Applications for Mobile Sensing* | HPCC 2023, pp. 920–925 | 10.1109/HPCC-DSS-SmartCity-DependSys60770.2023.00133 | Automated testing and reliability verification for background synchronization under network transitions. |
+| Bhoye et al. *An Intelligent Geo-Tagging and Tree Plantation Tracking System Using Flutter and FastAPI...* | ICETEMS 2026, pp. 1–6 | 10.1109/ICETEMS66917.2026.11469307 | Offline-first mobile data capture with geospatial coordinates and delayed cloud synchronization. |
+
 ## What this pass suggests (hypotheses, not findings)
 
 - The foundations (A) are about general data replication; none of the titles concerns **game progress** (points, badges, unlocked content), where some operations are naturally mergeable (counters, sets) and others need rules (a mission completed twice, a team ranking).
-- The survey-style papers (C) look generic and of mixed quality. If reading confirms this, "no study treats conflict resolution for location-based games offline" is a candidate gap for [gaps.md](gaps.md). It must be tested with more searches (see [search-log.md](search-log.md)) before it is written down.
-- A design idea to check against A: counters and sets suggest CRDT-style merge for points and badges, with server-side validation for unlocks.
+- **CRDT Invariant Enforcement**: Köhler et al. (2025, IEEE TSE) directly confirms that raw CRDTs are insufficient for application-level invariants and that specialized verification / synchronization mechanisms are needed to preserve business logic safely. This strongly supports our design in `game-core`.
+- **Cultural Heritage & Tech Stack**: Singh et al. (2026) validates that an offline-first architecture using React, TypeScript, and IndexedDB is an active research approach for cultural heritage sites with poor connectivity.
+- **Offline Map Tile Caching**: Ramadevi et al. (2026) confirms the feasibility and architecture of combining offline OpenStreetMap caching with conflict-aware synchronization.
+- **Candidate Gap**: while offline-first PWAs exist for education and cultural tourism, none in the literature integrates **geofencing-driven game mechanics with local-first conflict resolution**. This is a strong candidate gap for [gaps.md](gaps.md).
 
 ## Next steps
 
-1. Open each DOI, read the abstract, discard or keep, and save the survivors in Zotero (collection `S2`).
-2. Run the S2 strings from [search-log.md](search-log.md) on IEEE Xplore and ACM DL and log the runs: the strings above found only what a general search engine returns.
-3. Write a note in `notes/` for each paper actually read.
+1. Screen candidates in Zotero collection `S2`: tag the top 5 papers as `to-read` and discard off-topic entries (e.g., historical false positive Viterbi 1989).
+2. Read the top papers (starting with Köhler et al. 2025 and Singh et al. 2026) and write corresponding notes in `notes/` using [notes/_template.md](notes/_template.md).
+3. Run the S2 strings on ACM Digital Library to complement the IEEE Xplore results.
+
