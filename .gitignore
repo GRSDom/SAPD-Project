@@ -24,3 +24,6 @@ __pycache__/
 
 # Course material (not ours to redistribute)
 docs/Introduction_to_Docker.pdf
+
+# CodeGraph index: rebuilt on each machine
+.codegraph/
