@@ -39,4 +39,5 @@ AND ("GPS" OR "positioning error" OR "location accuracy" OR "hysteresis" OR "spo
 | Date | Stream | Database | String (or variant) | Results | Imported | Notes |
 |---|---|---|---|---|---|---|
 | 2026-10-20 | S2 | IX | `("offline-first" OR "local-first" OR "progressive web app") AND ("synchronization" OR "conflict resolution" OR "CRDT" OR "eventual consistency")` | 33 | 33 | IEEE Xplore search. CSV exported; screening in progress. |
+| 2026-10-20 | S3 | IX | `("geofence" OR "geofencing") AND ("GPS" OR "positioning error" OR "location accuracy" OR "hysteresis" OR "spoofing")` | 151 | 151 | IEEE Xplore search. CSV exported; screening in progress. |
 
