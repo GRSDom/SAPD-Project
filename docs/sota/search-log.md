@@ -40,3 +40,5 @@ AND ("GPS" OR "positioning error" OR "location accuracy" OR "hysteresis" OR "spo
 |---|---|---|---|---|---|---|
 | 2026-10-20 | S2 | IX | `("offline-first" OR "local-first" OR "progressive web app") AND ("synchronization" OR "conflict resolution" OR "CRDT" OR "eventual consistency")` | 33 | 33 | IEEE Xplore search. CSV exported; screening in progress. |
 
+| 2026-10-20 | S4 | IX | `("hexagonal architecture" OR "ports and adapters" OR "architecture decision records")` | 39 | n/a | IEEE Xplore, CSV in `runs/2026-10-20-ieee-s4-hexagonal-adr.csv`. Noisy: "hexagonal" also matches circuits, image processing and the HARTS multicomputer (about half of the results); roughly 13 relevant. |
+| 2026-10-20 | S4 | IX | `("event-driven architecture") AND ("game" OR "serious game")` | 2 | n/a | IEEE Xplore, CSV in `runs/2026-10-20-ieee-s4-event-driven-game.csv`. Too narrow: one marginal hit (SOA for MMOGs, 2012). Needs broader variants. |
