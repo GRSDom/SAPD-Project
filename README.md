@@ -10,4 +10,20 @@ An offline-first Progressive Web App in which players discover a city's cultural
 
 ## Getting started
 
-To be written once the stack and Docker setup are defined.
+Requirements: Node >= 24 and Docker (Docker Desktop or OrbStack).
+
+```bash
+cp .env.example .env          # local credentials, never committed
+docker compose up --build     # web on http://localhost:8080, API on http://localhost:3000
+```
+
+Daily development with hot reload: run only the database in Docker and the apps natively.
+
+```bash
+docker compose up -d db
+npm install
+npm run dev -w @sapd/api      # terminal 1
+npm run dev -w @sapd/web      # terminal 2
+```
+
+Checks: `npm run lint && npm run typecheck && npm test && npm run build`.

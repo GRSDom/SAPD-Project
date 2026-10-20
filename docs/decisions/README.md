@@ -7,3 +7,4 @@ One file per decision, numbered in order (`0001-short-title.md`), copied from [0
 | [0001](0001-technology-stack.md) | Technology stack | accepted |
 | [0002](0002-frontend-platform-and-game-core-separation.md) | Frontend platform and separation of game logic | accepted |
 | [0003](0003-geofence-event-processing.md) | Geofence event processing and state tracking | accepted |
+| [0004](0004-docker-topology.md) | Docker topology | proposed |

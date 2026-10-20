@@ -1,0 +1,15 @@
+.git
+.github
+.claude
+.codegraph
+.gemini
+.vscode
+.env
+.env.*
+!.env.example
+**/node_modules
+**/dist
+**/coverage
+docs
+*.md
+!package.json

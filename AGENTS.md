@@ -52,7 +52,13 @@ Commands (run from the repo root, Node >= 24):
 
 Notes: TypeScript is pinned to 6.0.x because `typescript-eslint` does not support 7 yet. `apps/api` is ESM (NestJS 12): relative imports need the `.js` extension. `apps/api` does not import `game-core` yet; that needs a build step for `game-core` (to be decided in an ADR).
 
-Docker setup is pending (mandatory for the course, to be configured later).
+Docker (see [ADR 0004](docs/decisions/0004-docker-topology.md)): copy `.env.example` to `.env`, then
+
+- `docker compose up --build` – whole stack: web on :8080 (nginx proxies `/api/` to the API), API on :3000, PostgreSQL + PostGIS on :5432
+- `docker compose up db` – database only, for daily development with `npm run dev` (hot reload) running natively
+- `docker compose down` keeps the data volume; `docker compose down -v` deletes it
+
+On macOS the Docker CLI may need `export PATH="/Applications/Docker.app/Contents/Resources/bin:$PATH"` if Docker Desktop did not link it.
 
 ## Rules for agents
 
