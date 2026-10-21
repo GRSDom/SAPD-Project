@@ -9,3 +9,4 @@ One file per decision, numbered in order (`0001-short-title.md`), copied from [0
 | [0003](0003-geofence-event-processing.md) | Geofence event processing and state tracking | accepted |
 | [0004](0004-docker-topology.md) | Docker topology | proposed |
 | [0005](0005-offline-sync-and-conflict-handling.md) | Offline sync and conflict handling | proposed |
+| [0006](0006-offline-map.md) | Offline map | proposed |
