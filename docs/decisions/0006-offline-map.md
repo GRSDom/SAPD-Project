@@ -30,7 +30,7 @@ Option 3, with these choices:
 - **Loading:** the app downloads the whole archive once and serves tile bytes from memory through a custom PMTiles source (`MemorySource`) registered with MapLibre's `pmtiles://` protocol. This avoids HTTP range requests, which a precaching service worker does not answer by default.
 - **Offline:** the archive and the bundled MapLibre worker are in the Workbox precache (`vite-plugin-pwa`, limit raised to 5 MB).
 - **Style:** generated in code from the `@protomaps/basemaps` layer definitions with our own colours, **with every label and icon layer removed** (so no glyph or sprite files are needed, which would otherwise be extra offline assets), and buildings drawn as `fill-extrusion` for depth. The places that matter are our own markers, not map labels.
-- **Camera:** tilted about 62 degrees, following the avatar, with a flat top-down view as an option. The camera's direction of travel comes from consecutive positions for now; the compass is a later step.
+- **Camera:** tilted about 62 degrees, following the player's location puck, with a flat top-down view as an option. The camera's direction of travel comes from consecutive positions for now; the compass is a later step.
 - **Attribution:** printed in the interface (OpenStreetMap contributors, ODbL, and Protomaps), because the map control is hidden.
 
 Patterns applied: the map is a **view adapter** behind the game state (it receives positions, POIs and stamp state and owns no rule, ADR 0002); **Strategy** for the tile source (in-memory today, any `pmtiles` source tomorrow).
