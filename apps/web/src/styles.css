@@ -2,6 +2,8 @@
   --ink: #2b3a8c;
   --paper: #fff;
   --alert: #b83a0b;
+  --puck: #3b5bdb; /* position puck: cobalt from the ink-blue family, distinct from the markers */
+  --puck-rgb: 59 91 219;
   color-scheme: light;
 }
 * { box-sizing: border-box; margin: 0; }
@@ -43,9 +45,9 @@ body { font: 16px/1.35 system-ui, -apple-system, sans-serif; color: #111827; ove
 /* Location puck: blue dot, heading beam and pulsing accuracy halo (docs/design/concepts/map-concept.html) */
 .puck { width: 0; height: 0; pointer-events: none; }
 .puck__beam { position: absolute; left: -80px; top: -80px; width: 160px; height: 160px; transition: transform .45s ease; }
-.puck__pulse { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border-radius: 50%; background: rgba(0, 122, 255, .22); animation: puck-pulse 2.4s cubic-bezier(.1, .8, .3, 1) infinite; }
-.puck__halo { position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 50%; background: rgba(0, 122, 255, .12); border: 1px solid rgba(0, 122, 255, .25); }
-.puck__dot { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #3395ff 0, #007aff 55%, #0062cc 100%); border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 122, 255, .25), 0 3px 8px rgba(0, 122, 255, .45), 0 2px 4px rgba(17, 24, 39, .25); }
+.puck__pulse { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border-radius: 50%; background: rgb(var(--puck-rgb) / .22); animation: puck-pulse 2.4s cubic-bezier(.1, .8, .3, 1) infinite; }
+.puck__halo { position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 50%; background: rgb(var(--puck-rgb) / .12); border: 1px solid rgb(var(--puck-rgb) / .25); }
+.puck__dot { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #6b86f0 0, var(--puck) 55%, #2b3a8c 100%); border: 3px solid #fff; box-shadow: 0 0 0 1px rgb(var(--puck-rgb) / .25), 0 3px 8px rgb(var(--puck-rgb) / .45), 0 2px 4px rgba(17, 24, 39, .25); }
 @keyframes puck-pulse { 0% { transform: scale(.4); opacity: .9; } 70%, 100% { transform: scale(1.6); opacity: 0; } }
 
 /* Compass: needle points to north; tapping toggles north-up */
