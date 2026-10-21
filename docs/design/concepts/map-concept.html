@@ -13,18 +13,29 @@ svg.w{position:absolute;left:0;top:0}
 .sync{left:12px;top:68px;height:34px;font-size:13px;font-weight:600;padding:0 12px;border-radius:17px;box-shadow:none}
 .sync b{width:10px;height:10px;border:2px dashed #2b3a8c;border-radius:50%}
 .demo{position:absolute;right:12px;top:128px;font-size:11px;background:#fff;padding:1px 6px;border:1px solid #c7cbe8}
-.av{position:absolute;left:171px;top:556px;width:48px;height:90px}
-.av .b{position:absolute;left:8px;top:32px;width:32px;height:50px;border-radius:16px 16px 6px 6px;background:#2b3a8c;border:3px solid #fff}
-.av .h{position:absolute;left:10px;top:2px;width:28px;height:28px;border-radius:50%;background:#fcd9b6;border:3px solid #2b3a8c}
-.sheet{position:absolute;left:0;right:0;bottom:64px;background:#fff;border-radius:18px 18px 0 0;padding:10px 16px 12px;box-shadow:0 -4px 14px rgba(0,0,0,.16)}
+/* iOS Maps Location Puck (blue dot + heading beam + pulsing accuracy halo) */
+.ios-puck{position:absolute;left:195px;top:580px;width:0;height:0;z-index:9;pointer-events:none}
+.ios-beam{position:absolute;left:-80px;top:-80px;width:160px;height:160px;pointer-events:none}
+.ios-pulse{position:absolute;left:-32px;top:-32px;width:64px;height:64px;border-radius:50%;background:rgba(0,122,255,.22);animation:iosPulse 2.4s cubic-bezier(.1,.8,.3,1) infinite;pointer-events:none}
+.ios-halo{position:absolute;left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;background:rgba(0,122,255,.12);border:1px solid rgba(0,122,255,.25);pointer-events:none}
+.ios-dot{position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#3395ff 0%,#007aff 55%,#0062cc 100%);border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,122,255,.25),0 3px 8px rgba(0,122,255,.45),0 2px 4px rgba(17,24,39,.25);pointer-events:none}
+@keyframes iosPulse{0%{transform:scale(.4);opacity:.9}70%{transform:scale(1.6);opacity:0}100%{transform:scale(1.6);opacity:0}}
+
+/* Lateral Compass (Apple Maps style) */
+.compass{position:absolute;right:12px;top:68px;width:44px;height:44px;border-radius:50%;background:#fff;border:2px solid #2b3a8c;box-shadow:0 2px 0 #2b3a8c;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;user-select:none;transition:transform .15s ease,box-shadow .15s ease;z-index:20}
+.compass:hover{transform:translateY(-1px);box-shadow:0 3px 0 #2b3a8c}
+.compass:active{transform:translateY(1px);box-shadow:0 1px 0 #2b3a8c}
+.compass svg{width:36px;height:36px;display:block}
+
+.sheet{position:absolute;left:0;right:0;bottom:64px;background:#fff;border-radius:18px 18px 0 0;padding:10px 16px 12px;box-shadow:0 -4px 14px rgba(0,0,0,.16);z-index:30}
 .grab{width:40px;height:4px;background:#d1d5db;border-radius:2px;margin:0 auto 8px}
 .sheet h2{font:700 24px 'Barlow Condensed','Arial Narrow',sans-serif}.sheet p{font-size:14px;color:#4b5563;margin:2px 0 8px}
 .btn{height:46px;border-radius:23px;background:#2b3a8c;color:#fff;font:700 18px/46px 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.06em;text-transform:uppercase;text-align:center}
-.tabs{position:absolute;left:0;right:0;bottom:0;height:64px;display:flex;border-top:1px solid #c7cbe8;background:#fff}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:64px;display:flex;border-top:1px solid #c7cbe8;background:#fff;z-index:30}
 .tabs span{flex:1;text-align:center;padding-top:14px;font:600 13px system-ui;color:#555}.tabs .on{color:#2b3a8c;font-weight:700;border-top:4px solid #2b3a8c;margin-top:-1px}
 @keyframes pulse{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.12);opacity:.25}}
 .pu{transform-origin:195px 500px;animation:pulse 1.6s ease-out infinite}
-@media (prefers-reduced-motion:reduce){.pu{animation:none}}
+@media (prefers-reduced-motion:reduce){.pu{animation:none}.ios-pulse{animation:none;opacity:.3}}
 </style></head><body>
 <svg class="w" width="390" height="844" viewBox="0 0 390 844">
 <defs>
@@ -91,8 +102,7 @@ svg.w{position:absolute;left:0;top:0}
 <!-- Range ring (geofence) -->
 <g class="pu"><ellipse cx="195" cy="500" rx="118" ry="40" fill="rgba(43,58,140,.14)" stroke="#2b3a8c" stroke-width="3" stroke-dasharray="9 6"/></g>
 <ellipse cx="195" cy="500" rx="110" ry="36" fill="none" stroke="#2b3a8c" stroke-width="2" opacity=".5"/>
-<!-- Gaze cone -->
-<polygon points="170,640 220,640 244,520 146,520" fill="rgba(43,58,140,.12)"/>
+
 <!-- Ground shadows under POIs -->
 <g fill="rgba(17,24,39,.18)">
   <ellipse cx="195" cy="506" rx="60" ry="9"/>
@@ -197,11 +207,52 @@ svg.w{position:absolute;left:0;top:0}
 <div class="chip av0"><i>A</i>Alfa</div>
 <div class="chip cnt"><s></s><s></s><s class="o"></s><s class="d"></s><s class="o"></s>&nbsp;2 su 5</div>
 <div class="chip rnd" aria-label="Vista dall'alto">2D</div>
+<!-- Lateral Compass (Apple Maps style) -->
+<button class="compass" id="compassBtn" aria-label="Bussola di orientamento (Nord)" title="Bussola – tocca per riallineare al Nord">
+  <svg viewBox="0 0 36 36" aria-hidden="true">
+    <circle cx="18" cy="18" r="14.5" fill="none" stroke="#e2e8f0" stroke-width="1"/>
+    <line x1="18" y1="4" x2="18" y2="6.5" stroke="#ff3b30" stroke-width="1.5" stroke-linecap="round"/>
+    <line x1="29.5" y1="18" x2="32" y2="18" stroke="#cbd5e1" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="18" y1="29.5" x2="18" y2="32" stroke="#cbd5e1" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="4" y1="18" x2="6.5" y2="18" stroke="#cbd5e1" stroke-width="1.2" stroke-linecap="round"/>
+    <g id="compassNeedle" transform="rotate(-12 18 18)" style="transform-origin:18px 18px;transition:transform .45s cubic-bezier(.34,1.56,.64,1)">
+      <!-- North needle (red with 3D bevel) -->
+      <polygon points="18,6.5 18,18 15,18" fill="#ff3b30"/>
+      <polygon points="18,6.5 21,18 18,18" fill="#dc2626"/>
+      <!-- South needle (silver with 3D bevel) -->
+      <polygon points="18,29.5 18,18 15,18" fill="#cbd5e1"/>
+      <polygon points="18,29.5 21,18 18,18" fill="#94a3b8"/>
+      <!-- Centre pivot pin -->
+      <circle cx="18" cy="18" r="2.4" fill="#2b3a8c" stroke="#fff" stroke-width="1"/>
+      <circle cx="18" cy="18" r="0.8" fill="#fff"/>
+      <!-- Cardinal N -->
+      <text x="18" y="5.2" font-family="system-ui,-apple-system,sans-serif" font-size="6.5" font-weight="900" fill="#ff3b30" text-anchor="middle">N</text>
+    </g>
+  </svg>
+</button>
 <div class="chip sync"><b></b>2 timbri in attesa</div>
 <span class="demo">Concetto · Lucera · dati dimostrativi</span>
 <div class="chip" style="left:105px;top:282px;height:36px;font:700 16px 'Barlow Condensed','Arial Narrow',sans-serif;box-shadow:none">Fortezza · 62 m</div>
-<!-- Avatar -->
-<div class="av"><div class="h"></div><div class="b"></div></div>
+
+<!-- User Location: iOS Apple Maps Blue Dot with directional flashlight beam & accuracy pulse -->
+<div class="ios-puck" aria-label="La tua posizione">
+  <svg class="ios-beam" width="160" height="160" viewBox="0 0 160 160">
+    <defs>
+      <radialGradient id="iosBeamGrad" cx="80" cy="80" r="75" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#007aff" stop-opacity="0.55"/>
+        <stop offset="35%" stop-color="#007aff" stop-opacity="0.25"/>
+        <stop offset="70%" stop-color="#007aff" stop-opacity="0.08"/>
+        <stop offset="100%" stop-color="#007aff" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <!-- Directional flashlight cone pointing toward the route & monuments -->
+    <path d="M80,80 L52,10 A75,75 0 0,1 108,10 Z" fill="url(#iosBeamGrad)" transform="rotate(-8 80 80)"/>
+  </svg>
+  <div class="ios-pulse"></div>
+  <div class="ios-halo"></div>
+  <div class="ios-dot"></div>
+</div>
+
 <!-- Bottom sheet -->
 <div class="sheet">
   <div class="grab"></div>
@@ -212,4 +263,17 @@ svg.w{position:absolute;left:0;top:0}
 <div class="tabs">
   <span class="on">Passaporto</span><span>Missioni</span><span>Squadra</span><span>Profilo</span>
 </div>
+
+<script>
+  // Micro-interazione bussola: tocca per riallineare al Nord o alla direzione del percorso
+  const compassBtn = document.getElementById('compassBtn');
+  const needle = document.getElementById('compassNeedle');
+  let isNorthUp = false;
+  if (compassBtn && needle) {
+    compassBtn.addEventListener('click', () => {
+      isNorthUp = !isNorthUp;
+      needle.setAttribute('transform', isNorthUp ? 'rotate(0 18 18)' : 'rotate(-12 18 18)');
+    });
+  }
+</script>
 </body></html>
