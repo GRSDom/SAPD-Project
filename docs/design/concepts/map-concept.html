@@ -1,10 +1,10 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<title>SAPD Heritage Game – Mappa (concetto, Lucera)</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}
 body{width:390px;height:844px;overflow:hidden;background:#dfe9d3;font:15px/1.3 system-ui,-apple-system,sans-serif;color:#111827;position:relative}
 svg.w{position:absolute;left:0;top:0}
-.f{font-family:'Barlow Condensed','Arial Narrow',sans-serif}
 .chip{position:absolute;background:#fff;border:2px solid #2b3a8c;border-radius:22px;height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;font-weight:700;color:#2b3a8c;box-shadow:0 2px 0 #2b3a8c}
 .av0{left:12px;top:14px;padding:0 14px 0 4px}.av0 i{width:34px;height:34px;border-radius:50%;background:#2b3a8c;color:#fff;font:700 18px/34px 'Barlow Condensed','Arial Narrow',sans-serif;text-align:center;font-style:normal}
 .cnt{left:50%;transform:translateX(-50%);top:14px;font:700 20px 'Barlow Condensed','Arial Narrow',sans-serif}
@@ -27,37 +27,189 @@ svg.w{position:absolute;left:0;top:0}
 @media (prefers-reduced-motion:reduce){.pu{animation:none}}
 </style></head><body>
 <svg class="w" width="390" height="844" viewBox="0 0 390 844">
-<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc0ec"/><stop offset="1" stop-color="#eaf3fa"/></linearGradient>
-<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3ecd8"/><stop offset="1" stop-color="#c9ddb8"/></linearGradient>
-<g id="seal"><circle r="12" fill="#fff" stroke="#2b3a8c" stroke-width="3"/></g></defs>
-<rect width="390" height="200" fill="url(#s)"/><rect y="200" width="390" height="644" fill="url(#g)"/>
-<polygon points="296,212 390,212 390,300 250,300" fill="#bcd7a6"/><rect y="200" width="390" height="16" fill="#bcd7ee"/>
-<g fill="#fff"><polygon points="160,204 174,204 40,844 -120,844"/><polygon points="216,204 230,204 360,844 520,844"/>
-<rect y="292" width="390" height="12"/><rect y="398" width="390" height="20"/><rect y="520" width="390" height="28"/><rect y="706" width="390" height="54"/></g>
-<g><rect x="14" y="430" width="92" height="84" fill="#d3dce6"/><rect x="14" y="418" width="92" height="12" fill="#eaeff5"/><rect x="284" y="436" width="96" height="78" fill="#d3dce6"/><rect x="284" y="424" width="96" height="12" fill="#eaeff5"/>
-<rect x="-10" y="566" width="110" height="130" fill="#cbd5e1"/><rect x="-10" y="548" width="110" height="18" fill="#e2e8f0"/><rect x="290" y="570" width="110" height="126" fill="#cbd5e1"/><rect x="290" y="548" width="110" height="22" fill="#e2e8f0"/></g>
+<defs>
+  <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc0ec"/><stop offset="1" stop-color="#eaf3fa"/></linearGradient>
+  <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3ecd8"/><stop offset="1" stop-color="#c9ddb8"/></linearGradient>
+
+  <!-- Clip paths (radius 24, centred on 0,0 – applied after transform) -->
+  <clipPath id="clip-a"><circle r="24"/></clipPath>
+  <clipPath id="clip-b"><circle r="24"/></clipPath>
+  <clipPath id="clip-c"><circle r="24"/></clipPath>
+  <clipPath id="clip-d"><circle r="24"/></clipPath>
+  <clipPath id="clip-e"><circle r="24"/></clipPath>
+
+  <!-- Drop-shadow for markers -->
+  <filter id="msh" x="-50%" y="-50%" width="200%" height="220%">
+    <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="rgba(17,24,39,.32)"/>
+  </filter>
+
+  <!--
+    Real photos from Wikimedia Commons (CC-BY-SA / public domain).
+    Each <image> is 48×48 centred on (0,0): x="-24" y="-24"
+    preserveAspectRatio="xMidYMid slice" fills the circle with a crop.
+    Source files:
+      Cattedrale  – File:Façade_of_Lucera's_Cathedral.jpg  (Wikimedia Commons)
+      Fortezza    – File:Fortezza_svevo-angioina.jpg        (Biagiofg, CC BY-SA 4.0)
+      Fasani      – File:Santuario_di_San_Francesco_Antonio_Fasani.JPG (public domain)
+      Porta Troia – File:Lucera_-_Porta_Troia.jpg           (Wikimedia Commons)
+      Anfiteatro  – File:Amphitheatre_of_Lucera.jpg         (Wikimedia Commons)
+  -->
+</defs>
+
+<!-- ══ Background map ══ -->
+<rect width="390" height="200" fill="url(#s)"/>
+<rect y="200" width="390" height="644" fill="url(#g)"/>
+<polygon points="296,212 390,212 390,300 250,300" fill="#bcd7a6"/>
+<rect y="200" width="390" height="16" fill="#bcd7ee"/>
+<g fill="#fff">
+  <polygon points="160,204 174,204 40,844 -120,844"/>
+  <polygon points="216,204 230,204 360,844 520,844"/>
+  <rect y="292" width="390" height="12"/>
+  <rect y="398" width="390" height="20"/>
+  <rect y="520" width="390" height="28"/>
+  <rect y="706" width="390" height="54"/>
+</g>
+<!-- Buildings -->
+<g>
+  <rect x="14" y="430" width="92" height="84" fill="#d3dce6"/>
+  <rect x="14" y="418" width="92" height="12" fill="#eaeff5"/>
+  <rect x="284" y="436" width="96" height="78" fill="#d3dce6"/>
+  <rect x="284" y="424" width="96" height="12" fill="#eaeff5"/>
+  <rect x="-10" y="566" width="110" height="130" fill="#cbd5e1"/>
+  <rect x="-10" y="548" width="110" height="18" fill="#e2e8f0"/>
+  <rect x="290" y="570" width="110" height="126" fill="#cbd5e1"/>
+  <rect x="290" y="548" width="110" height="22" fill="#e2e8f0"/>
+</g>
+<!-- Avatar building (centre of map) -->
+<g fill="#f8fafc" stroke="#2b3a8c" stroke-width="3" stroke-linejoin="round">
+  <rect x="150" y="424" width="90" height="78"/>
+  <rect x="138" y="396" width="24" height="106"/>
+  <rect x="228" y="396" width="24" height="106"/>
+  <path d="M138 396h6v-8h6v8h6v-8h6v8M228 396h6v-8h6v8h6v-8h6v8M150 424h8v-8h8v8h8v-8h8v8h8v-8h8v8h8v-8h8v8" fill="none"/>
+  <path d="M180 502v-26a15 15 0 0 1 30 0v26z" fill="#2b3a8c"/>
+</g>
+<!-- Range ring (geofence) -->
 <g class="pu"><ellipse cx="195" cy="500" rx="118" ry="40" fill="rgba(43,58,140,.14)" stroke="#2b3a8c" stroke-width="3" stroke-dasharray="9 6"/></g>
 <ellipse cx="195" cy="500" rx="110" ry="36" fill="none" stroke="#2b3a8c" stroke-width="2" opacity=".5"/>
-<g fill="rgba(17,24,39,.22)"><ellipse cx="195" cy="506" rx="60" ry="9"/><ellipse cx="62" cy="408" rx="26" ry="5"/><ellipse cx="328" cy="410" rx="26" ry="5"/><ellipse cx="283" cy="296" rx="14" ry="3"/></g>
-<g fill="#f8fafc" stroke="#2b3a8c" stroke-width="3" stroke-linejoin="round">
-<rect x="150" y="424" width="90" height="78"/><rect x="138" y="396" width="24" height="106"/><rect x="228" y="396" width="24" height="106"/>
-<path d="M138 396h6v-8h6v8h6v-8h6v8M228 396h6v-8h6v8h6v-8h6v8M150 424h8v-8h8v8h8v-8h8v8h8v-8h8v8h8v-8h8v8" fill="none"/>
-<path d="M180 502v-26a15 15 0 0 1 30 0v26z" fill="#2b3a8c"/>
-<rect x="34" y="352" width="56" height="54"/><rect x="34" y="334" width="14" height="72"/><rect x="76" y="334" width="14" height="72"/><path d="M34 334l7-12 7 12M76 334l7-12 7 12M48 352l14-14 14 14"/>
-<rect x="300" y="366" width="58" height="42"/><path d="M308 366a21 21 0 0 1 42 0"/><rect x="326" y="338" width="6" height="12"/>
-<rect x="270" y="274" width="26" height="22"/><path d="M268 274l15-10 15 10z"/></g>
-<g stroke="#2b3a8c" stroke-width="3" fill="none"><ellipse cx="62" cy="410" rx="34" ry="9"/><ellipse cx="328" cy="412" rx="34" ry="9" stroke="#b83a0b"/><ellipse cx="283" cy="298" rx="20" ry="5" stroke-dasharray="4 3"/></g>
-<g><use href="#seal" x="62" y="304"/><path d="M56 304l4 4 8-8" stroke="#2b3a8c" stroke-width="3" fill="none"/>
-<g transform="translate(328 322)"><circle r="12" fill="#fff4ec" stroke="#b83a0b" stroke-width="3"/><path d="M0-6v7" stroke="#b83a0b" stroke-width="3"/><circle cy="6" r="1.8" fill="#b83a0b"/></g>
-<g transform="translate(283 244)"><circle r="11" fill="#fff" stroke="#2b3a8c" stroke-width="3" stroke-dasharray="3 3"/><circle cx="-4" r="1.6" fill="#2b3a8c"/><circle r="1.6" fill="#2b3a8c"/><circle cx="4" r="1.6" fill="#2b3a8c"/></g></g>
+<!-- Gaze cone -->
 <polygon points="170,640 220,640 244,520 146,520" fill="rgba(43,58,140,.12)"/>
-<g font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="14" fill="#2b3a8c" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke"><text x="62" y="436">San Nicola</text><text x="328" y="438">San Sabino</text></g>
+<!-- Ground shadows under POIs -->
+<g fill="rgba(17,24,39,.18)">
+  <ellipse cx="195" cy="506" rx="60" ry="9"/>
+  <ellipse cx="62"  cy="418" rx="20" ry="4"/>
+  <ellipse cx="328" cy="418" rx="20" ry="4"/>
+  <ellipse cx="283" cy="302" rx="14" ry="3"/>
+  <ellipse cx="140" cy="350" rx="14" ry="3"/>
+  <ellipse cx="345" cy="250" rx="14" ry="3"/>
+</g>
+
+<!--
+  ══════════════════════════════════════════════════════════
+  POI MARKERS – circular, with real monument photo inside
+  (Wikimedia Commons, CC-BY-SA / public domain)
+  State coding (core-loop-brief.md §3):
+    Confirmed  → solid blue border #2b3a8c + ✓ badge
+    Revised    → solid orange border #b83a0b + ! badge
+    Pending    → dashed blue border         + … badge
+  Anatomy: shadow filter → pin tail → white disc → clipped
+           photo → state ring → state badge → label
+  ══════════════════════════════════════════════════════════
+-->
+
+<!-- ── Cattedrale di Santa Maria Assunta · CONFIRMED ── -->
+<g transform="translate(62,298)" filter="url(#msh)">
+  <polygon points="-7,23 7,23 0,36" fill="#2b3a8c"/>
+  <circle r="26" fill="#fff"/>
+  <g clip-path="url(#clip-a)">
+    <image href="https://upload.wikimedia.org/wikipedia/commons/4/44/Fa%C3%A7ade_of_Lucera%27s_Cathedral.jpg"
+           x="-24" y="-24" width="48" height="48" preserveAspectRatio="xMidYMid slice"/>
+  </g>
+  <circle r="24" fill="none" stroke="#2b3a8c" stroke-width="4"/>
+  <circle cx="17" cy="-17" r="8.5" fill="#2b3a8c" stroke="#fff" stroke-width="2"/>
+  <path d="M13,-17 l3,3.5 5.5-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="62" y="348" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="13" fill="#2b3a8c" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">Cattedrale</text>
+
+<!-- ── Basilica Fasani · REVISED by server ── -->
+<g transform="translate(328,316)" filter="url(#msh)">
+  <polygon points="-7,23 7,23 0,36" fill="#b83a0b"/>
+  <circle r="26" fill="#fff"/>
+  <g clip-path="url(#clip-b)">
+    <image href="https://upload.wikimedia.org/wikipedia/commons/e/e5/Santuario_di_San_Francesco_Antonio_Fasani.JPG"
+           x="-24" y="-24" width="48" height="48" preserveAspectRatio="xMidYMid slice"/>
+  </g>
+  <circle r="24" fill="none" stroke="#b83a0b" stroke-width="4"/>
+  <circle cx="17" cy="-17" r="8.5" fill="#b83a0b" stroke="#fff" stroke-width="2"/>
+  <path d="M17,-22 v8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="17" cy="-11" r="1.6" fill="#fff"/>
+</g>
+<text x="328" y="366" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="13" fill="#b83a0b" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">Basilica Fasani</text>
+
+<!-- ── Fortezza svevo-angioina · PENDING ── -->
+<g transform="translate(283,238)" filter="url(#msh)">
+  <polygon points="-7,23 7,23 0,36" fill="#7b92d4"/>
+  <circle r="26" fill="#fff"/>
+  <g clip-path="url(#clip-c)">
+    <image href="https://upload.wikimedia.org/wikipedia/commons/f/f7/Fortezza_svevo-angioina.jpg"
+           x="-24" y="-24" width="48" height="48" preserveAspectRatio="xMidYMid slice"/>
+  </g>
+  <circle r="24" fill="none" stroke="#2b3a8c" stroke-width="4" stroke-dasharray="7 5"/>
+  <circle cx="17" cy="-17" r="8.5" fill="#fff" stroke="#2b3a8c" stroke-width="2"/>
+  <circle cx="12" cy="-17" r="1.5" fill="#2b3a8c"/>
+  <circle cx="17" cy="-17" r="1.5" fill="#2b3a8c"/>
+  <circle cx="22" cy="-17" r="1.5" fill="#2b3a8c"/>
+</g>
+<text x="283" y="288" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="13" fill="#2b3a8c" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">Fortezza</text>
+
+<!-- ── Porta Troia · CONFIRMED ── -->
+<g transform="translate(140,318)" filter="url(#msh)">
+  <polygon points="-7,23 7,23 0,36" fill="#2b3a8c"/>
+  <circle r="26" fill="#fff"/>
+  <g clip-path="url(#clip-d)">
+    <image href="https://upload.wikimedia.org/wikipedia/commons/6/68/Lucera_-_Porta_Troia.jpg"
+           x="-24" y="-24" width="48" height="48" preserveAspectRatio="xMidYMid slice"/>
+  </g>
+  <circle r="24" fill="none" stroke="#2b3a8c" stroke-width="4"/>
+  <circle cx="17" cy="-17" r="8.5" fill="#2b3a8c" stroke="#fff" stroke-width="2"/>
+  <path d="M13,-17 l3,3.5 5.5-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="140" y="368" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="13" fill="#2b3a8c" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">Porta Troia</text>
+
+<!-- ── Anfiteatro Romano · PENDING ── -->
+<g transform="translate(345,220)" filter="url(#msh)">
+  <polygon points="-7,23 7,23 0,36" fill="#7b92d4"/>
+  <circle r="26" fill="#fff"/>
+  <g clip-path="url(#clip-e)">
+    <image href="https://upload.wikimedia.org/wikipedia/commons/6/68/Amphitheatre_of_Lucera.jpg"
+           x="-24" y="-24" width="48" height="48" preserveAspectRatio="xMidYMid slice"/>
+  </g>
+  <circle r="24" fill="none" stroke="#2b3a8c" stroke-width="4" stroke-dasharray="7 5"/>
+  <circle cx="17" cy="-17" r="8.5" fill="#fff" stroke="#2b3a8c" stroke-width="2"/>
+  <circle cx="12" cy="-17" r="1.5" fill="#2b3a8c"/>
+  <circle cx="17" cy="-17" r="1.5" fill="#2b3a8c"/>
+  <circle cx="22" cy="-17" r="1.5" fill="#2b3a8c"/>
+</g>
+<text x="345" y="270" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="13" fill="#2b3a8c" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">Anfiteatro</text>
+
 </svg>
-<div class="chip av0"><i>A</i>Alfa</div><div class="chip cnt"><s></s><s></s><s class="o"></s><s class="d"></s><s class="o"></s>&nbsp;2 su 5</div>
+
+<!-- HUD -->
+<div class="chip av0"><i>A</i>Alfa</div>
+<div class="chip cnt"><s></s><s></s><s class="o"></s><s class="d"></s><s class="o"></s>&nbsp;2 su 5</div>
 <div class="chip rnd" aria-label="Vista dall'alto">2D</div>
-<div class="chip sync"><b></b>2 timbri in attesa</div><span class="demo">Concetto · dati dimostrativi</span>
-<div class="chip" style="left:105px;top:296px;height:36px;font:700 16px 'Barlow Condensed','Arial Narrow',sans-serif;box-shadow:none">Castello Svevo · 62 m</div>
+<div class="chip sync"><b></b>2 timbri in attesa</div>
+<span class="demo">Concetto · Lucera · dati dimostrativi</span>
+<div class="chip" style="left:105px;top:282px;height:36px;font:700 16px 'Barlow Condensed','Arial Narrow',sans-serif;box-shadow:none">Fortezza · 62 m</div>
+<!-- Avatar -->
 <div class="av"><div class="h"></div><div class="b"></div></div>
-<div class="sheet"><div class="grab"></div><h2>Entra nel cerchio per timbrare</h2><p>Castello Svevo · a 62 m · il cerchio è di 50 m</p><div class="btn">Timbra il luogo</div></div>
-<div class="tabs"><span class="on">Passaporto</span><span>Missioni</span><span>Squadra</span><span>Profilo</span></div>
+<!-- Bottom sheet -->
+<div class="sheet">
+  <div class="grab"></div>
+  <h2>Entra nel cerchio per timbrare</h2>
+  <p>Fortezza svevo-angioina · a 62 m · il cerchio è di 50 m</p>
+  <div class="btn">Timbra il luogo</div>
+</div>
+<div class="tabs">
+  <span class="on">Passaporto</span><span>Missioni</span><span>Squadra</span><span>Profilo</span>
+</div>
 </body></html>
