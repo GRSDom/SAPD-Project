@@ -14,8 +14,9 @@ svg.w{position:absolute;left:0;top:0}
 .sync b{width:10px;height:10px;border:2px dashed #2b3a8c;border-radius:50%}
 .demo{position:absolute;right:12px;top:128px;font-size:11px;background:#fff;padding:1px 6px;border:1px solid #c7cbe8}
 /* iOS Maps Location Puck (blue dot + heading beam + pulsing accuracy halo) */
-.ios-puck{position:absolute;left:195px;top:580px;width:0;height:0;z-index:9;pointer-events:none}
+.ios-puck{position:absolute;left:195px;top:580px;width:0;height:0;z-index:9;pointer-events:none;transition:left .65s cubic-bezier(.25,1,.5,1),top .65s cubic-bezier(.25,1,.5,1)}
 .ios-beam{position:absolute;left:-80px;top:-80px;width:160px;height:160px;pointer-events:none}
+.ios-beam path{transition:transform .65s cubic-bezier(.25,1,.5,1);transform-origin:80px 80px}
 .ios-pulse{position:absolute;left:-32px;top:-32px;width:64px;height:64px;border-radius:50%;background:rgba(0,122,255,.22);animation:iosPulse 2.4s cubic-bezier(.1,.8,.3,1) infinite;pointer-events:none}
 .ios-halo{position:absolute;left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;background:rgba(0,122,255,.12);border:1px solid rgba(0,122,255,.25);pointer-events:none}
 .ios-dot{position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#3395ff 0%,#007aff 55%,#0062cc 100%);border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,122,255,.25),0 3px 8px rgba(0,122,255,.45),0 2px 4px rgba(17,24,39,.25);pointer-events:none}
@@ -27,15 +28,89 @@ svg.w{position:absolute;left:0;top:0}
 .compass:active{transform:translateY(1px);box-shadow:0 1px 0 #2b3a8c}
 .compass svg{width:36px;height:36px;display:block}
 
-.sheet{position:absolute;left:0;right:0;bottom:64px;background:#fff;border-radius:18px 18px 0 0;padding:10px 16px 12px;box-shadow:0 -4px 14px rgba(0,0,0,.16);z-index:30}
-.grab{width:40px;height:4px;background:#d1d5db;border-radius:2px;margin:0 auto 8px}
-.sheet h2{font:700 24px 'Barlow Condensed','Arial Narrow',sans-serif}.sheet p{font-size:14px;color:#4b5563;margin:2px 0 8px}
-.btn{height:46px;border-radius:23px;background:#2b3a8c;color:#fff;font:700 18px/46px 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.06em;text-transform:uppercase;text-align:center}
+/* Interactive POI Markers */
+.poi-marker{cursor:pointer;transition:transform .2s cubic-bezier(.34,1.56,.64,1);transform-box:fill-box;transform-origin:center}
+.poi-marker:hover{filter:url(#msh) drop-shadow(0 0 8px rgba(43,58,140,.5))}
+.poi-marker:active{transform:scale(.94)}
+
+/* Bottom Backdrop */
+.sheet-backdrop{position:absolute;inset:0;background:rgba(17,24,39,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:40;opacity:0;pointer-events:none;transition:opacity .35s ease}
+.sheet-backdrop.active{opacity:1;pointer-events:auto}
+
+/* Monument Card Sheet (Slide from bottom) */
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.22);z-index:50;overflow:hidden;transform:translateY(105%);transition:transform .42s cubic-bezier(.16,1,.3,1);display:flex;flex-direction:column}
+.sheet.open{transform:translateY(0)}
+.sheet.slam-shake{animation:sheetSlamShake .24s ease-out}
+@keyframes sheetSlamShake{0%{transform:translateY(0)}25%{transform:translateY(5px)}50%{transform:translateY(-2px)}75%{transform:translateY(2px)}100%{transform:translateY(0)}}
+
+.sheet-header{position:relative;width:100%;height:165px;background:#1e293b;overflow:hidden}
+.sheet-img{width:100%;height:100%;object-fit:cover;display:block}
+.sheet-img-grad{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,0) 40%,rgba(0,0,0,.65) 100%)}
+.sheet-grab{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:40px;height:4px;background:rgba(255,255,255,.8);border-radius:2px;z-index:3}
+.sheet-close{position:absolute;top:12px;right:14px;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:4;transition:background .15s ease,transform .15s ease}
+.sheet-close:hover{background:rgba(0,0,0,.8);transform:scale(1.08)}
+.sheet-tag{position:absolute;left:14px;bottom:12px;background:rgba(43,58,140,.9);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;font:700 11px/1 'Barlow Condensed',sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:5px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.3)}
+
+.sheet-body{padding:14px 18px 20px;position:relative;display:flex;flex-direction:column}
+.sheet-title{font:700 25px/1.15 'Barlow Condensed','Arial Narrow',sans-serif;color:#111827;margin:0 0 2px}
+.sheet-subtitle{font-size:13px;color:#4b5563;font-weight:600;display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.sheet-subtitle .dist-badge{background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:10px;font-weight:700;font-size:11px}
+.sheet-desc{font-size:13.5px;line-height:1.45;color:#374151;margin:0 0 16px;max-height:85px;overflow-y:auto}
+
+/* Stamp Action Button */
+.btn-stamp{height:48px;border-radius:24px;background:#2b3a8c;color:#fff;border:none;font:700 18px/48px 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.06em;text-transform:uppercase;text-align:center;cursor:pointer;box-shadow:0 4px 14px rgba(43,58,140,.35);transition:all .2s cubic-bezier(.34,1.56,.64,1);display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-stamp:hover{background:#1e2a6d;transform:translateY(-1px);box-shadow:0 6px 16px rgba(43,58,140,.45)}
+.btn-stamp:active{transform:translateY(1px);box-shadow:0 2px 6px rgba(43,58,140,.3)}
+.btn-stamp.stamped{background:#15803d;box-shadow:0 3px 10px rgba(21,128,61,.3);cursor:default;pointer-events:none}
+
+/* Stamp Tool Animation Container (Flying Rubber Stamp) */
+#stampToolContainer{position:absolute;inset:0;pointer-events:none;z-index:90;display:none}
+#stampToolContainer.active{display:block}
+#stampToolGraphic{position:absolute;left:50%;top:52%;width:130px;height:180px;margin-left:-65px;margin-top:-120px;transform-origin:65px 145px;filter:drop-shadow(14px 28px 20px rgba(0,0,0,.45))}
+.anim-stamp-action{animation:stampPathInOut 1.25s cubic-bezier(.2,.8,.25,1) forwards}
+@keyframes stampPathInOut{
+  0%{transform:translate(330px,-90px) rotate(26deg) scale(1.2);opacity:0}
+  15%{opacity:1}
+  38%{transform:translate(-15px,-40px) rotate(-6deg) scale(1.08)}
+  46%{transform:translate(0,0) rotate(-10deg) scale(.84)}
+  58%{transform:translate(0,0) rotate(-10deg) scale(.84)}
+  68%{transform:translate(35px,-45px) rotate(6deg) scale(1.08)}
+  100%{transform:translate(370px,-110px) rotate(32deg) scale(1.22);opacity:0}
+}
+
+/* Ink Stamp Mark on Screen */
+.ink-stamp-mark{position:absolute;top:54%;left:50%;transform:translate(-50%,-50%) rotate(-13deg);pointer-events:none;z-index:15;opacity:0;mix-blend-mode:multiply}
+.ink-stamp-mark.stamped{opacity:.92}
+.ink-stamp-mark.slam-appear{animation:inkSlamPop .32s cubic-bezier(.12,.9,.2,1) forwards}
+@keyframes inkSlamPop{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(1.6) rotate(-24deg)}
+  65%{opacity:.98;transform:translate(-50%,-50%) scale(.96) rotate(-11deg)}
+  100%{opacity:.92;transform:translate(-50%,-50%) scale(1) rotate(-13deg)}
+}
+
+/* Ink Shockwave Burst */
+.ink-shockwave{position:absolute;top:54%;left:50%;width:140px;height:140px;margin-left:-70px;margin-top:-70px;border-radius:50%;border:4px solid rgba(184,58,11,.7);pointer-events:none;z-index:14;opacity:0}
+.ink-shockwave.burst{animation:shockwaveBurst .55s ease-out forwards}
+@keyframes shockwaveBurst{
+  0%{transform:scale(.4);opacity:.85;border-width:5px}
+  100%{transform:scale(2.2);opacity:0;border-width:1px}
+}
+
+/* Toast & Hint */
+.map-hint{position:absolute;bottom:78px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:2px solid #2b3a8c;border-radius:22px;height:40px;display:flex;align-items:center;gap:8px;padding:0 16px;font:700 13px 'Barlow Condensed',sans-serif;color:#2b3a8c;box-shadow:0 2px 0 #2b3a8c;z-index:25;transition:opacity .3s ease,transform .3s ease;pointer-events:none;user-select:none;white-space:nowrap}
+.map-hint.hide{opacity:0;transform:translateX(-50%) translateY(20px)}
+.toast{position:absolute;top:72px;left:50%;transform:translateX(-50%) translateY(-100px);background:#fff;border:2px solid #2b3a8c;border-radius:20px;padding:8px 16px;font:700 14px 'Barlow Condensed',sans-serif;color:#2b3a8c;box-shadow:0 4px 14px rgba(43,58,140,.25);display:flex;align-items:center;gap:8px;z-index:60;transition:transform .4s cubic-bezier(.16,1,.3,1),opacity .3s ease;opacity:0;pointer-events:none;white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
 .tabs{position:absolute;left:0;right:0;bottom:0;height:64px;display:flex;border-top:1px solid #c7cbe8;background:#fff;z-index:30}
-.tabs span{flex:1;text-align:center;padding-top:14px;font:600 13px system-ui;color:#555}.tabs .on{color:#2b3a8c;font-weight:700;border-top:4px solid #2b3a8c;margin-top:-1px}
+.tabs span{flex:1;text-align:center;padding-top:14px;font:600 13px system-ui;color:#555;position:relative}
+.tabs .on{color:#2b3a8c;font-weight:700;border-top:4px solid #2b3a8c;margin-top:-1px}
+.tabs .badge-dot{position:absolute;top:10px;right:calc(50% - 24px);width:8px;height:8px;border-radius:50%;background:#e11d48;display:none}
+.tabs .badge-dot.show{display:block;animation:iosPulse 2s infinite}
+
 @keyframes pulse{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.12);opacity:.25}}
 .pu{transform-origin:195px 500px;animation:pulse 1.6s ease-out infinite}
-@media (prefers-reduced-motion:reduce){.pu{animation:none}.ios-pulse{animation:none;opacity:.3}}
+@media (prefers-reduced-motion:reduce){.pu{animation:none}.ios-pulse{animation:none;opacity:.3}#stampToolGraphic{animation:none}.sheet{transition:none}}
 </style></head><body>
 <svg class="w" width="390" height="844" viewBox="0 0 390 844">
 <defs>
@@ -127,7 +202,7 @@ svg.w{position:absolute;left:0;top:0}
 -->
 
 <!-- ── Cattedrale di Santa Maria Assunta · CONFIRMED ── -->
-<g transform="translate(62,298)" filter="url(#msh)">
+<g id="marker-cattedrale" class="poi-marker" data-poi="cattedrale" transform="translate(62,298)" filter="url(#msh)">
   <polygon points="-7,23 7,23 0,36" fill="#2b3a8c"/>
   <circle r="26" fill="#fff"/>
   <g clip-path="url(#clip-a)">
@@ -141,7 +216,7 @@ svg.w{position:absolute;left:0;top:0}
 <text x="62" y="348" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="13" fill="#2b3a8c" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">Cattedrale</text>
 
 <!-- ── Basilica Fasani · REVISED by server ── -->
-<g transform="translate(328,316)" filter="url(#msh)">
+<g id="marker-fasani" class="poi-marker" data-poi="fasani" transform="translate(328,316)" filter="url(#msh)">
   <polygon points="-7,23 7,23 0,36" fill="#b83a0b"/>
   <circle r="26" fill="#fff"/>
   <g clip-path="url(#clip-b)">
@@ -155,24 +230,26 @@ svg.w{position:absolute;left:0;top:0}
 </g>
 <text x="328" y="366" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="13" fill="#b83a0b" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">Basilica Fasani</text>
 
-<!-- ── Fortezza svevo-angioina · PENDING ── -->
-<g transform="translate(283,238)" filter="url(#msh)">
+<!-- ── Fortezza svevo-angioina · PENDING / TIMBRABILE ── -->
+<g id="marker-fortezza" class="poi-marker" data-poi="fortezza" transform="translate(283,238)" filter="url(#msh)">
   <polygon points="-7,23 7,23 0,36" fill="#7b92d4"/>
   <circle r="26" fill="#fff"/>
   <g clip-path="url(#clip-c)">
     <image href="https://upload.wikimedia.org/wikipedia/commons/f/f7/Fortezza_svevo-angioina.jpg"
            x="-24" y="-24" width="48" height="48" preserveAspectRatio="xMidYMid slice"/>
   </g>
-  <circle r="24" fill="none" stroke="#2b3a8c" stroke-width="4" stroke-dasharray="7 5"/>
-  <circle cx="17" cy="-17" r="8.5" fill="#fff" stroke="#2b3a8c" stroke-width="2"/>
-  <circle cx="12" cy="-17" r="1.5" fill="#2b3a8c"/>
-  <circle cx="17" cy="-17" r="1.5" fill="#2b3a8c"/>
-  <circle cx="22" cy="-17" r="1.5" fill="#2b3a8c"/>
+  <circle id="ring-fortezza" r="24" fill="none" stroke="#2b3a8c" stroke-width="4" stroke-dasharray="7 5"/>
+  <g id="badge-fortezza">
+    <circle cx="17" cy="-17" r="8.5" fill="#fff" stroke="#2b3a8c" stroke-width="2"/>
+    <circle cx="12" cy="-17" r="1.5" fill="#2b3a8c"/>
+    <circle cx="17" cy="-17" r="1.5" fill="#2b3a8c"/>
+    <circle cx="22" cy="-17" r="1.5" fill="#2b3a8c"/>
+  </g>
 </g>
 <text x="283" y="288" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="13" fill="#2b3a8c" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">Fortezza</text>
 
 <!-- ── Porta Troia · CONFIRMED ── -->
-<g transform="translate(140,318)" filter="url(#msh)">
+<g id="marker-portatroia" class="poi-marker" data-poi="portatroia" transform="translate(140,318)" filter="url(#msh)">
   <polygon points="-7,23 7,23 0,36" fill="#2b3a8c"/>
   <circle r="26" fill="#fff"/>
   <g clip-path="url(#clip-d)">
@@ -185,19 +262,21 @@ svg.w{position:absolute;left:0;top:0}
 </g>
 <text x="140" y="368" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="13" fill="#2b3a8c" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">Porta Troia</text>
 
-<!-- ── Anfiteatro Romano · PENDING ── -->
-<g transform="translate(345,220)" filter="url(#msh)">
+<!-- ── Anfiteatro Romano · PENDING / TIMBRABILE ── -->
+<g id="marker-anfiteatro" class="poi-marker" data-poi="anfiteatro" transform="translate(345,220)" filter="url(#msh)">
   <polygon points="-7,23 7,23 0,36" fill="#7b92d4"/>
   <circle r="26" fill="#fff"/>
   <g clip-path="url(#clip-e)">
     <image href="https://upload.wikimedia.org/wikipedia/commons/6/68/Amphitheatre_of_Lucera.jpg"
            x="-24" y="-24" width="48" height="48" preserveAspectRatio="xMidYMid slice"/>
   </g>
-  <circle r="24" fill="none" stroke="#2b3a8c" stroke-width="4" stroke-dasharray="7 5"/>
-  <circle cx="17" cy="-17" r="8.5" fill="#fff" stroke="#2b3a8c" stroke-width="2"/>
-  <circle cx="12" cy="-17" r="1.5" fill="#2b3a8c"/>
-  <circle cx="17" cy="-17" r="1.5" fill="#2b3a8c"/>
-  <circle cx="22" cy="-17" r="1.5" fill="#2b3a8c"/>
+  <circle id="ring-anfiteatro" r="24" fill="none" stroke="#2b3a8c" stroke-width="4" stroke-dasharray="7 5"/>
+  <g id="badge-anfiteatro">
+    <circle cx="17" cy="-17" r="8.5" fill="#fff" stroke="#2b3a8c" stroke-width="2"/>
+    <circle cx="12" cy="-17" r="1.5" fill="#2b3a8c"/>
+    <circle cx="17" cy="-17" r="1.5" fill="#2b3a8c"/>
+    <circle cx="22" cy="-17" r="1.5" fill="#2b3a8c"/>
+  </g>
 </g>
 <text x="345" y="270" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="13" fill="#2b3a8c" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">Anfiteatro</text>
 
@@ -232,10 +311,9 @@ svg.w{position:absolute;left:0;top:0}
 </button>
 <div class="chip sync"><b></b>2 timbri in attesa</div>
 <span class="demo">Concetto · Lucera · dati dimostrativi</span>
-<div class="chip" style="left:105px;top:282px;height:36px;font:700 16px 'Barlow Condensed','Arial Narrow',sans-serif;box-shadow:none">Fortezza · 62 m</div>
 
 <!-- User Location: iOS Apple Maps Blue Dot with directional flashlight beam & accuracy pulse -->
-<div class="ios-puck" aria-label="La tua posizione">
+<div class="ios-puck" id="iosPuck" aria-label="La tua posizione">
   <svg class="ios-beam" width="160" height="160" viewBox="0 0 160 160">
     <defs>
       <radialGradient id="iosBeamGrad" cx="80" cy="80" r="75" gradientUnits="userSpaceOnUse">
@@ -245,29 +323,391 @@ svg.w{position:absolute;left:0;top:0}
         <stop offset="100%" stop-color="#007aff" stop-opacity="0"/>
       </radialGradient>
     </defs>
-    <!-- Directional flashlight cone pointing toward the route & monuments -->
-    <path d="M80,80 L52,10 A75,75 0 0,1 108,10 Z" fill="url(#iosBeamGrad)" transform="rotate(-8 80 80)"/>
+    <!-- Directional flashlight cone pointing toward route & monuments -->
+    <path id="iosBeamPath" d="M80,80 L52,10 A75,75 0 0,1 108,10 Z" fill="url(#iosBeamGrad)" transform="rotate(-8 80 80)"/>
   </svg>
   <div class="ios-pulse"></div>
   <div class="ios-halo"></div>
   <div class="ios-dot"></div>
 </div>
 
-<!-- Bottom sheet -->
-<div class="sheet">
-  <div class="grab"></div>
-  <h2>Entra nel cerchio per timbrare</h2>
-  <p>Fortezza svevo-angioina · a 62 m · il cerchio è di 50 m</p>
-  <div class="btn">Timbra il luogo</div>
+<!-- Map hint pill -->
+<div class="map-hint" id="mapHint">📍 Tocca un monumento per esplorare e timbrare</div>
+
+<!-- Celebration Toast -->
+<div class="toast" id="toast">🎉 <span id="toastMsg">Monumento aggiunto al Passaporto!</span></div>
+
+<!-- Backdrop for sheet -->
+<div class="sheet-backdrop" id="sheetBackdrop"></div>
+
+<!-- Monument Detail Sheet (sliding bottom-to-top) -->
+<div class="sheet" id="monumentSheet">
+  <div class="sheet-header">
+    <div class="sheet-grab"></div>
+    <img id="sheetImg" class="sheet-img" src="" alt="Foto monumento">
+    <div class="sheet-img-grad"></div>
+    <button class="sheet-close" id="sheetCloseBtn" aria-label="Chiudi scheda">✕</button>
+    <div class="sheet-tag" id="sheetTag">MONUMENTO</div>
+  </div>
+  <div class="sheet-body">
+    <h2 class="sheet-title" id="sheetTitle">Nome Monumento</h2>
+    <div class="sheet-subtitle">
+      <span id="sheetSub">Dettaglio luogo</span>
+      <span class="dist-badge" id="sheetDist">18 m</span>
+    </div>
+    <p class="sheet-desc" id="sheetDesc">Descrizione storica...</p>
+    <button class="btn-stamp" id="stampActionBtn">Timbra il luogo</button>
+
+    <!-- Ink Stamp Mark (rendered on screen upon stamping) -->
+    <div class="ink-stamp-mark" id="inkStampMark">
+      <svg width="150" height="150" viewBox="0 0 150 150">
+        <defs>
+          <filter id="inkRough" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" result="noise"/>
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+          </filter>
+        </defs>
+        <g filter="url(#inkRough)" stroke="#b83a0b" fill="none">
+          <circle cx="75" cy="75" r="70" stroke-width="3.5"/>
+          <circle cx="75" cy="75" r="63" stroke-width="1.5" stroke-dasharray="4 2.5"/>
+          <circle cx="75" cy="75" r="46" stroke-width="1"/>
+          <g fill="#b83a0b" stroke="none">
+            <polygon points="75,12 77,17 82,17 78,20 79.5,25 75,22 70.5,25 72,20 68,17 73,17"/>
+            <polygon points="75,138 77,133 82,133 78,130 79.5,125 75,128 70.5,125 72,130 68,133 73,133"/>
+          </g>
+          <path id="stampArcTop" d="M 20,75 A 55,55 0 0,1 130,75" fill="none"/>
+          <text fill="#b83a0b" stroke="none" font-family="'Barlow Condensed', sans-serif" font-weight="700" font-size="10.5" letter-spacing="2">
+            <textPath href="#stampArcTop" startOffset="50%" text-anchor="middle">
+              LUCERA HERITAGE
+            </textPath>
+          </text>
+          <g fill="#b83a0b" stroke="none" text-anchor="middle" font-family="'Barlow Condensed', sans-serif">
+            <text id="stampMonuName" x="75" y="66" font-size="11" font-weight="700" letter-spacing="1">FORTEZZA</text>
+            <line x1="38" y1="71" x2="112" y2="71" stroke="#b83a0b" stroke-width="1.8"/>
+            <text x="75" y="85" font-size="15" font-weight="900" letter-spacing="2.5">TIMBRATO</text>
+            <line x1="38" y1="89" x2="112" y2="89" stroke="#b83a0b" stroke-width="1.8"/>
+            <text x="75" y="101" font-size="9" font-weight="700" letter-spacing="1.5">21 OTT 2026</text>
+          </g>
+          <path id="stampArcBottom" d="M 130,75 A 55,55 0 0,1 20,75" fill="none"/>
+          <text fill="#b83a0b" stroke="none" font-family="'Barlow Condensed', sans-serif" font-weight="700" font-size="9" letter-spacing="1.5">
+            <textPath href="#stampArcBottom" startOffset="50%" text-anchor="middle">
+              ★ PASSAPORTO CULTURALE ★
+            </textPath>
+          </text>
+        </g>
+      </svg>
+    </div>
+    <!-- Expanding Ink Shockwave -->
+    <div class="ink-shockwave" id="inkShockwave"></div>
+  </div>
 </div>
+
+<!-- Flying Rubber Stamp Tool Animation Layer -->
+<div id="stampToolContainer">
+  <svg id="stampToolGraphic" width="130" height="180" viewBox="0 0 130 180">
+    <defs>
+      <radialGradient id="woodBall" cx="35%" cy="30%" r="65%">
+        <stop offset="0%" stop-color="#c98a58"/>
+        <stop offset="35%" stop-color="#8a4b24"/>
+        <stop offset="85%" stop-color="#4a250d"/>
+        <stop offset="100%" stop-color="#2c1405"/>
+      </radialGradient>
+      <linearGradient id="woodShaft" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#4a250d"/>
+        <stop offset="25%" stop-color="#8a4b24"/>
+        <stop offset="50%" stop-color="#c98a58"/>
+        <stop offset="75%" stop-color="#703a18"/>
+        <stop offset="100%" stop-color="#381a07"/>
+      </linearGradient>
+      <linearGradient id="brassMetal" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#8a7322"/>
+        <stop offset="25%" stop-color="#ffd54f"/>
+        <stop offset="55%" stop-color="#fff8e1"/>
+        <stop offset="80%" stop-color="#c9a022"/>
+        <stop offset="100%" stop-color="#6e5714"/>
+      </linearGradient>
+      <linearGradient id="rubberBase" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#2b323c"/>
+        <stop offset="70%" stop-color="#1e242c"/>
+        <stop offset="100%" stop-color="#b83a0b"/>
+      </linearGradient>
+    </defs>
+    <!-- Turned wood handle knob -->
+    <circle cx="65" cy="30" r="24" fill="url(#woodBall)"/>
+    <ellipse cx="60" cy="22" rx="10" ry="6" fill="#fff" opacity="0.35"/>
+    <!-- Handle neck & stem -->
+    <path d="M53,48 C53,65 46,80 44,95 C43,102 48,106 50,110 L80,110 C82,106 87,102 86,95 C84,80 77,65 77,48 Z" fill="url(#woodShaft)"/>
+    <ellipse cx="65" cy="110" rx="16" ry="4" fill="url(#brassMetal)"/>
+    <!-- Brass collar -->
+    <path d="M48,110 L44,124 L86,124 L82,110 Z" fill="url(#brassMetal)"/>
+    <!-- Base mount ring -->
+    <ellipse cx="65" cy="124" rx="28" ry="7" fill="url(#brassMetal)"/>
+    <!-- Rubber block base -->
+    <path d="M37,124 L32,142 C32,154 47,162 65,162 C83,162 98,154 98,142 L93,124 Z" fill="url(#rubberBase)"/>
+    <!-- Red rubber cushion -->
+    <ellipse cx="65" cy="144" rx="33" ry="9" fill="#881337"/>
+    <ellipse cx="65" cy="148" rx="33" ry="9" fill="#b83a0b" stroke="#e11d48" stroke-width="1.5"/>
+  </svg>
+</div>
+
+<!-- Bottom Navigation Tabs -->
 <div class="tabs">
-  <span class="on">Passaporto</span><span>Missioni</span><span>Squadra</span><span>Profilo</span>
+  <span class="on" id="tabPassaporto"><span class="badge-dot" id="passBadge"></span>Passaporto</span>
+  <span>Missioni</span>
+  <span>Squadra</span>
+  <span>Profilo</span>
 </div>
 
 <script>
-  // Micro-interazione bussola: tocca per riallineare al Nord o alla direzione del percorso
+  // Monument Data from Lucera Core Loop
+  const POI_DATA = {
+    fortezza: {
+      id: 'fortezza',
+      title: 'Fortezza Svevo-Angioina',
+      subtitle: 'Colle Albano · Lucera · XIII secolo',
+      tag: 'Federico II & Angioini',
+      dist: '18 m · Nel raggio di timbratura',
+      shortName: 'FORTEZZA',
+      img: 'https://upload.wikimedia.org/wikipedia/commons/f/f7/Fortezza_svevo-angioina.jpg',
+      desc: 'Costruita nel 1233 per volere di Federico II di Svevia e successivamente ampliata da Carlo I d\'Angiò, domina il colle Albano con la sua imponente cinta muraria poligonale lunga quasi un chilometro e le sue 24 torri difensive.',
+      stamped: false,
+      puckPos: { x: 265, y: 280, rot: -15 }
+    },
+    cattedrale: {
+      id: 'cattedrale',
+      title: 'Cattedrale di Santa Maria Assunta',
+      subtitle: 'Piazza Duomo · Lucera · XIV secolo',
+      tag: 'Gotico Angioino',
+      dist: '120 m · Timbro collezionato',
+      shortName: 'CATTEDRALE',
+      img: 'https://upload.wikimedia.org/wikipedia/commons/4/44/Fa%C3%A7ade_of_Lucera%27s_Cathedral.jpg',
+      desc: 'Eretta tra il 1300 e il 1314 per volere di Carlo II d\'Angiò dopo la distruzione della colonia saracena, rappresenta uno dei massimi esempi di architettura gotico-angioina dell\'Italia meridionale.',
+      stamped: true,
+      puckPos: { x: 80, y: 345, rot: 20 }
+    },
+    fasani: {
+      id: 'fasani',
+      title: 'Basilica di San Francesco Antonio Fasani',
+      subtitle: 'Piazza Tribunali · Lucera · XIV secolo',
+      tag: 'Santuario Francescano',
+      dist: '85 m · Riveduto dal server',
+      shortName: 'BASILICA FASANI',
+      img: 'https://upload.wikimedia.org/wikipedia/commons/e/e5/Santuario_di_San_Francesco_Antonio_Fasani.JPG',
+      desc: 'Antica chiesa francescana del Trecento che custodisce le spoglie di San Francesco Antonio Fasani, il "Padre Maestro". L\'interno a navata unica custodisce pregevoli affreschi e altari barocchi.',
+      stamped: true,
+      puckPos: { x: 310, y: 360, rot: -30 }
+    },
+    portatroia: {
+      id: 'portatroia',
+      title: 'Porta Troia',
+      subtitle: 'Cinta Muraria Storica · Lucera',
+      tag: 'Porta Medievale',
+      dist: '150 m · Timbro collezionato',
+      shortName: 'PORTA TROIA',
+      img: 'https://upload.wikimedia.org/wikipedia/commons/6/68/Lucera_-_Porta_Troia.jpg',
+      desc: 'Una delle quattro storiche porte di accesso alla città medievale di Lucera, orientata in direzione dell\'antica Troia. Conserva il caratteristico arco a sesto acuto e le feritoie difensive.',
+      stamped: true,
+      puckPos: { x: 155, y: 360, rot: 10 }
+    },
+    anfiteatro: {
+      id: 'anfiteatro',
+      title: 'Anfiteatro Romano di Lucera',
+      subtitle: 'Viale Augusto · Lucera · I sec. a.C.',
+      tag: 'Epoca Augustea',
+      dist: '310 m · Da esplorare',
+      shortName: 'ANFITEATRO',
+      img: 'https://upload.wikimedia.org/wikipedia/commons/6/68/Amphitheatre_of_Lucera.jpg',
+      desc: 'Tra i più antichi e grandiosi della penisola, edificato in età augustea dal magistrato Marco Vecilio Campo. Poteva accogliere fino a 18.000 spettatori per i combattimenti gladiatori.',
+      stamped: false,
+      puckPos: { x: 325, y: 265, rot: -25 }
+    }
+  };
+
+  let activePoi = null;
+  let stampedCount = 2;
+
+  // DOM Elements
+  const puck = document.getElementById('iosPuck');
+  const beamPath = document.getElementById('iosBeamPath');
+  const sheet = document.getElementById('monumentSheet');
+  const backdrop = document.getElementById('sheetBackdrop');
+  const closeBtn = document.getElementById('sheetCloseBtn');
+  const hint = document.getElementById('mapHint');
+  const toast = document.getElementById('toast');
+  const toastMsg = document.getElementById('toastMsg');
+  const stampBtn = document.getElementById('stampActionBtn');
+  const inkStamp = document.getElementById('inkStampMark');
+  const inkShockwave = document.getElementById('inkShockwave');
+  const stampToolContainer = document.getElementById('stampToolContainer');
+  const stampToolGraphic = document.getElementById('stampToolGraphic');
   const compassBtn = document.getElementById('compassBtn');
   const needle = document.getElementById('compassNeedle');
+
+  // Sound generator using Web Audio API for tactile stamp thud
+  function playStampAudio() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(160, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(30, ctx.currentTime + 0.12);
+      gain.gain.setValueAtTime(0.45, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.14);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.15);
+    } catch(e) {}
+  }
+
+  // Open Monument Sheet
+  function openPoiSheet(poiKey) {
+    const data = POI_DATA[poiKey];
+    if (!data) return;
+    activePoi = data;
+
+    // 1. Move blue location puck to approach this monument
+    if (data.puckPos) {
+      puck.style.left = data.puckPos.x + 'px';
+      puck.style.top = data.puckPos.y + 'px';
+      if (beamPath) {
+        beamPath.setAttribute('transform', `rotate(${data.puckPos.rot} 80 80)`);
+      }
+    }
+
+    // 2. Populate sheet contents
+    document.getElementById('sheetImg').src = data.img;
+    document.getElementById('sheetTitle').textContent = data.title;
+    document.getElementById('sheetSub').textContent = data.subtitle;
+    document.getElementById('sheetTag').textContent = data.tag;
+    document.getElementById('sheetDist').textContent = data.dist;
+    document.getElementById('sheetDesc').textContent = data.desc;
+    document.getElementById('stampMonuName').textContent = data.shortName;
+
+    // Reset ink mark & shockwave
+    inkStamp.classList.remove('slam-appear', 'stamped');
+    inkShockwave.classList.remove('burst');
+
+    // 3. Configure Stamp button based on state
+    if (data.stamped) {
+      stampBtn.textContent = '✓ Già timbrato nel passaporto';
+      stampBtn.classList.add('stamped');
+      stampBtn.disabled = true;
+      inkStamp.classList.add('stamped');
+    } else {
+      stampBtn.textContent = 'Timbra il luogo';
+      stampBtn.classList.remove('stamped');
+      stampBtn.disabled = false;
+    }
+
+    // 4. Slide up sheet
+    sheet.classList.add('open');
+    backdrop.classList.add('active');
+    hint.classList.add('hide');
+  }
+
+  // Close Sheet
+  function closeSheet() {
+    sheet.classList.remove('open');
+    backdrop.classList.remove('active');
+    hint.classList.remove('hide');
+  }
+
+  closeBtn.addEventListener('click', closeSheet);
+  backdrop.addEventListener('click', closeSheet);
+
+  // Click handlers on POI Markers in map
+  document.querySelectorAll('.poi-marker').forEach(marker => {
+    marker.addEventListener('click', () => {
+      const poiKey = marker.getAttribute('data-poi');
+      openPoiSheet(poiKey);
+    });
+  });
+
+  // Stamping Animation: Stamp arrives from right, slams down, leaves ink mark, exits to right!
+  stampBtn.addEventListener('click', () => {
+    if (!activePoi || activePoi.stamped || stampBtn.disabled) return;
+    stampBtn.disabled = true;
+
+    // 1. Activate stamp tool animation container
+    stampToolContainer.classList.add('active');
+    stampToolGraphic.classList.remove('anim-stamp-action');
+    void stampToolGraphic.offsetWidth; // trigger reflow
+    stampToolGraphic.classList.add('anim-stamp-action');
+
+    // 2. SLAM moment (at 520ms into animation)
+    setTimeout(() => {
+      playStampAudio();
+      sheet.classList.add('slam-shake');
+      inkStamp.classList.add('slam-appear');
+      inkShockwave.classList.add('burst');
+      setTimeout(() => sheet.classList.remove('slam-shake'), 300);
+    }, 520);
+
+    // 3. Completion moment (at 1250ms when stamp tool flies off to the right)
+    setTimeout(() => {
+      stampToolContainer.classList.remove('active');
+      stampToolGraphic.classList.remove('anim-stamp-action');
+      inkStamp.classList.add('stamped');
+
+      // Update POI state
+      activePoi.stamped = true;
+      stampBtn.textContent = '✓ Luogo aggiunto al Passaporto!';
+      stampBtn.classList.add('stamped');
+
+      // Update counter in HUD (2 su 5 -> 3 su 5)
+      stampedCount++;
+      const cntChip = document.querySelector('.cnt');
+      if (cntChip) {
+        cntChip.innerHTML = `<s></s><s></s><s></s><s class="d"></s><s class="o"></s>&nbsp;${stampedCount} su 5`;
+        cntChip.style.transform = 'translateX(-50%) scale(1.1)';
+        cntChip.style.transition = 'transform 0.3s ease';
+        setTimeout(() => cntChip.style.transform = 'translateX(-50%) scale(1)', 400);
+      }
+
+      // Update sync chip
+      const syncChip = document.querySelector('.sync');
+      if (syncChip) {
+        syncChip.innerHTML = `<b></b>${stampedCount} timbri nel passaporto`;
+      }
+
+      // Update Map Marker state ring & badge
+      if (activePoi.id === 'fortezza') {
+        const ring = document.getElementById('ring-fortezza');
+        if (ring) ring.setAttribute('stroke-dasharray', 'none');
+        const badge = document.getElementById('badge-fortezza');
+        if (badge) {
+          badge.innerHTML = `
+            <circle cx="17" cy="-17" r="8.5" fill="#2b3a8c" stroke="#fff" stroke-width="2"/>
+            <path d="M13,-17 l3,3.5 5.5-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          `;
+        }
+      } else if (activePoi.id === 'anfiteatro') {
+        const ring = document.getElementById('ring-anfiteatro');
+        if (ring) ring.setAttribute('stroke-dasharray', 'none');
+        const badge = document.getElementById('badge-anfiteatro');
+        if (badge) {
+          badge.innerHTML = `
+            <circle cx="17" cy="-17" r="8.5" fill="#2b3a8c" stroke="#fff" stroke-width="2"/>
+            <path d="M13,-17 l3,3.5 5.5-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          `;
+        }
+      }
+
+      // Show toast notification
+      toastMsg.textContent = `${activePoi.title} aggiunta al Passaporto! (+100 XP)`;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3200);
+
+      // Notification badge on Passaporto tab
+      const passBadge = document.getElementById('passBadge');
+      if (passBadge) passBadge.classList.add('show');
+
+    }, 1250);
+  });
+
+  // Compass Toggle Micro-interaction
   let isNorthUp = false;
   if (compassBtn && needle) {
     compassBtn.addEventListener('click', () => {
