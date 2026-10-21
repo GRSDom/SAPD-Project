@@ -1,0 +1,28 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:390px;height:844px;overflow:hidden;background:#fff;color:#111827;font:15px/1.35 system-ui,-apple-system,sans-serif;position:relative}
+.top{height:54px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;background:#2b3a8c;color:#fff}
+.top b{font:700 22px 'Barlow Condensed';letter-spacing:.04em;text-transform:uppercase}.top span{font:700 18px 'Barlow Condensed'}
+.sync{padding:7px 16px;font-size:13px;background:#eef0fb;border-bottom:1px solid #c7cbe8}
+.map{position:relative;height:250px;background:#eef1f5}.map svg{position:absolute;inset:0}
+.demo{position:absolute;right:8px;top:6px;font-size:11px;background:#fff;padding:1px 6px;border:1px solid #c7cbe8;z-index:2}
+.h{padding:12px 16px 6px;font:700 13px 'Barlow Condensed';letter-spacing:.14em;text-transform:uppercase;color:#2b3a8c}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:0 16px}
+.s{height:104px;border:3px solid #2b3a8c;border-radius:8px;padding:8px;color:#2b3a8c;position:relative;display:flex;flex-direction:column;justify-content:space-between;transform:rotate(-1.5deg)}
+.s b{font:700 30px/1 'Barlow Condensed'}.s span{font:700 13px/1.1 'Barlow Condensed';text-transform:uppercase;letter-spacing:.04em}
+.s.p{border-style:dashed;transform:none}.s.e{border:2px solid #cbd5e1;color:#94a3b8;transform:none}
+.s.r{border-color:#b83a0b;color:#b83a0b;background:#fff4ec;transform:rotate(1.5deg)}.s.r i{position:absolute;right:6px;top:6px;font:700 11px 'Barlow Condensed';border:2px solid #b83a0b;padding:0 4px;font-style:normal;letter-spacing:.08em}
+.act{margin:12px 16px 0;height:48px;border-radius:8px;background:#2b3a8c;color:#fff;font:700 18px/48px 'Barlow Condensed';letter-spacing:.06em;text-transform:uppercase;text-align:center}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:64px;display:flex;border-top:1px solid #c7cbe8;background:#fff}
+.tabs span{flex:1;text-align:center;padding-top:14px;font:600 13px system-ui;color:#555}.tabs .on{color:#2b3a8c;font-weight:700;border-top:4px solid #2b3a8c;margin-top:-1px}
+</style></head><body>
+<div class="top"><b>Il mio passaporto</b><span>240 pt · Alfa</span></div>
+<div class="sync"><b>2 timbri in attesa</b> · salvati sul telefono, inviati quando c'è rete</div>
+<div class="map"><span class="demo">Dati dimostrativi</span><svg width="390" height="250" viewBox="0 0 390 250"><path d="M0 180 Q90 156 170 172 T390 158 V250 H0Z" fill="#bcd7ee"/><rect x="250" y="30" width="110" height="64" rx="6" fill="#d3e6c9"/><g stroke="#fff" stroke-width="9" fill="none"><path d="M0 90H390M120 0V170M290 0V170"/></g><g fill="#2b3a8c"><circle cx="56" cy="90" r="9"/><circle cx="120" cy="70" r="9"/><circle cx="200" cy="130" r="12" fill="#fff" stroke="#2b3a8c" stroke-width="4"/><circle cx="310" cy="60" r="9" fill="#fff" stroke="#2b3a8c" stroke-width="2" stroke-dasharray="3 3"/></g><circle cx="180" cy="150" r="7" fill="#111827" stroke="#fff" stroke-width="3"/></svg></div>
+<div class="h">Luogo 3 · Castello Svevo · a 62 m</div>
+<div class="grid"><div class="s"><b>1</b><span>San Nicola<br>confermato</span></div><div class="s r"><i>RIVISTO</i><b>2</b><span>San Sabino<br>+20 era +30</span></div><div class="s e"><b>3</b><span>Castello<br>da timbrare</span></div><div class="s p"><b>4</b><span>Margherita<br>in attesa</span></div><div class="s e"><b>5</b><span>Muraglia</span></div></div>
+<div class="act">Timbra il luogo</div>
+<div class="tabs"><span class="on">Passaporto</span><span>Missioni</span><span>Squadra</span><span>Profilo</span></div>
+</body></html>
