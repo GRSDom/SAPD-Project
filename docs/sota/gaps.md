@@ -10,6 +10,7 @@ Draft by Claude, 2026-10-21, from the 12 round 1 notes that the team has verifie
 | S2 | [kleppmann2019local](notes/kleppmann2019local.md), [kohler2025consistent](notes/kohler2025consistent.md), [turchyn2026offline](notes/turchyn2026offline.md) | JSON CRDT, Bayou, offline OSM caching with conflict-aware sync; Shapiro 2011 is not in the library yet |
 | S3 | [nguyen2022reliable](notes/nguyen2022reliable.md), [ozdemir2019geofencing](notes/ozdemir2019geofencing.md), [aadhitya2026predictive](notes/aadhitya2026predictive.md) | Variable-interval positioning, GPS spoofing (2 papers), geotracking ethics |
 | S4 | [buchgeher2023using](notes/buchgeher2023using.md), [ferreira2026reusability](notes/ferreira2026reusability.md), [macias2023architecting](notes/macias2023architecting.md) | ADR adoption at ICSA 2026, ADRs and LLMs (3 papers), serious-game architecture |
+| S5 | none yet | not searched yet (strings in [search-log.md](search-log.md)) |
 
 **Not covered at all by the notes read:** anti-cheating/GPS spoofing and location privacy (S3), and serious-game architecture (S4). The project makes choices there too, but this document makes no claim about them.
 

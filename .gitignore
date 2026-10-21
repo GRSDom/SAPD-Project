@@ -27,3 +27,7 @@ docs/Introduction_to_Docker.pdf
 
 # CodeGraph index: rebuilt on each machine
 .codegraph/
+
+# Impeccable local working state (decision-page logs and throwaway sketches)
+.impeccable/mocks/
+.impeccable/questions/

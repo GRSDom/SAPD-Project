@@ -34,6 +34,24 @@ AND ("GPS" OR "positioning error" OR "location accuracy" OR "hysteresis" OR "spo
 ("event-driven architecture") AND ("game" OR "serious game")
 ```
 
+**S5** (not run yet; question and rationale in [README.md](README.md))
+```
+("augmented reality") AND ("cultural heritage" OR "heritage" OR "museum" OR "historical site")
+AND ("mobile" OR "smartphone") AND ("serious game" OR "game" OR "gamification" OR "learning")
+```
+```
+("WebAR" OR "WebXR" OR "web-based augmented reality" OR "browser-based augmented reality")
+AND ("mobile" OR "smartphone" OR "performance" OR "tracking")
+```
+```
+("augmented reality") AND ("GPS" OR "compass" OR "sensor-based" OR "geolocation")
+AND ("outdoor" OR "tourism" OR "cultural heritage") AND ("registration" OR "accuracy" OR "tracking")
+```
+```
+("augmented reality") AND ("mobile game" OR "location-based game")
+AND ("pedestrian safety" OR "distraction" OR "accidents")
+```
+
 ## Runs
 
 | Date | Stream | Database | String (or variant) | Results | Imported | Notes |

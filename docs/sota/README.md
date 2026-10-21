@@ -12,6 +12,7 @@ Justify, with literature, the architectural choices of the project and find the 
 | S2 – Offline-first / local-first | How do systems sync and resolve conflicts (LWW, CRDT, domain-specific merge, outbox)? | sync ADR |
 | S3 – Geofencing and location event processing | How are GPS noise, hysteresis, spatial indexing, privacy and spoofing handled? | [ADR 0003](../decisions/0003-geofence-event-processing.md), anti-cheating |
 | S4 – Architecture patterns and documentation | Hexagonal / event-driven architecture, ADRs as practice | [ADR 0002](../decisions/0002-frontend-platform-and-game-core-separation.md) |
+| S5 – Augmented reality for cultural heritage and AR in the browser | Which AR techniques work outdoors on phones, with what accuracy and safety, and do they help learning and engagement? | AR ADR, [core-loop design brief](../design/core-loop-brief.md) |
 
 ## Workflow
 
