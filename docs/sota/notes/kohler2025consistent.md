@@ -1,7 +1,5 @@
 # kohler2025consistent
 
-> **DRAFT written by an AI on 2026-10-20: not verified.** Verify every quote and claim against the PDF, then delete this line.
-
 - **Reference:** Mirko Köhler, George Zakhour, Pascal Weisenburger, Guido Salvaneschi. "Consistent Local-First Software: Enforcing Safety and Invariants for Local-First Applications". *IEEE Transactions on Software Engineering*, vol. 51, no. 1, pp. 53-65, January 2025.
 - **DOI / URL:** 10.1109/TSE.2024.3477723 / https://ieeexplore.ieee.org/document/10713276/
 - **Stream:** S2

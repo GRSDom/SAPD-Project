@@ -1,7 +1,5 @@
 # kleppmann2019local
 
-> **DRAFT written by an AI on 2026-10-20: not verified.** Verify every quote and claim against the PDF, then delete this line.
-
 - **Reference:** Martin Kleppmann, Adam Wiggins, Peter van Hardenberg, Mark McGranaghan. "Local-first software: you own your data, in spite of the cloud". In *Proceedings of the 2019 ACM SIGPLAN International Symposium on New Ideas, New Paradigms, and Reflections on Programming and Software (Onward! 2019)*, ACM, New York, NY, USA, pp. 154-178, 2019. (Metadata from Zotero item UHX2VGD3.)
 - **DOI / URL:** 10.1145/3359591.3359737 / https://dl.acm.org/doi/10.1145/3359591.3359737
 - **Stream:** S2

@@ -1,7 +1,5 @@
 # turchyn2026offline
 
-> **DRAFT written by an AI on 2026-10-20: not verified.** Verify every quote and claim against the PDF, then delete this line.
-
 - **Reference:** D. Turchyn, A. Yurchenko, O. Semenikhina, "Offline-First PWA for Teaching Informatics in Wartime Conditions: Architecture and Survey Results", 2026 49th MIPRO ICT and Electronics Convention (MIPRO), May 2026, pp. 642-647 (Zotero key TN5IBNSW)
 - **DOI / URL:** 10.1109/MIPRO70003.2026.11591668 / https://ieeexplore.ieee.org/document/11591668
 - **Stream:** S2

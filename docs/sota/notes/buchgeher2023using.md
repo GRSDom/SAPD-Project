@@ -1,7 +1,5 @@
 # buchgeher2023using
 
-> **DRAFT written by an AI on 2026-10-20: not verified.** Verify every quote and claim against the PDF, then delete this line.
-
 - **Reference:** Georg Buchgeher, Stefan Schöberl, Verena Geist, Bernhard Dorninger, Philipp Haindl, Rainer Weinreich, "Using Architecture Decision Records in Open Source Projects—An MSR Study on GitHub", IEEE Access, vol. 11, pp. 63725-63740, 2023 (Zotero item DF4I3E66)
 - **DOI / URL:** 10.1109/ACCESS.2023.3287654 / https://ieeexplore.ieee.org/document/10155430/
 - **Stream:** S4

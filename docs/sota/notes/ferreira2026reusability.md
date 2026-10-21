@@ -1,7 +1,5 @@
 # ferreira2026reusability
 
-> **DRAFT written by an AI on 2026-10-20: not verified.** Verify every quote and claim against the PDF, then delete this line.
-
 - **Reference:** Renato Cordeiro Ferreira, Aditya Dhinavahi, Rowanne Trapmann, Willem-Jan van den Heuvel, "Reusability in MLOps: Trade-offs of Using Ports and Adapters to Build an ML-Enabled System for the Maritime Domain", 2026 IEEE 23rd International Conference on Software Architecture Companion (ICSA-C), June 2026, pp. 61-62 (Zotero item `UN2G6QZH`)
 - **DOI / URL:** 10.1109/ICSA-C68850.2026.00018 / https://ieeexplore.ieee.org/document/11641145/
 - **Stream:** S4
