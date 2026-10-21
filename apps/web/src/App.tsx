@@ -4,7 +4,8 @@ import { useGame } from "./game/useGame";
 
 export function App() {
   const game = useGame();
-  const [topDown, setTopDown] = useState(false);
+  const [flat, setFlat] = useState(false);
+  const [northUp, setNorthUp] = useState(false);
   const pending = game.stamped.size;
   const inRange = game.inRange;
 
@@ -16,7 +17,9 @@ export function App() {
         heading={game.heading}
         activeId={inRange?.id ?? game.next?.poi.id}
         stamped={game.stamped}
-        topDown={topDown}
+        flat={flat}
+        northUp={northUp}
+        onToggleNorthUp={() => setNorthUp((v) => !v)}
       />
 
       <header className="hud">
@@ -27,7 +30,7 @@ export function App() {
           ))}
           <span>{game.stamped.size} su {game.total}</span>
         </div>
-        <button className="chip chip--round" type="button" aria-pressed={topDown} aria-label="Vista dall'alto" onClick={() => setTopDown((v) => !v)}>
+        <button className="chip chip--round" type="button" aria-pressed={flat} aria-label="Vista dall'alto" onClick={() => setFlat((v) => !v)}>
           2D
         </button>
         {pending > 0 && (

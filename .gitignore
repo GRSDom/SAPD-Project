@@ -29,5 +29,5 @@ docs/Introduction_to_Docker.pdf
 .codegraph/
 
 # Impeccable local working state (decision-page logs and throwaway sketches)
-.impeccable/mocks/
-.impeccable/questions/
+**/.impeccable/mocks/
+**/.impeccable/questions/
