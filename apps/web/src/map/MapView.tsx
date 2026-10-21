@@ -42,8 +42,8 @@ function puckElement(): HTMLDivElement {
   el.innerHTML =
     '<svg class="puck__beam" viewBox="0 0 160 160" aria-hidden="true">' +
     '<defs><radialGradient id="puck-beam" cx="80" cy="80" r="75" gradientUnits="userSpaceOnUse">' +
-    '<stop offset="0" stop-color="#007aff" stop-opacity=".55"/><stop offset=".35" stop-color="#007aff" stop-opacity=".25"/>' +
-    '<stop offset=".7" stop-color="#007aff" stop-opacity=".08"/><stop offset="1" stop-color="#007aff" stop-opacity="0"/>' +
+    '<stop offset="0" style="stop-color:var(--puck)" stop-opacity=".55"/><stop offset=".35" style="stop-color:var(--puck)" stop-opacity=".25"/>' +
+    '<stop offset=".7" style="stop-color:var(--puck)" stop-opacity=".08"/><stop offset="1" style="stop-color:var(--puck)" stop-opacity="0"/>' +
     '</radialGradient></defs><path d="M80,80 L52,10 A75,75 0 0,1 108,10 Z" fill="url(#puck-beam)"/></svg>' +
     '<span class="puck__pulse"></span><span class="puck__halo"></span><span class="puck__dot"></span>';
   return el;
