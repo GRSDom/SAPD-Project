@@ -1,11 +1,42 @@
 # Research gaps and our contribution
 
-Fill this in while reading. Each gap cites the notes it comes from (`notes/<key>.md`).
+Draft by Claude, 2026-10-21, from the 12 round 1 notes that the team has verified against the papers. Each gap cites the notes it comes from. **Provisional:** it rests on 12 papers found with the IEEE Xplore strings in [search-log.md](search-log.md); round 2 and searches on ACM DL and Google Scholar can confirm, shrink or remove any of them. "No study found" always means "none among the papers we read or found", never "none exists".
 
-| Stream | Limitation or unresolved issue found | Sources | Does our project address it? How? |
-|---|---|---|---|
-| | | | |
+## Coverage
 
-## Positioning
+| Stream | Notes read | Not read yet (round 2) |
+|---|---|---|
+| S1 | [schneider2017geogames](notes/schneider2017geogames.md), [ceconello2015playing](notes/ceconello2015playing.md), [joson2022manila](notes/joson2022manila.md) | Daereungwon (narrative across POIs), Getty Mosaic |
+| S2 | [kleppmann2019local](notes/kleppmann2019local.md), [kohler2025consistent](notes/kohler2025consistent.md), [turchyn2026offline](notes/turchyn2026offline.md) | JSON CRDT, Bayou, offline OSM caching with conflict-aware sync; Shapiro 2011 is not in the library yet |
+| S3 | [nguyen2022reliable](notes/nguyen2022reliable.md), [ozdemir2019geofencing](notes/ozdemir2019geofencing.md), [aadhitya2026predictive](notes/aadhitya2026predictive.md) | Variable-interval positioning, GPS spoofing (2 papers), geotracking ethics |
+| S4 | [buchgeher2023using](notes/buchgeher2023using.md), [ferreira2026reusability](notes/ferreira2026reusability.md), [macias2023architecting](notes/macias2023architecting.md) | ADR adoption at ICSA 2026, ADRs and LLMs (3 papers), serious-game architecture |
 
-(One paragraph, written last: what is missing in the literature and what this project contributes.)
+**Not covered at all by the notes read:** anti-cheating/GPS spoofing and location privacy (S3), and serious-game architecture (S4). The project makes choices there too, but this document makes no claim about them.
+
+## Gaps
+
+| # | Stream | Limitation or unresolved issue found | Sources | Does our project address it? How? |
+|---|---|---|---|---|
+| G1 | S1 | The location-based and heritage games read describe design and education, not their technical behaviour: no offline operation, no geofence radius or reliability, no sync. One treats the platform as a black box; one validates places with QR codes and photos; one is "offline" only as a standalone single-player game with no location. | [ceconello2015playing](notes/ceconello2015playing.md), [schneider2017geogames](notes/schneider2017geogames.md), [joson2022manila](notes/joson2022manila.md) | **Yes, by design documentation:** ADRs 0001–0004 make offline behaviour, geofence matching and validation explicit. We would not provide user-study evidence unless we run one (see G2). |
+| G2 | S1 | Learning outcomes are weakly evidenced: self-reported feedback with no control group, enjoyment as the only measure, or no evaluation at all. | [ceconello2015playing](notes/ceconello2015playing.md), [schneider2017geogames](notes/schneider2017geogames.md), [joson2022manila](notes/joson2022manila.md) | **Not in scope** for an architecture course, unless the demo includes a short in-class questionnaire. Stated here so the report does not imply an educational claim. |
+| G3 | S1 | Team challenges that need to know where other teams are (shared state) are in tension with offline play, and the paper that has them does not discuss it. | [ceconello2015playing](notes/ceconello2015playing.md) | **Open decision:** team mechanics and what team challenges may require online (brief, open questions). |
+| G4 | S2 | Conflict handling for **game progress** is not covered. Local-first work targets documents, where conflicts are rare and generic merge is enough; the invariant-preserving work (Weak/Strong operations) is for Java replicas in one cluster, without mobile clients or long disconnections; the offline PWA described has an append-only event queue and says nothing about conflicts. Game data mixes mergeable operations (counters, sets) with invariants (a score never negative, a mission completed at most once, a shared ranking). | [kleppmann2019local](notes/kleppmann2019local.md), [kohler2025consistent](notes/kohler2025consistent.md), [turchyn2026offline](notes/turchyn2026offline.md) | **Yes, this is the main design contribution:** classify each game operation as applicable offline and mergeable, or requiring the server as arbiter (the Weak/Strong vocabulary of Köhler et al., adapted by us), record it in a sync ADR, and test it with simulated partitions. The adaptation to a central server is our inference: the paper does not treat it. |
+| G5 | S2 | Evidence for offline-first PWAs is perception-based (ratings by 33 pupils, 10 teachers and 5 experts): no measured data loss, sync latency or failure injection. | [turchyn2026offline](notes/turchyn2026offline.md) | **Partly:** automated tests of the outbox and sync with a fake network can show correctness; they would not replace field measurements. |
+| G6 | S4 | Evidence for Ports and Adapters is one experience report and one survey of five practitioners, in unrelated domains; none concerns a game or a location-based app, none measures a benefit, and the cost of keeping a pure core inside a monorepo is not evaluated. | [ferreira2026reusability](notes/ferreira2026reusability.md), [macias2023architecting](notes/macias2023architecting.md) | **Partly:** we enforce the boundary with tooling (a `game-core` compiled without DOM or Node types, ESLint rules) and can report what it caught. That is a case, not a comparative evaluation. |
+| G7 | S4 | ADR studies measure how many repositories have ADRs, not how teams that mix people and AI agents write and review them; the authors call for research on human–AI collaboration in architecture design. | [buchgeher2023using](notes/buchgeher2023using.md) | **Provisional:** our workflow (ADRs and `AGENTS.md` shared by two people and AI agents) is a case of exactly this. The ADR and AI papers in round 2 may already cover it: read them before claiming a gap. |
+| G8 | S3 | A crossing that happens between two location fixes is not handled by simple fix-by-fix evaluation, which is our `watchGeofences` and the passive baseline in the literature, and the one study on it uses large geofences (500–2500 m) and sparse phone data. Nothing found for geofences of tens of metres, pedestrians, or a foreground web app. | [nguyen2022reliable](notes/nguyen2022reliable.md) | **Yes:** ADR 0003 does not mention this case. A follow-up decision picks between documenting the limit, checking the segment between consecutive fixes, or a probability rule; all can be tested with the simulated `LocationProvider`. |
+| G9 | S3 | Evidence on GPS noise and hysteresis for a **walking player with a smartphone** is missing: the filtering study uses 3 fixed points and one non-phone module and never counts false alarms at a boundary; the predictive-monitoring paper is simulated, has no hysteresis, and its comparison with a plain geofence is not reported. | [ozdemir2019geofencing](notes/ozdemir2019geofencing.md), [aadhitya2026predictive](notes/aadhitya2026predictive.md) | **Yes:** the hysteresis or debounce left as a future option in ADR 0003 can be decided with simulated noisy routes, and checked in a field walk if time allows. |
+
+## Positioning (draft, provisional)
+
+The papers read describe location-based heritage games in terms of design and education, offline-first systems in terms of documents or learning platforms, and geofencing in terms of safety and advertising. We did not find work that treats, in one architecture, **offline progress and its conflicts for a location-based game** together with **geofence events that stay reliable on a phone with sparse and noisy fixes**. This project contributes a documented and tested architecture for that case: game logic isolated from the platform behind ports, a sync design that classifies each game operation by whether it can be merged offline, and a geofence event processor whose limits (missed crossings, boundary noise) are named and tested with simulated routes. It does not claim learning effects, measured field accuracy beyond what we test, or a comparative evaluation of the patterns used.
+
+## What this means for the open decisions
+
+| Open question in the [brief](../project-brief.md) | What the literature adds |
+|---|---|
+| What must work offline | Turchyn: core activity offline, extras (analytics, optional features) deferred. A core/deferred split is the model to decide on. |
+| Which data can conflict, and the policy | Köhler (invariants: Weak/Strong) and Kleppmann (generic merge is not enough when users compete) frame G4; the classification itself is ours to write. |
+| Where geofence matching runs, and how unlocks are validated | Nguyen and Aadhitya support local evaluation for offline use; none of the notes covers validation or cheating, so that stays open and needs the spoofing papers of round 2. |
+| Team mechanics | Ceconello shows a team challenge that needs shared state (G3); decide what may require connectivity. |
+| Anti-cheating, privacy | Not covered by the notes read. |
