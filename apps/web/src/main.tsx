@@ -1,25 +1,19 @@
-import { StrictMode, useEffect, useState } from "react";
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { isInsideGeofence, type Geofence, type Position } from "@sapd/game-core";
-import { simulatedLocation } from "./adapters/simulatedLocation";
-
-// Placeholder wiring: real POIs will come from the API and the game-core use cases.
-const cathedral: Geofence = { center: { lat: 41.1288, lon: 16.8714 }, radiusMeters: 50 };
-const demoRoute: Position[] = [
-  { lat: 41.1288, lon: 16.8644 },
-  { lat: 41.1288, lon: 16.8690 },
-  { lat: 41.1288, lon: 16.8714 },
-];
+import { AuthScreen } from "./components/AuthScreen";
+import "./components/AuthScreen.css"; // Importa gli stili dell'animazione
 
 function App() {
-  const [inside, setInside] = useState(false);
-  useEffect(() => {
-    const stop = simulatedLocation(demoRoute, 1500).watch((p) =>
-      setInside(isInsideGeofence(p, cathedral)),
-    );
-    return stop;
-  }, []);
-  return <h1>{inside ? "Point of interest reached!" : "Walking…"}</h1>;
+  const handleLoginSuccess = (email: string) => {
+    console.log("Login/Registrazione completata per:", email);
+    // Qui in seguito passeremo alla schermata della mappa o del passaporto
+  };
+
+  return (
+    <main style={{ width: '100vw', height: '100vh', backgroundColor: '#f1f5f9', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+      <AuthScreen onLoginSuccess={handleLoginSuccess} />
+    </main>
+  );
 }
 
 createRoot(document.getElementById("root")!).render(
