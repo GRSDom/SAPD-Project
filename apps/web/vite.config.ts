@@ -10,7 +10,7 @@ export default defineConfig({
       registerType: "autoUpdate",
       workbox: {
         // The offline map (about 1.3 MB) must be precached with the app shell.
-        globPatterns: ["**/*.{js,css,html,svg,png,webmanifest,pmtiles}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,jpg,webmanifest,pmtiles}"],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
       manifest: {
