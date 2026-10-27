@@ -2,6 +2,8 @@
   --ink: #2b3a8c;
   --paper: #fff;
   --alert: #b83a0b;
+  --puck: #3b5bdb; /* position puck: cobalt from the ink-blue family, distinct from the markers */
+  --puck-rgb: 59 91 219;
   color-scheme: light;
 }
 * { box-sizing: border-box; margin: 0; }
@@ -15,14 +17,14 @@ body { font: 16px/1.35 system-ui, -apple-system, sans-serif; color: #111827; ove
 .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; background: var(--paper); border: 2px solid var(--ink); border-radius: 22px; color: var(--ink); font-weight: 700; box-shadow: 0 2px 0 var(--ink); }
 .chip--team { padding-left: 4px; }
 .chip--team i { width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: #fff; font-style: normal; line-height: 34px; text-align: center; }
-.chip--count { margin: 0 auto; }
-.dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); background: #fff; display: inline-block; text-decoration: none; }
+.chip--count { flex: 1; justify-content: center; padding: 0 10px; gap: 5px; font-size: 16px; white-space: nowrap; }
+.dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--ink); background: #fff; display: inline-block; text-decoration: none; }
 .dot--on { background: var(--ink); }
 .chip--round { width: 44px; padding: 0; justify-content: center; font: inherit; font-weight: 700; cursor: pointer; }
 .chip--round[aria-pressed="true"] { background: var(--ink); color: #fff; }
-.chip--sync { min-height: 34px; border-radius: 17px; box-shadow: none; font-size: 13px; }
+.chip--sync { min-height: 34px; order: 2; border-radius: 17px; box-shadow: none; font-size: 13px; }
 .sync-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px dashed var(--ink); }
-.demo { margin-left: auto; align-self: center; font-size: 11px; background: #fff; border: 1px solid #c7cbe8; padding: 1px 6px; }
+.demo { position: absolute; top: 124px; right: 12px; font-size: 11px; background: #fff; border: 1px solid #c7cbe8; padding: 1px 6px; }
 
 .sheet { position: absolute; inset: auto 0 0 0; padding: 10px 16px max(16px, env(safe-area-inset-bottom)); background: #fff; border-radius: 18px 18px 0 0; box-shadow: 0 -4px 14px rgba(0, 0, 0, .16); }
 .sheet__grab { width: 40px; height: 4px; margin: 0 auto 8px; background: #d1d5db; border-radius: 2px; }
@@ -40,8 +42,19 @@ body { font: 16px/1.35 system-ui, -apple-system, sans-serif; color: #111827; ove
 .poi--active .poi__disc { border-width: 4px; transform: scale(1.18); }
 .poi--stamped .poi__seal { display: block; }
 
-.avatar { width: 40px; height: 72px; pointer-events: none; }
-.avatar__head { position: absolute; left: 6px; top: 0; width: 28px; height: 28px; border-radius: 50%; background: #fcd9b6; border: 3px solid var(--ink); }
-.avatar__body { position: absolute; left: 4px; top: 28px; width: 32px; height: 44px; border-radius: 16px 16px 6px 6px; background: var(--ink); border: 3px solid #fff; }
+/* Location puck: blue dot, heading beam and pulsing accuracy halo (docs/design/concepts/map-concept.html) */
+.puck { width: 0; height: 0; pointer-events: none; }
+.puck__beam { position: absolute; left: -80px; top: -80px; width: 160px; height: 160px; transition: transform .45s ease; }
+.puck__pulse { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border-radius: 50%; background: rgb(var(--puck-rgb) / .22); animation: puck-pulse 2.4s cubic-bezier(.1, .8, .3, 1) infinite; }
+.puck__halo { position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 50%; background: rgb(var(--puck-rgb) / .12); border: 1px solid rgb(var(--puck-rgb) / .25); }
+.puck__dot { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #6b86f0 0, var(--puck) 55%, #2b3a8c 100%); border: 3px solid #fff; box-shadow: 0 0 0 1px rgb(var(--puck-rgb) / .25), 0 3px 8px rgb(var(--puck-rgb) / .45), 0 2px 4px rgba(17, 24, 39, .25); }
+@keyframes puck-pulse { 0% { transform: scale(.4); opacity: .9; } 70%, 100% { transform: scale(1.6); opacity: 0; } }
 
-@media (prefers-reduced-motion: reduce) { .poi--active .poi__disc { transform: none; } }
+/* Compass: needle points to north; tapping toggles north-up */
+.compass { position: absolute; right: 12px; top: 68px; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: #fff; border: 2px solid var(--ink); box-shadow: 0 2px 0 var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 20; }
+.compass:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--ink); }
+.compass[aria-pressed="true"] { background: #eef0fb; }
+.compass svg { width: 36px; height: 36px; display: block; }
+.compass__needle { transform-origin: 18px 18px; transition: transform .2s ease-out; }
+
+@media (prefers-reduced-motion: reduce) { .poi--active .poi__disc { transform: none; } .puck__pulse { animation: none; opacity: .3; } .puck__beam, .compass__needle { transition: none; } }
