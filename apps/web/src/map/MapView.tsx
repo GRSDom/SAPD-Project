@@ -18,17 +18,27 @@ interface Props {
   /** Keep north at the top instead of rotating the map with the direction of travel. */
   readonly northUp: boolean;
   readonly onToggleNorthUp: () => void;
+  /** Called when the player taps a place's marker. */
+  readonly onSelectPoi: (poiId: string) => void;
 }
 
 const TILT_DEGREES = 62;
 const FOLLOW_ZOOM = 17.4;
 const FLAT_ZOOM = 16.6;
 
-function poiElement(name: string): HTMLDivElement {
+function poiElement(name: string, onSelect: () => void): HTMLDivElement {
   const el = document.createElement("div");
   el.className = "poi";
-  el.setAttribute("role", "img");
-  el.setAttribute("aria-label", name);
+  el.setAttribute("role", "button");
+  el.tabIndex = 0;
+  el.setAttribute("aria-label", `${name}: apri la scheda`);
+  el.addEventListener("click", onSelect);
+  el.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onSelect();
+    }
+  });
   el.innerHTML = '<span class="poi__disc"></span><span class="poi__seal"></span>';
   return el;
 }
@@ -50,7 +60,7 @@ function puckElement(): HTMLDivElement {
 }
 
 /** The map is presentation only: it draws the state it is given and owns no game rule. */
-export function MapView({ pois, position, heading, activeId, stamped, flat, northUp, onToggleNorthUp }: Props) {
+export function MapView({ pois, position, heading, activeId, stamped, flat, northUp, onToggleNorthUp, onSelectPoi }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const needle = useRef<SVGGElement>(null);
   const map = useRef<MapLibreMap | undefined>(undefined);
@@ -58,6 +68,8 @@ export function MapView({ pois, position, heading, activeId, stamped, flat, nort
   const puck = useRef<{ marker: Marker; beam: SVGElement } | undefined>(undefined);
   const ready = useRef(false);
   const afterLoad = useRef<(() => void)[]>([]);
+  const onSelect = useRef(onSelectPoi);
+  onSelect.current = onSelectPoi;
 
   useEffect(() => {
     let cancelled = false;
@@ -98,7 +110,7 @@ export function MapView({ pois, position, heading, activeId, stamped, flat, nort
         for (const run of afterLoad.current.splice(0)) run();
       });
       for (const p of pois) {
-        const el = poiElement(p.name);
+        const el = poiElement(p.name, () => onSelect.current(p.id));
         markers.current.set(p.id, el);
         new Marker({ element: el, anchor: "bottom" }).setLngLat([p.geofence.center.lon, p.geofence.center.lat]).addTo(m);
       }

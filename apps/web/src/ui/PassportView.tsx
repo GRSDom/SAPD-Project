@@ -1,0 +1,61 @@
+import type { Poi, PoiContent, Progress } from "@sapd/game-core";
+import { PoiPhoto } from "./PoiPhoto";
+
+interface Props {
+  readonly pois: readonly Poi[];
+  readonly loop: readonly string[];
+  readonly content: ReadonlyMap<string, PoiContent>;
+  readonly progress: Progress;
+  readonly onOpen: (poiId: string) => void;
+}
+
+function Card({ poi, content, progress, onOpen }: { poi: Poi; content: PoiContent | undefined; progress: Progress; onOpen: () => void }) {
+  const stamped = progress.stamped.has(poi.id);
+  const result = progress.quiz.get(poi.id);
+  return (
+    <li>
+      <button type="button" className={`card ${stamped ? "card--stamped" : ""}`} onClick={onOpen}>
+        <PoiPhoto photo={content?.photo} className="card__photo" />
+        <span className="card__name">{poi.name}</span>
+        <span className="card__state">
+          {stamped ? (
+            <><span aria-hidden="true" className="seal" /> Timbrato · in attesa</>
+          ) : (
+            "Da scoprire"
+          )}
+        </span>
+        {stamped && result && <span className="card__quiz">Quiz: {result.correct} su {result.total}</span>}
+      </button>
+    </li>
+  );
+}
+
+/** The passport: a card per place, the centre loop first, the optional places after. */
+export function PassportView({ pois, loop, content, progress, onOpen }: Props) {
+  const inLoop = pois.filter((p) => loop.includes(p.id));
+  const optional = pois.filter((p) => !loop.includes(p.id));
+  const done = inLoop.filter((p) => progress.stamped.has(p.id)).length;
+  return (
+    <section className="view" aria-labelledby="passport-title">
+      <header className="view__header">
+        <h1 id="passport-title">Passaporto · Lucera</h1>
+        <p>{done} di {inLoop.length} luoghi del giro timbrati · {progress.points} punti</p>
+        <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={inLoop.length} aria-valuenow={done} aria-label="Luoghi timbrati">
+          <div className="bar__fill" style={{ width: `${(done / inLoop.length) * 100}%` }} />
+        </div>
+      </header>
+      <h2 className="view__section">Il giro del centro</h2>
+      <ul className="cards">
+        {inLoop.map((p) => (
+          <Card key={p.id} poi={p} content={content.get(p.id)} progress={progress} onOpen={() => onOpen(p.id)} />
+        ))}
+      </ul>
+      <h2 className="view__section">Fuori dal giro</h2>
+      <ul className="cards">
+        {optional.map((p) => (
+          <Card key={p.id} poi={p} content={content.get(p.id)} progress={progress} onOpen={() => onOpen(p.id)} />
+        ))}
+      </ul>
+    </section>
+  );
+}
