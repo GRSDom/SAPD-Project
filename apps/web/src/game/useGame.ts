@@ -1,16 +1,26 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  answerFact,
+  deriveProgress,
   distanceMeters,
+  isInsideGeofence,
   luceraCentreLoop,
+  luceraContentById,
   luceraDemoRoute,
   luceraPois,
+  visitFact,
   watchGeofences,
   type Clock,
   type GeofenceEvent,
   type LocationProvider,
   type Poi,
+  type PoiContent,
   type Position,
+  type Progress,
+  type ProgressFact,
+  type Question,
 } from "@sapd/game-core";
+import { browserIds } from "../adapters/browserIds";
 import { simulatedLocation } from "../adapters/simulatedLocation";
 
 const systemClock: Clock = { now: () => new Date() };
@@ -27,27 +37,33 @@ function bearing(from: Position, to: Position): number {
 
 export interface GameState {
   readonly pois: readonly Poi[];
+  /** Ids of the centre-loop places, in walking order; the others are optional. */
+  readonly loop: readonly string[];
+  readonly content: ReadonlyMap<string, PoiContent>;
   readonly position: Position | undefined;
   readonly heading: number;
   /** The POI whose geofence the player is inside, if any. */
   readonly inRange: Poi | undefined;
-  /** POIs stamped on this device; with no server yet they all count as pending. */
-  readonly stamped: ReadonlySet<string>;
-  readonly total: number;
-  /** Closest POI not yet stamped, with its distance in metres. */
+  readonly progress: Progress;
+  /** Closest loop POI not yet stamped, with its distance in metres. */
   readonly next: { readonly poi: Poi; readonly meters: number } | undefined;
-  readonly stamp: () => void;
+  readonly metersTo: (poiId: string) => number | undefined;
+  readonly canStamp: (poiId: string) => boolean;
+  /** Records a visit if the player is inside the geofence; returns whether it did. */
+  readonly stamp: (poiId: string) => boolean;
+  readonly answer: (poiId: string, question: Question, choice: number) => void;
 }
 
 /**
- * Wires a simulated walk through the game-core geofence watcher. The component tree only
- * renders this state; every rule lives in game-core (ADR 0002).
+ * Wires a simulated walk through the game-core geofence watcher and keeps the player's facts.
+ * Progress is derived from the facts in game-core; the component tree only renders it (ADR 0002, 0005).
  */
 export function useGame(): GameState {
   const [position, setPosition] = useState<Position>();
   const [heading, setHeading] = useState(0);
   const [inRangeId, setInRangeId] = useState<string>();
-  const [stamped, setStamped] = useState<ReadonlySet<string>>(new Set());
+  const [facts, setFacts] = useState<readonly ProgressFact[]>([]);
+  const positionRef = useRef<Position | undefined>(undefined);
 
   useEffect(() => {
     const base = simulatedLocation(luceraDemoRoute(10), 500);
@@ -64,6 +80,7 @@ export function useGame(): GameState {
     const stopView = shared.watch((p) => {
       if (last && distanceMeters(last, p) > 0.5) setHeading(bearing(last, p));
       last = p;
+      positionRef.current = p;
       setPosition(p);
     });
     const stopGeofences = watchGeofences(luceraPois, shared, systemClock, (e: GeofenceEvent) => {
@@ -78,20 +95,65 @@ export function useGame(): GameState {
     };
   }, []);
 
-  const stamp = useCallback(() => {
-    if (inRangeId) setStamped((s) => new Set(s).add(inRangeId));
-  }, [inRangeId]);
+  const progress = useMemo(() => deriveProgress(facts, luceraContentById), [facts]);
 
-  return useMemo(() => {
-    const inRange = luceraPois.find((p) => p.id === inRangeId);
-    let next: GameState["next"];
+  const metersTo = useCallback(
+    (poiId: string) => {
+      const poi = luceraPois.find((p) => p.id === poiId);
+      return position && poi ? distanceMeters(position, poi.geofence.center) : undefined;
+    },
+    [position],
+  );
+
+  const canStamp = useCallback(
+    (poiId: string) => {
+      const poi = luceraPois.find((p) => p.id === poiId);
+      return !!position && !!poi && !progress.stamped.has(poiId) && isInsideGeofence(position, poi.geofence);
+    },
+    [position, progress],
+  );
+
+  const stamp = useCallback((poiId: string) => {
+    const poi = luceraPois.find((p) => p.id === poiId);
+    const here = positionRef.current;
+    if (!poi || !here) return false;
+    const fact = visitFact(poi, here, systemClock, browserIds);
+    if (!fact) return false;
+    setFacts((f) => [...f, fact]);
+    return true;
+  }, []);
+
+  const answer = useCallback((poiId: string, question: Question, choice: number) => {
+    setFacts((f) => [...f, answerFact(poiId, question, choice, systemClock, browserIds)]);
+  }, []);
+
+  const next = useMemo(() => {
+    let best: GameState["next"];
     if (position) {
       for (const poi of luceraPois) {
-        if (stamped.has(poi.id) || !luceraCentreLoop.includes(poi.id)) continue;
+        if (progress.stamped.has(poi.id) || !luceraCentreLoop.includes(poi.id)) continue;
         const meters = distanceMeters(position, poi.geofence.center);
-        if (!next || meters < next.meters) next = { poi, meters };
+        if (!best || meters < best.meters) best = { poi, meters };
       }
     }
-    return { pois: luceraPois, position, heading, inRange, stamped, total: luceraCentreLoop.length, next, stamp };
-  }, [position, heading, inRangeId, stamped, stamp]);
+    return best;
+  }, [position, progress]);
+
+  return useMemo(
+    () => ({
+      pois: luceraPois,
+      loop: luceraCentreLoop,
+      content: luceraContentById,
+      position,
+      heading,
+      inRange: luceraPois.find((p) => p.id === inRangeId),
+      progress,
+      next,
+      metersTo,
+      canStamp,
+      stamp,
+      answer,
+    }),
+    [position, heading, inRangeId, progress, next, metersTo, canStamp, stamp, answer],
+  );
 }
