@@ -26,6 +26,8 @@ export default defineConfig({
         name: "SAPD Heritage Game",
         short_name: "Heritage",
         display: "standalone",
+        // The compass maths assumes the phone is held upright (ADR 0006).
+        orientation: "portrait",
         start_url: "/",
         theme_color: "#0f766e",
         background_color: "#ffffff",

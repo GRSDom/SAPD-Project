@@ -22,6 +22,17 @@ export interface LocationProvider {
   watch(onFix: (fix: LocationFix) => void, onError?: (reason: LocationErrorReason) => void): () => void;
 }
 
+/** Source of the direction the player faces: the device compass. */
+export interface HeadingProvider {
+  /**
+   * Asks for the sensor where the platform requires permission (iOS does, and only from a tap):
+   * call it from a user gesture. Resolves `false` when there is no compass or it was refused.
+   */
+  enable(): Promise<boolean>;
+  /** Calls `onHeading` with degrees clockwise from north; returns a function that stops the updates. */
+  watch(onHeading: (degrees: number) => void): () => void;
+}
+
 /**
  * Durable storage of the player's facts on the device (ADR 0002, 0005). Facts are only ever
  * appended; the progress is derived from them, so storing them is all the persistence needed.

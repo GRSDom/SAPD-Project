@@ -193,7 +193,7 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
         className="compass"
         type="button"
         aria-pressed={northUp}
-        aria-label={northUp ? "Bussola: la mappa è orientata a nord. Tocca per seguire la direzione di marcia" : "Bussola: tocca per orientare la mappa a nord"}
+        aria-label={northUp ? "Bussola: la mappa è orientata a nord. Tocca per orientarla dove guardi" : "Bussola: tocca per orientare la mappa a nord"}
         onClick={onToggleNorthUp}
       >
         <svg viewBox="0 0 36 36" aria-hidden="true">
