@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { answerFact, luceraContentById, luceraPois, parseSyncRequest, STAMP_POINTS, QUIZ_POINTS, visitFact, type Clock, type OutboxEntry } from "@sapd/game-core";
+import { InMemoryFactRepository } from "./factRepository.js";
+import { SyncService } from "./sync.service.js";
+
+const clock: Clock = { now: () => new Date("2026-10-27T10:00:00Z") };
+let n = 0;
+const ids = { next: () => `id${++n}` };
+const poi = luceraPois[0]!;
+const question = luceraContentById.get(poi.id)!.quiz[0]!;
+
+const request = (playerId: string, ...facts: OutboxEntry["fact"][]) => ({ playerId, events: facts.map((fact, i) => ({ seq: i + 1, fact })) });
+
+describe("SyncService", () => {
+  it("stores accepted facts and answers with the authoritative snapshot", async () => {
+    const service = new SyncService(new InMemoryFactRepository());
+    const visit = visitFact(poi, poi.geofence.center, clock, ids)!;
+    const right = answerFact(poi.id, question, question.answer, clock, ids);
+    const response = await service.sync(request("p1", visit, right));
+    expect(response.results.map((r) => r.status)).toEqual(["accepted", "accepted"]);
+    expect(response.snapshot).toEqual({ points: STAMP_POINTS + QUIZ_POINTS, stampedPoiIds: [poi.id] });
+  });
+
+  it("is idempotent across requests, and players do not see each other", async () => {
+    const service = new SyncService(new InMemoryFactRepository());
+    const visit = visitFact(poi, poi.geofence.center, clock, ids)!;
+    await service.sync(request("p1", visit));
+    const again = await service.sync(request("p1", visit));
+    expect(again.results).toEqual([{ id: visit.id, status: "duplicate" }]);
+    expect(again.snapshot.points).toBe(STAMP_POINTS);
+    const other = await service.sync(request("p2", { ...visit, id: "x" }));
+    expect(other.snapshot.points).toBe(STAMP_POINTS);
+  });
+
+  it("works on what came through the JSON body parser", async () => {
+    const service = new SyncService(new InMemoryFactRepository());
+    const visit = visitFact(poi, poi.geofence.center, clock, ids)!;
+    const parsed = parseSyncRequest(JSON.parse(JSON.stringify(request("p1", visit))));
+    if (!("request" in parsed)) throw new Error("should parse");
+    expect((await service.sync(parsed.request)).results[0]?.status).toBe("accepted");
+  });
+});

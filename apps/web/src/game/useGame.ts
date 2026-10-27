@@ -29,6 +29,8 @@ import {
 import { browserIds } from "../adapters/browserIds";
 import { dexieLocalStore, requestPersistence } from "../adapters/dexieStore";
 import { browserLocation } from "../adapters/browserLocation";
+import { httpApiClient } from "../adapters/httpApiClient";
+import { useSync, type SyncState } from "./useSync";
 import { simulatedLocation } from "../adapters/simulatedLocation";
 
 const systemClock: Clock = { now: () => new Date() };
@@ -42,6 +44,23 @@ function storeFor(source: LocationSource): LocalStore {
     stores.set(source, store);
   }
   return store;
+}
+
+/**
+ * The anonymous id the server knows this player by, made once per position source and kept on the
+ * device. It carries no personal data; real accounts and teams come later (ADR 0005, 0007).
+ */
+function playerIdFor(source: LocationSource): string {
+  const key = `sapd-player-${source}`;
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved) return saved;
+    const id = browserIds.next();
+    localStorage.setItem(key, id);
+    return id;
+  } catch {
+    return browserIds.next(); // storage blocked: a new id per visit, facts are still safe in the outbox
+  }
 }
 
 /** Direction of travel in degrees clockwise from north, from two positions. */
@@ -65,6 +84,8 @@ export interface GameState {
   readonly saveError: boolean;
   /** Deletes the progress saved on this device. */
   readonly reset: () => Promise<void>;
+  /** Exchange of the player's facts with the server. */
+  readonly sync: Pick<SyncState, "status" | "pending" | "refused">;
   /** Starts (or restarts, after an error) the position source; the player chooses it explicitly. */
   readonly startLocation: (source: LocationSource) => void;
   readonly locationError: LocationErrorReason | undefined;
@@ -183,12 +204,21 @@ export function useGame(): GameState {
     };
   }, [store]);
 
+  const playerId = useMemo(() => (source ? playerIdFor(source) : undefined), [source]);
+  // The server refused some facts: they were removed from the store, so load the facts again.
+  const reloadFacts = useCallback(() => void store?.loadFacts().then(setFacts), [store]);
+  const sync = useSync(store, httpApiClient, playerId, loaded, reloadFacts);
+  const requestSync = sync.request;
+
   const record = useCallback(
     (fact: ProgressFact) => {
       setFacts((f) => [...f, fact]);
-      store?.appendFact(fact).catch(() => setSaveError(true));
+      store
+        ?.appendFact(fact)
+        .then(requestSync)
+        .catch(() => setSaveError(true));
     },
-    [store],
+    [store, requestSync],
   );
 
   const reset = useCallback(async () => {
@@ -249,6 +279,7 @@ export function useGame(): GameState {
       ready: loaded,
       saveError,
       reset,
+      sync: { status: sync.status, pending: sync.pending, refused: sync.refused },
       startLocation,
       locationError,
       accuracyMeters: fix?.accuracyMeters,
@@ -266,6 +297,6 @@ export function useGame(): GameState {
       stamp,
       answer,
     }),
-    [source, loaded, saveError, reset, startLocation, locationError, fix, position, uncertain, heading, inRangeId, progress, next, metersTo, canStamp, stamp, answer],
+    [source, loaded, saveError, reset, sync.status, sync.pending, sync.refused, startLocation, locationError, fix, position, uncertain, heading, inRangeId, progress, next, metersTo, canStamp, stamp, answer],
   );
 }

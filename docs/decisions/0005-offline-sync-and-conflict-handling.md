@@ -75,3 +75,7 @@ The first half of this ADR is implemented: the player's facts are stored on the 
 Verified in headless Chrome: stamp and two quiz answers, a page reload keeps the stamp, the quiz result and the points (150), reset empties the store and survives a reload. **Not verified on real phones** (iOS Safari storage rules, private browsing, quota).
 
 Still to do for the rest of this ADR: the **outbox** proper (a device id, a per-device sequence number and the version of the rules on every fact, none of which exist yet), the sync endpoint, per-event server results, and a **schema migration** plan for stored facts (the database is at version 1).
+
+## Amendment 2026-10-27: the outbox and the sync endpoint exist
+
+The rest of this ADR is implemented as described in [ADR 0007](0007-consuming-game-core-from-the-api.md): facts carry the rules version, the client keeps an outbox and sends it to `POST /sync`, the server answers one result per fact plus a snapshot, and both sides run the same `reconcile`. Differences from the text above: the identity is an **anonymous player id** and the sequence number is **per player** (no separate device id until multi-device is designed); a second visit to a place is answered `duplicate` and not stored; a quiz answer is rejected as `visit-missing` if the place was not visited; the mission and exclusive-challenge operations, badges and the leaderboard are not implemented. The migration of stored facts is the Dexie schema upgrade to version 2 (the first one); the retention of acknowledged facts is still open (they stay stored).

@@ -10,7 +10,13 @@ import type { Clock, IdGenerator, LocationFix } from "../ports/index.js";
  * double-count.
  */
 export type ProgressFact =
-  | { readonly type: "poi:visited"; readonly id: string; readonly poiId: string; readonly at: string }
+  | {
+      readonly type: "poi:visited";
+      readonly id: string;
+      readonly poiId: string;
+      readonly at: string;
+      readonly rulesVersion: number;
+    }
   | {
       readonly type: "quiz:answered";
       readonly id: string;
@@ -18,7 +24,14 @@ export type ProgressFact =
       readonly questionId: string;
       readonly choice: number;
       readonly at: string;
+      readonly rulesVersion: number;
     };
+
+/**
+ * Version of the rules that derive progress from facts. A fact keeps the version it was
+ * recorded under, so the server can still derive it correctly after the rules change (ADR 0005).
+ */
+export const RULES_VERSION = 1;
 
 export const STAMP_POINTS = 100;
 export const QUIZ_POINTS = 50;
@@ -39,11 +52,19 @@ export interface Progress {
 /** The visit fact, only if the player is inside the place's geofence and the fix is accurate enough. */
 export function visitFact(poi: Poi, fix: LocationFix, clock: Clock, ids: IdGenerator, maxAccuracyMeters?: number): ProgressFact | undefined {
   if (!isUsableFix(fix, maxAccuracyMeters) || !isInsideGeofence(fix, poi.geofence)) return undefined;
-  return { type: "poi:visited", id: ids.next(), poiId: poi.id, at: clock.now().toISOString() };
+  return { type: "poi:visited", id: ids.next(), poiId: poi.id, at: clock.now().toISOString(), rulesVersion: RULES_VERSION };
 }
 
 export function answerFact(poiId: string, question: Question, choice: number, clock: Clock, ids: IdGenerator): ProgressFact {
-  return { type: "quiz:answered", id: ids.next(), poiId, questionId: question.id, choice, at: clock.now().toISOString() };
+  return {
+    type: "quiz:answered",
+    id: ids.next(),
+    poiId,
+    questionId: question.id,
+    choice,
+    at: clock.now().toISOString(),
+    rulesVersion: RULES_VERSION,
+  };
 }
 
 /**

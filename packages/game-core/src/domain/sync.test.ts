@@ -1,0 +1,163 @@
+import { describe, expect, it } from "vitest";
+import type { Clock, IdGenerator } from "../ports/index.js";
+import type { PoiContent, Question } from "./content.js";
+import { answerFact, deriveProgress, QUIZ_POINTS, RULES_VERSION, STAMP_POINTS, visitFact, type ProgressFact } from "./progress.js";
+import type { Poi } from "./poi.js";
+import { MAX_EVENTS_PER_REQUEST, parseSyncRequest, reconcile, retryDelayMs, snapshotOf, syncOutbox, type OutboxEntry } from "./sync.js";
+import { fakeApiClient } from "../testing/fakeApiClient.js";
+import { memoryLocalStore } from "../testing/memoryLocalStore.js";
+
+const clock: Clock = { now: () => new Date("2026-10-27T10:00:00Z") };
+const ids = (): IdGenerator => {
+  let n = 0;
+  return { next: () => `f${++n}` };
+};
+const castle: Poi = { id: "castle", name: "Castle", geofence: { center: { lat: 41.5, lon: 15.33 }, radiusMeters: 50 } };
+const question: Question = { id: "castle-1", text: "?", options: ["a", "b", "c"], answer: 1, explanation: "" };
+const content = new Map<string, PoiContent>([["castle", { poiId: "castle", subtitle: "", story: "", quiz: [question], verified: false }]]);
+
+const gen = ids();
+const visit = (): ProgressFact => visitFact(castle, castle.geofence.center, clock, gen)!;
+const answer = (choice: number): ProgressFact => answerFact("castle", question, choice, clock, gen);
+const entries = (...facts: ProgressFact[]): OutboxEntry[] => facts.map((fact, i) => ({ seq: i + 1, fact }));
+
+describe("reconcile", () => {
+  it("accepts a visit and then a quiz answer", () => {
+    const { results, accepted } = reconcile([], entries(visit(), answer(1)), content);
+    expect(results.map((r) => r.status)).toEqual(["accepted", "accepted"]);
+    expect(accepted).toHaveLength(2);
+  });
+
+  it("is idempotent: the same fact again is a duplicate and is not stored twice", () => {
+    const v = visit();
+    const first = reconcile([], entries(v), content);
+    const second = reconcile(first.accepted.map((e) => e.fact), entries(v), content);
+    expect(second.results).toEqual([{ id: v.id, status: "duplicate" }]);
+    expect(second.accepted).toEqual([]);
+  });
+
+  it("treats a second visit to the same place as a duplicate", () => {
+    const { results, accepted } = reconcile([], entries(visit(), visit()), content);
+    expect(results.map((r) => r.status)).toEqual(["accepted", "duplicate"]);
+    expect(accepted).toHaveLength(1);
+  });
+
+  it("judges facts in the device's order, however the batch arrives", () => {
+    const [v, a] = [visit(), answer(1)];
+    const shuffled: OutboxEntry[] = [{ seq: 2, fact: a }, { seq: 1, fact: v }];
+    expect(reconcile([], shuffled, content).results.map((r) => r.status)).toEqual(["accepted", "accepted"]);
+  });
+
+  it("rejects what the rules cannot accept", () => {
+    const v = visit();
+    const reasons = (fact: ProgressFact, held: ProgressFact[] = [v]) => reconcile(held, entries(fact), content).results[0];
+    expect(reasons({ ...answer(1), poiId: "nowhere" })).toMatchObject({ status: "rejected", reason: "unknown-poi" });
+    expect(reasons({ ...answer(1), questionId: "nope" } as ProgressFact)).toMatchObject({ reason: "unknown-question" });
+    expect(reasons(answer(7))).toMatchObject({ reason: "invalid-choice" });
+    expect(reasons({ ...answer(1), at: "yesterday" })).toMatchObject({ reason: "invalid-time" });
+    expect(reasons({ ...answer(1), rulesVersion: RULES_VERSION + 1 })).toMatchObject({ reason: "unsupported-rules-version" });
+    expect(reasons(answer(1), [])).toMatchObject({ reason: "visit-missing" });
+  });
+
+  it("gives the same points as the client derives, from the facts it accepted", () => {
+    const facts = [visit(), answer(0), answer(1)];
+    const { accepted } = reconcile([], entries(...facts), content);
+    const snapshot = snapshotOf(accepted.map((e) => e.fact), content);
+    expect(snapshot).toEqual({ points: STAMP_POINTS + QUIZ_POINTS, stampedPoiIds: ["castle"] });
+    expect(snapshot.points).toBe(deriveProgress(facts, content).points);
+  });
+});
+
+describe("parseSyncRequest", () => {
+  const good = { playerId: "p1", events: [{ seq: 1, fact: visit() }] };
+
+  it("accepts a well-formed request", () => {
+    expect(parseSyncRequest(JSON.parse(JSON.stringify(good)))).toEqual({ request: good });
+  });
+
+  it("refuses anything else", () => {
+    for (const bad of [null, "x", {}, { playerId: "p" }, { ...good, playerId: "" }, { ...good, events: [{ seq: 0, fact: visit() }] }, { ...good, events: [{ seq: 1, fact: { type: "gift" } }] }, { ...good, events: [{ seq: 1, fact: { ...visit(), rulesVersion: "1" } }] }]) {
+      expect(parseSyncRequest(bad)).toHaveProperty("error");
+    }
+  });
+
+  it("refuses an oversized request", () => {
+    const events = Array.from({ length: MAX_EVENTS_PER_REQUEST + 1 }, (_, i) => ({ seq: i + 1, fact: visit() }));
+    expect(parseSyncRequest({ playerId: "p1", events })).toHaveProperty("error");
+  });
+
+  it("drops fields it does not know, so nothing unexpected is stored", () => {
+    const parsed = parseSyncRequest({ playerId: "p1", events: [{ seq: 1, fact: { ...visit(), lat: 41.5, lon: 15.3 } }] });
+    expect(JSON.stringify(parsed)).not.toContain("lat");
+  });
+});
+
+describe("syncOutbox", () => {
+  const setup = async () => {
+    const store = memoryLocalStore();
+    const api = fakeApiClient(content);
+    await store.appendFact(visit());
+    await store.appendFact(answer(1));
+    return { store, api };
+  };
+
+  it("sends the outbox and empties it", async () => {
+    const { store, api } = await setup();
+    const outcome = await syncOutbox(store, api, "p1");
+    expect(outcome).toMatchObject({ sent: 2, rejected: [], remaining: 0, snapshot: { points: STAMP_POINTS + QUIZ_POINTS } });
+    expect(await store.loadPending()).toEqual([]);
+    expect(await store.loadFacts()).toHaveLength(2);
+    expect(await syncOutbox(store, api, "p1")).toBeUndefined();
+  });
+
+  it("keeps the outbox when the server cannot be reached, and delivers later", async () => {
+    const { store, api } = await setup();
+    api.faults.failBeforeServer = 2;
+    await expect(syncOutbox(store, api, "p1")).rejects.toThrow();
+    await expect(syncOutbox(store, api, "p1")).rejects.toThrow();
+    expect(await store.loadPending()).toHaveLength(2);
+    await syncOutbox(store, api, "p1");
+    expect(await store.loadPending()).toEqual([]);
+    expect(api.held("p1")).toHaveLength(2);
+  });
+
+  it("a lost answer does not double-count: the retry is a duplicate", async () => {
+    const { store, api } = await setup();
+    api.faults.failAfterServer = 1;
+    await expect(syncOutbox(store, api, "p1")).rejects.toThrow();
+    expect(api.held("p1")).toHaveLength(2);
+    await syncOutbox(store, api, "p1");
+    expect(api.held("p1")).toHaveLength(2);
+    expect(await store.loadPending()).toEqual([]);
+    expect(snapshotOf(api.held("p1"), content).points).toBe(STAMP_POINTS + QUIZ_POINTS);
+  });
+
+  it("discards a fact the server refused, and reports it", async () => {
+    const store = memoryLocalStore();
+    await store.appendFact(visit());
+    const refused = { ...answer(1), questionId: "nope" } as ProgressFact;
+    await store.appendFact(refused);
+    const outcome = await syncOutbox(store, fakeApiClient(content), "p1");
+    expect(outcome?.rejected).toEqual([{ id: refused.id, reason: "unknown-question" }]);
+    expect(await store.loadPending()).toEqual([]);
+    expect(await store.loadFacts()).toHaveLength(1);
+  });
+
+  it("sends a long backlog in several batches", async () => {
+    const store = memoryLocalStore();
+    const api = fakeApiClient(content);
+    await store.appendFact(visit());
+    for (let i = 0; i < MAX_EVENTS_PER_REQUEST + 20; i++) await store.appendFact(answer(1));
+    const first = await syncOutbox(store, api, "p1");
+    expect(first).toMatchObject({ sent: MAX_EVENTS_PER_REQUEST, remaining: 21 });
+    await syncOutbox(store, api, "p1");
+    expect(await store.loadPending()).toEqual([]);
+  });
+});
+
+describe("retryDelayMs", () => {
+  it("doubles from 2 seconds and stops at 5 minutes", () => {
+    expect([0, 1, 2, 3].map(retryDelayMs)).toEqual([2000, 4000, 8000, 16000]);
+    expect(retryDelayMs(50)).toBe(300000);
+  });
+});

@@ -1,12 +1,18 @@
-import { defineConfig } from "vite";
+import { defaultClientConditions, defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
+// In development and in docker the PWA reaches the API on its own origin under /api, which is
+// stripped before it arrives (nginx does the same in the container, ADR 0004).
+const api = { "/api": { target: "http://localhost:3000", changeOrigin: true, rewrite: (path: string) => path.replace(/^\/api/, "") } };
+
 export default defineConfig({
   worker: { format: "es" },
+  // game-core is consumed from its TypeScript source here (no build step); the API uses its compiled output (ADR 0007).
+  resolve: { conditions: ["@sapd/source", ...defaultClientConditions] },
   // Lets a Cloudflare quick tunnel reach the dev and preview servers, to try the GPS on a phone (see the README).
-  server: { allowedHosts: [".trycloudflare.com"] },
-  preview: { allowedHosts: [".trycloudflare.com"] },
+  server: { allowedHosts: [".trycloudflare.com"], proxy: api },
+  preview: { allowedHosts: [".trycloudflare.com"], proxy: api },
   plugins: [
     react(),
     VitePWA({

@@ -1,7 +1,8 @@
 import Dexie, { type EntityTable } from "dexie";
-import type { LocalStore, ProgressFact } from "@sapd/game-core";
+import type { LocalStore, OutboxEntry, ProgressFact } from "@sapd/game-core";
 
-type Row = ProgressFact & { seq: number };
+/** `sent` is 0 while the server has not confirmed the fact and 1 afterwards (IndexedDB cannot index booleans). */
+type Row = ProgressFact & { seq: number; sent: 0 | 1 };
 
 class ProgressDb extends Dexie {
   facts!: EntityTable<Row, "seq">;
@@ -10,24 +11,37 @@ class ProgressDb extends Dexie {
     super(name);
     // `seq` keeps the order in which facts were appended; `id` is unique so a retry cannot duplicate a fact.
     this.version(1).stores({ facts: "++seq, &id" });
+    // Version 2 adds the outbox flag. Facts stored by version 1 were never sent, and were recorded under rules version 1.
+    this.version(2)
+      .stores({ facts: "++seq, &id, sent" })
+      .upgrade((tx) =>
+        tx
+          .table("facts")
+          .toCollection()
+          .modify((row: { sent?: number; rulesVersion?: number }) => {
+            row.sent = 0;
+            row.rulesVersion ??= 1;
+          }),
+      );
   }
 }
+
+const toFact = ({ seq, sent, ...fact }: Row): ProgressFact => {
+  void seq;
+  void sent;
+  return fact as ProgressFact;
+};
 
 /** IndexedDB adapter for the LocalStore port (ADR 0001, 0002, 0005). One database per name. */
 export function dexieLocalStore(name: string): LocalStore {
   const db = new ProgressDb(name);
   return {
     async loadFacts() {
-      const rows = await db.facts.orderBy("seq").toArray();
-      return rows.map((row) => {
-        const { seq, ...fact } = row;
-        void seq;
-        return fact as ProgressFact;
-      });
+      return (await db.facts.orderBy("seq").toArray()).map(toFact);
     },
     async appendFact(fact) {
       try {
-        await db.facts.add({ ...fact } as Row);
+        await db.facts.add({ ...fact, sent: 0 } as Row);
       } catch (error) {
         if (error instanceof Dexie.ConstraintError) return; // already stored
         throw error;
@@ -35,6 +49,16 @@ export function dexieLocalStore(name: string): LocalStore {
     },
     async clearFacts() {
       await db.facts.clear();
+    },
+    async loadPending() {
+      const rows = await db.facts.where("sent").equals(0).sortBy("seq");
+      return rows.map((row): OutboxEntry => ({ seq: row.seq, fact: toFact(row) }));
+    },
+    async markSynced(ids) {
+      await db.facts.where("id").anyOf(ids as string[]).modify({ sent: 1 });
+    },
+    async discard(ids) {
+      await db.facts.where("id").anyOf(ids as string[]).delete();
     },
   };
 }
