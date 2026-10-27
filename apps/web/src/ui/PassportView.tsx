@@ -7,6 +7,7 @@ interface Props {
   readonly content: ReadonlyMap<string, PoiContent>;
   readonly progress: Progress;
   readonly onOpen: (poiId: string) => void;
+  readonly onReset: () => void;
 }
 
 function Card({ poi, content, progress, onOpen }: { poi: Poi; content: PoiContent | undefined; progress: Progress; onOpen: () => void }) {
@@ -31,7 +32,7 @@ function Card({ poi, content, progress, onOpen }: { poi: Poi; content: PoiConten
 }
 
 /** The passport: a card per place, the centre loop first, the optional places after. */
-export function PassportView({ pois, loop, content, progress, onOpen }: Props) {
+export function PassportView({ pois, loop, content, progress, onOpen, onReset }: Props) {
   const inLoop = pois.filter((p) => loop.includes(p.id));
   const optional = pois.filter((p) => !loop.includes(p.id));
   const done = inLoop.filter((p) => progress.stamped.has(p.id)).length;
@@ -56,6 +57,9 @@ export function PassportView({ pois, loop, content, progress, onOpen }: Props) {
           <Card key={p.id} poi={p} content={content.get(p.id)} progress={progress} onOpen={() => onOpen(p.id)} />
         ))}
       </ul>
+      <div className="danger-zone">
+        <button className="btn btn--danger" type="button" onClick={onReset}>Azzera i progressi su questo telefono</button>
+      </div>
     </section>
   );
 }

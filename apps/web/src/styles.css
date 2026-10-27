@@ -133,3 +133,9 @@ body { font: 16px/1.35 system-ui, -apple-system, sans-serif; color: #111827; ove
 .gate__box p { margin: 8px 0 16px; font-size: 15px; }
 .gps { position: absolute; top: 124px; right: 12px; font-size: 12px; font-weight: 600; background: #fff; border: 1.5px solid var(--ink); border-radius: 10px; padding: 1px 8px; color: var(--ink); }
 .gps--warn { border-style: dashed; border-color: var(--alert); color: #7c2d12; background: #fff4ec; }
+
+/* Saved progress: reset zone and warnings */
+.chip--warn { min-height: 34px; border-style: dashed; border-color: var(--alert); color: #7c2d12; background: #fff4ec; box-shadow: none; font-size: 12px; }
+.danger-zone { margin-top: 56px; padding-top: 16px; border-top: 1px solid #d5d9ee; }
+.btn--danger { background: #fff; color: #7c2d12; border: 2px dashed var(--alert); margin-top: 28px; }
+.confirm .btn + .btn { margin-top: 28px; }
