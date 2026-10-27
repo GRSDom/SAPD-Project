@@ -43,4 +43,15 @@ Patterns applied: the map is a **view adapter** behind the game state (it receiv
 - **The map is only as good as the data:** OpenStreetMap buildings are present in the centre; the sources disagree by tens of metres on some monuments, so geofence centres must be surveyed on site, independently of the map.
 - **Area growth:** a larger area needs a larger extract and possibly a different loading strategy than holding everything in memory.
 - **Licences:** ODbL for the data and BSD-3-Clause for MapLibre, `pmtiles` and `@protomaps/basemaps` (checked on npm); the licence of the planet-build service itself was not reviewed in full. A visible attribution is mandatory.
-- **Open:** compass heading on iPhone (permission), a real `LocationProvider` adapter replacing the simulated one, photo markers with local licensed images, the AR moment (a separate decision).
+- **Open:** photo markers with local licensed images, the AR moment (a separate decision). The compass and the real `LocationProvider` adapter are done, see the amendments below.
+
+## Amendment 2026-10-27: the map turns with the compass
+
+The camera used to turn only with the direction of travel taken from two positions, so a player standing in front of a monument could not turn the map by turning. It now follows the **device compass**.
+
+- **Port and adapter:** `HeadingProvider` (`enable()`, `watch()`) in `game-core`; `browserHeading` in `apps/web` reads the DeviceOrientation events. Chrome and Firefox on Android give an absolute orientation (`deviceorientationabsolute`); Safari gives `webkitCompassHeading` and, on iOS, only grants the sensor after a **tap**, so `enable()` is called in the same click as "Usa la mia posizione" (the permission is asked together with the position). Nothing is stored or sent. Magnetic north is used as it comes (a few degrees from true north in Lucera).
+- **Pure logic in `game-core`, with tests:** `compassHeading(alpha, beta, gamma)` combines the horizontal direction of the top edge (phone flat) and of the back (phone upright), which agree in between, so the heading is continuous across the way a phone is really held; `createHeadingFilter` is a circular moving average (350° and 10° average to 0°) with a dead band, so the map does not tremble; `chooseHeading` takes the compass while a reading is younger than 3 s, otherwise the direction of travel, otherwise the last heading.
+- **Demo mode** does not use the compass (the walk is simulated and sets its own direction). The manifest asks for portrait orientation, because the maths assumes it.
+- **Verified:** unit tests of the maths; in headless Chrome against the dev build, with the sensor permission granted and absolute orientation events fed to the page, the map bearing followed upright, tilted and flat poses, took the short way across north, and held its direction when the sensor stopped. Chrome's own orientation emulation only produces relative events, so the absolute path was tested with synthetic events; with the permission denied the app keeps the direction of travel.
+- **Not verified, to test on real phones:** the iOS permission dialog and `webkitCompassHeading`, the accuracy and drift of real magnetometers (they need calibration near metal and in narrow streets), how the 10 readings per second weigh on a mid-range phone together with the 3D map, and landscape (not handled).
+

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   answerFact,
+  bearingBetween,
+  chooseHeading,
   DEFAULT_EXIT_MARGIN_METERS,
   DEFAULT_MAX_ACCURACY_METERS,
   deriveProgress,
@@ -14,6 +16,7 @@ import {
   visitFact,
   watchGeofences,
   type Clock,
+  type CompassSample,
   type GeofenceEvent,
   type LocationErrorReason,
   type LocationFix,
@@ -28,6 +31,7 @@ import {
 } from "@sapd/game-core";
 import { browserIds } from "../adapters/browserIds";
 import { dexieLocalStore, requestPersistence } from "../adapters/dexieStore";
+import { browserHeading } from "../adapters/browserHeading";
 import { browserLocation } from "../adapters/browserLocation";
 import { httpApiClient } from "../adapters/httpApiClient";
 import { useSync, type SyncState } from "./useSync";
@@ -61,16 +65,6 @@ function playerIdFor(source: LocationSource): string {
   } catch {
     return browserIds.next(); // storage blocked: a new id per visit, facts are still safe in the outbox
   }
-}
-
-/** Direction of travel in degrees clockwise from north, from two positions. */
-function bearing(from: Position, to: Position): number {
-  const dLon = ((to.lon - from.lon) * Math.PI) / 180;
-  const lat1 = (from.lat * Math.PI) / 180;
-  const lat2 = (to.lat * Math.PI) / 180;
-  const y = Math.sin(dLon) * Math.cos(lat2);
-  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
-  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
 }
 
 /** Where the position comes from: the device GPS, or a simulated walk for demos. */
@@ -127,14 +121,28 @@ export function useGame(): GameState {
   const [fix, setFix] = useState<LocationFix>();
   const [locationError, setLocationError] = useState<LocationErrorReason>();
   const [heading, setHeading] = useState(0);
+  const [compassOn, setCompassOn] = useState(false);
   const [inRangeId, setInRangeId] = useState<string>();
   const [facts, setFacts] = useState<readonly ProgressFact[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const store = useMemo(() => (source ? storeFor(source) : undefined), [source]);
   const fixRef = useRef<LocationFix | undefined>(undefined);
+  /** What the map should face is decided by game-core: the compass while it is alive, else the direction of travel. */
+  const compassRef = useRef<CompassSample | undefined>(undefined);
+  const movementRef = useRef<number | undefined>(undefined);
+  const headingRef = useRef(0);
+  const showHeading = useCallback((degrees: number) => {
+    headingRef.current = degrees;
+    setHeading(degrees);
+  }, []);
 
   const startLocation = useCallback((next: LocationSource) => {
+    // iOS only grants the compass from inside a tap, so ask here, in the same click as the position.
+    if (next === "gps") void browserHeading.enable().then(setCompassOn);
+    else setCompassOn(false);
+    compassRef.current = undefined;
+    movementRef.current = undefined;
     setFix(undefined);
     fixRef.current = undefined;
     setLocationError(undefined);
@@ -163,8 +171,9 @@ export function useGame(): GameState {
     let last: Position | undefined;
     const stopView = shared.watch((f) => {
       setLocationError(undefined);
-      if (f.heading !== undefined) setHeading(f.heading);
-      else if (last && distanceMeters(last, f) > minMove) setHeading(bearing(last, f));
+      if (f.heading !== undefined) movementRef.current = f.heading;
+      else if (last && distanceMeters(last, f) > minMove) movementRef.current = bearingBetween(last, f);
+      showHeading(chooseHeading(compassRef.current, movementRef.current, systemClock.now().getTime(), headingRef.current));
       if (!last || f.heading !== undefined || distanceMeters(last, f) > minMove) last = f;
       fixRef.current = f;
       setFix(f);
@@ -185,7 +194,15 @@ export function useGame(): GameState {
       stopView();
       stopBase();
     };
-  }, [source, attempt]);
+  }, [source, attempt, showHeading]);
+
+  useEffect(() => {
+    if (!compassOn || source !== "gps") return;
+    return browserHeading.watch((degrees) => {
+      compassRef.current = { degrees, atMs: systemClock.now().getTime() };
+      showHeading(degrees);
+    });
+  }, [compassOn, source, showHeading]);
 
   // Loads the saved facts when the source is chosen; the progress is derived from them.
   useEffect(() => {
