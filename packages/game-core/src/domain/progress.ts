@@ -1,7 +1,8 @@
-import { isInsideGeofence, type Position } from "./geo.js";
+import { isInsideGeofence } from "./geo.js";
+import { isUsableFix } from "./location.js";
 import type { Poi } from "./poi.js";
 import type { PoiContent, Question } from "./content.js";
-import type { Clock, IdGenerator } from "../ports/index.js";
+import type { Clock, IdGenerator, LocationFix } from "../ports/index.js";
 
 /**
  * What the player did, recorded as immutable facts (ADR 0005). Scores and unlocks are not
@@ -35,9 +36,9 @@ export interface Progress {
   readonly points: number;
 }
 
-/** The visit fact, only if the player is really inside the place's geofence. */
-export function visitFact(poi: Poi, position: Position, clock: Clock, ids: IdGenerator): ProgressFact | undefined {
-  if (!isInsideGeofence(position, poi.geofence)) return undefined;
+/** The visit fact, only if the player is inside the place's geofence and the fix is accurate enough. */
+export function visitFact(poi: Poi, fix: LocationFix, clock: Clock, ids: IdGenerator, maxAccuracyMeters?: number): ProgressFact | undefined {
+  if (!isUsableFix(fix, maxAccuracyMeters) || !isInsideGeofence(fix, poi.geofence)) return undefined;
   return { type: "poi:visited", id: ids.next(), poiId: poi.id, at: clock.now().toISOString() };
 }
 

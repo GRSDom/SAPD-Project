@@ -4,6 +4,9 @@ import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
   worker: { format: "es" },
+  // Lets a Cloudflare quick tunnel reach the dev and preview servers, to try the GPS on a phone (see the README).
+  server: { allowedHosts: [".trycloudflare.com"] },
+  preview: { allowedHosts: [".trycloudflare.com"] },
   plugins: [
     react(),
     VitePWA({

@@ -27,3 +27,17 @@ npm run dev -w @sapd/web      # terminal 2
 ```
 
 Checks: `npm run lint && npm run typecheck && npm test && npm run build`.
+
+### Trying the game with a real GPS
+
+The browser gives the position only on **HTTPS or `localhost`**, so a phone cannot use `http://<ip-of-the-mac>:5173`. Without the position the game still works in demo mode (`?demo` in the address starts the simulated walk).
+
+To test on a phone outdoors, serve the production build over HTTPS with a tunnel (not tested yet in this repository):
+
+```bash
+npm run build -w @sapd/web && npm run preview -w @sapd/web      # http://localhost:4173
+brew install cloudflared                                        # once
+cloudflared tunnel --url http://localhost:4173                  # prints an https://....trycloudflare.com address
+```
+
+Open that address on the phone, tap "Usa la mia posizione" and allow the position (on iPhone, keep "Posizione precisa" on). Anyone with the address can open the page while the tunnel runs; stop it when done.

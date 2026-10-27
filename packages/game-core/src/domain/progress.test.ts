@@ -68,3 +68,17 @@ describe("deriveProgress", () => {
     expect(deriveProgress([visit, a], content)).toEqual(deriveProgress([a, visit], content));
   });
 });
+
+describe("visitFact with the quality of the fix", () => {
+  const inside = { ...castle.geofence.center };
+  it("refuses a fix that is too uncertain, even inside the geofence", () => {
+    expect(visitFact(castle, { ...inside, accuracyMeters: 80 }, clock, ids())).toBeUndefined();
+    expect(visitFact(castle, { ...inside, accuracyMeters: 12 }, clock, ids())).toBeDefined();
+  });
+  it("accepts a fix of unknown accuracy (simulated route)", () => {
+    expect(visitFact(castle, inside, clock, ids())).toBeDefined();
+  });
+  it("lets the caller choose the limit", () => {
+    expect(visitFact(castle, { ...inside, accuracyMeters: 60 }, clock, ids(), 100)).toBeDefined();
+  });
+});

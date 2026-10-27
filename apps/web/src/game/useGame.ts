@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   answerFact,
+  DEFAULT_EXIT_MARGIN_METERS,
+  DEFAULT_MAX_ACCURACY_METERS,
   deriveProgress,
   distanceMeters,
   isInsideGeofence,
+  isUsableFix,
   luceraCentreLoop,
   luceraContentById,
   luceraDemoRoute,
@@ -12,6 +15,8 @@ import {
   watchGeofences,
   type Clock,
   type GeofenceEvent,
+  type LocationErrorReason,
+  type LocationFix,
   type LocationProvider,
   type Poi,
   type PoiContent,
@@ -21,6 +26,7 @@ import {
   type Question,
 } from "@sapd/game-core";
 import { browserIds } from "../adapters/browserIds";
+import { browserLocation } from "../adapters/browserLocation";
 import { simulatedLocation } from "../adapters/simulatedLocation";
 
 const systemClock: Clock = { now: () => new Date() };
@@ -35,7 +41,18 @@ function bearing(from: Position, to: Position): number {
   return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
 }
 
+/** Where the position comes from: the device GPS, or a simulated walk for demos. */
+export type LocationSource = "gps" | "demo";
+
 export interface GameState {
+  readonly source: LocationSource | undefined;
+  /** Starts (or restarts, after an error) the position source; the player chooses it explicitly. */
+  readonly startLocation: (source: LocationSource) => void;
+  readonly locationError: LocationErrorReason | undefined;
+  /** Estimated error of the current fix in metres, if the device reports one. */
+  readonly accuracyMeters: number | undefined;
+  /** The current fix is too inaccurate to enter or stamp a place. */
+  readonly uncertain: boolean;
   readonly pois: readonly Poi[];
   /** Ids of the centre-loop places, in walking order; the others are optional. */
   readonly loop: readonly string[];
@@ -54,72 +71,106 @@ export interface GameState {
   readonly answer: (poiId: string, question: Question, choice: number) => void;
 }
 
+const WATCH_OPTIONS = { maxAccuracyMeters: DEFAULT_MAX_ACCURACY_METERS, exitMarginMeters: DEFAULT_EXIT_MARGIN_METERS } as const;
+
+/** `?demo` in the address starts the simulated walk without asking (handy for demos and tests). */
+const initialSource = (): LocationSource | undefined => (new URLSearchParams(window.location.search).has("demo") ? "demo" : undefined);
+
 /**
- * Wires a simulated walk through the game-core geofence watcher and keeps the player's facts.
- * Progress is derived from the facts in game-core; the component tree only renders it (ADR 0002, 0005).
+ * Wires a position source (device GPS or a simulated walk) through the game-core geofence
+ * watcher and keeps the player's facts. Progress is derived from the facts in game-core; the
+ * component tree only renders it (ADR 0002, 0005).
  */
 export function useGame(): GameState {
-  const [position, setPosition] = useState<Position>();
+  const [source, setSource] = useState<LocationSource | undefined>(initialSource);
+  const [attempt, setAttempt] = useState(0);
+  const [fix, setFix] = useState<LocationFix>();
+  const [locationError, setLocationError] = useState<LocationErrorReason>();
   const [heading, setHeading] = useState(0);
   const [inRangeId, setInRangeId] = useState<string>();
   const [facts, setFacts] = useState<readonly ProgressFact[]>([]);
-  const positionRef = useRef<Position | undefined>(undefined);
+  const fixRef = useRef<LocationFix | undefined>(undefined);
+
+  const startLocation = useCallback((next: LocationSource) => {
+    setFix(undefined);
+    fixRef.current = undefined;
+    setLocationError(undefined);
+    setInRangeId(undefined);
+    setSource(next);
+    setAttempt((n) => n + 1);
+  }, []);
 
   useEffect(() => {
-    const base = simulatedLocation(luceraDemoRoute(10), 500);
-    const listeners = new Set<(p: Position) => void>();
-    const stopBase = base.watch((p) => listeners.forEach((l) => l(p)));
+    if (!source) return;
+    const base: LocationProvider = source === "gps" ? browserLocation : simulatedLocation(luceraDemoRoute(10), 500);
+    const fixListeners = new Set<(f: LocationFix) => void>();
+    const stopBase = base.watch(
+      (f) => fixListeners.forEach((l) => l(f)),
+      (reason) => setLocationError(reason),
+    );
     const shared: LocationProvider = {
-      watch(onPosition) {
-        listeners.add(onPosition);
-        return () => listeners.delete(onPosition);
+      watch(onFix) {
+        fixListeners.add(onFix);
+        return () => fixListeners.delete(onFix);
       },
     };
 
+    // A real GPS wobbles by a few metres even when standing still: only turn the heading after a real move.
+    const minMove = source === "gps" ? 4 : 0.5;
     let last: Position | undefined;
-    const stopView = shared.watch((p) => {
-      if (last && distanceMeters(last, p) > 0.5) setHeading(bearing(last, p));
-      last = p;
-      positionRef.current = p;
-      setPosition(p);
+    const stopView = shared.watch((f) => {
+      setLocationError(undefined);
+      if (f.heading !== undefined) setHeading(f.heading);
+      else if (last && distanceMeters(last, f) > minMove) setHeading(bearing(last, f));
+      if (!last || f.heading !== undefined || distanceMeters(last, f) > minMove) last = f;
+      fixRef.current = f;
+      setFix(f);
     });
-    const stopGeofences = watchGeofences(luceraPois, shared, systemClock, (e: GeofenceEvent) => {
-      if (e.type === "poi:entered") setInRangeId(e.poi.id);
-      else setInRangeId((id) => (id === e.poi.id ? undefined : id));
-    });
+    const stopGeofences = watchGeofences(
+      luceraPois,
+      shared,
+      systemClock,
+      (e: GeofenceEvent) => {
+        if (e.type === "poi:entered") setInRangeId(e.poi.id);
+        else setInRangeId((id) => (id === e.poi.id ? undefined : id));
+      },
+      WATCH_OPTIONS,
+    );
 
     return () => {
       stopGeofences();
       stopView();
       stopBase();
     };
-  }, []);
+  }, [source, attempt]);
 
   const progress = useMemo(() => deriveProgress(facts, luceraContentById), [facts]);
+  const position = useMemo<Position | undefined>(() => (fix ? { lat: fix.lat, lon: fix.lon } : undefined), [fix]);
+  const uncertain = !!fix && !isUsableFix(fix);
 
   const metersTo = useCallback(
     (poiId: string) => {
       const poi = luceraPois.find((p) => p.id === poiId);
-      return position && poi ? distanceMeters(position, poi.geofence.center) : undefined;
+      return fix && poi ? distanceMeters(fix, poi.geofence.center) : undefined;
     },
-    [position],
+    [fix],
   );
 
   const canStamp = useCallback(
     (poiId: string) => {
       const poi = luceraPois.find((p) => p.id === poiId);
-      return !!position && !!poi && !progress.stamped.has(poiId) && isInsideGeofence(position, poi.geofence);
+      return !!fix && !!poi && !progress.stamped.has(poiId) && isUsableFix(fix) && isInsideGeofence(fix, poi.geofence);
     },
-    [position, progress],
+    [fix, progress],
   );
 
   const stamp = useCallback((poiId: string) => {
     const poi = luceraPois.find((p) => p.id === poiId);
-    const here = positionRef.current;
+    const here = fixRef.current;
     if (!poi || !here) return false;
-    const fact = visitFact(poi, here, systemClock, browserIds);
-    if (!fact) return false;
-    setFacts((f) => [...f, fact]);
+    const visit = visitFact(poi, here, systemClock, browserIds);
+    if (!visit) return false;
+    setFacts((f) => [...f, visit]);
     return true;
   }, []);
 
@@ -141,6 +192,11 @@ export function useGame(): GameState {
 
   return useMemo(
     () => ({
+      source,
+      startLocation,
+      locationError,
+      accuracyMeters: fix?.accuracyMeters,
+      uncertain,
       pois: luceraPois,
       loop: luceraCentreLoop,
       content: luceraContentById,
@@ -154,6 +210,6 @@ export function useGame(): GameState {
       stamp,
       answer,
     }),
-    [position, heading, inRangeId, progress, next, metersTo, canStamp, stamp, answer],
+    [source, startLocation, locationError, fix, position, uncertain, heading, inRangeId, progress, next, metersTo, canStamp, stamp, answer],
   );
 }
