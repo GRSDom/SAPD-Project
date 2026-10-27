@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { MapView } from "./map/MapView";
 import { useGame } from "./game/useGame";
+import { LocationGate } from "./ui/LocationGate";
 import { MonumentSheet } from "./ui/MonumentSheet";
 import { PassportView } from "./ui/PassportView";
 import { QuizRunner } from "./ui/QuizRunner";
@@ -43,11 +44,25 @@ export function App() {
 
   const modalOpen = !!openPoi || !!quizPoi;
 
+  const accuracy = game.accuracyMeters !== undefined ? Math.round(game.accuracyMeters) : undefined;
+  const gpsLabel =
+    game.locationError === "unavailable" || game.locationError === "timeout"
+      ? "Segnale GPS assente"
+      : !game.position
+        ? "Cerco il segnale GPS…"
+        : game.uncertain
+          ? `Posizione incerta ±${accuracy} m`
+          : accuracy !== undefined
+            ? `GPS ±${accuracy} m`
+            : "GPS";
+  const gpsWarn = game.locationError === "unavailable" || game.locationError === "timeout" || game.uncertain;
+
   return (
     <div className="app">
       <MapView
         pois={game.pois}
         position={game.position}
+        accuracyMeters={game.accuracyMeters}
         heading={game.heading}
         activeId={inRange?.id ?? game.next?.poi.id}
         stamped={progress.stamped}
@@ -76,7 +91,13 @@ export function App() {
                 {stampedCount} {stampedCount === 1 ? "timbro in attesa" : "timbri in attesa"}
               </div>
             )}
-            <span className="demo">Demo · percorso simulato</span>
+            {game.source === "demo" && <span className="demo">Demo · percorso simulato</span>}
+            {game.source === "gps" && (
+              <span className={gpsWarn ? "gps gps--warn" : "gps"} role="status">
+                {gpsWarn && <span aria-hidden="true">⚠ </span>}
+                {gpsLabel}
+              </span>
+            )}
           </header>
 
           {!modalOpen && (
@@ -85,7 +106,7 @@ export function App() {
               {!game.position ? (
                 <>
                   <h2>Cerco la tua posizione…</h2>
-                  <p>Serve il GPS del telefono; in demo parte un percorso simulato.</p>
+                  <p>{game.source === "gps" ? "Serve il segnale GPS: meglio all'aperto, lontano dai palazzi alti." : "In demo parte un percorso simulato."}</p>
                 </>
               ) : inRange ? (
                 <>
@@ -100,7 +121,10 @@ export function App() {
               ) : game.next ? (
                 <>
                   <h2>Avvicinati a {game.next.poi.name}</h2>
-                  <p>A {Math.round(game.next.meters)} m · il cerchio è di {game.next.poi.geofence.radiusMeters} m</p>
+                  <p>
+                    A {Math.round(game.next.meters)} m · il cerchio è di {game.next.poi.geofence.radiusMeters} m
+                    {game.uncertain && " · posizione incerta, aspetta un segnale migliore"}
+                  </p>
                   <button className="btn btn--ghost" type="button" onClick={() => setOpenId(game.next!.poi.id)}>Vedi la scheda</button>
                 </>
               ) : (
@@ -133,6 +157,8 @@ export function App() {
           result={progress.quiz.get(openPoi.id)}
           meters={game.metersTo(openPoi.id)}
           canStamp={game.canStamp(openPoi.id)}
+          uncertain={game.uncertain}
+          accuracyMeters={game.accuracyMeters}
           onStamp={() => stamp(openPoi.id)}
           onQuiz={() => {
             setQuizId(openPoi.id);
@@ -145,6 +171,8 @@ export function App() {
       {quizPoi && quizQuestions.length > 0 && (
         <QuizRunner key={quizPoi.id} poi={quizPoi} questions={quizQuestions} onAnswer={(q, c) => game.answer(quizPoi.id, q, c)} onClose={() => setQuizId(undefined)} />
       )}
+
+      <LocationGate source={game.source} error={game.locationError} onStart={game.startLocation} />
 
       {fx && <StampMark name={fx.name} date={fx.date} />}
     </div>

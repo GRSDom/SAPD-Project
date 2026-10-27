@@ -45,3 +45,16 @@ We chose **Option 3**: implement `watchGeofences` in `packages/game-core/src/dom
   - Complete test coverage using fake adapters without real GPS delays or Vitest timer mocking.
 - **What to watch for:**
   - **GPS jitter:** If a player stands exactly on the boundary line, noisy GPS fixes could cause alternating enter/exit events. A future enhancement can introduce a hysteresis buffer (e.g. enter at radius $R$, exit at $R + \epsilon$) or a time-based debounce if field testing shows excessive bounce.
+
+## Amendment 2026-10-27: real GPS, accuracy limit and exit margin
+
+The position now comes from the device GPS (`browserLocation`, behind the `LocationProvider` port), so the jitter flagged above as "to watch" is real. Two rules were added in `game-core`, both parameters of `watchGeofences` and shared by the stamp rule (`visitFact`):
+
+- **Accuracy limit:** a fix whose reported error (`coords.accuracy`) is above `DEFAULT_MAX_ACCURACY_METERS` (35 m) is shown on the map, with its error circle, but is **not used to enter a place or to stamp it**. Fixes of unknown accuracy (the simulated route) are accepted. The interface says "Posizione incerta ±N m" and explains why the stamp is disabled.
+- **Exit margin (hysteresis):** a place is entered at its radius (50 m) and left only beyond the radius plus `DEFAULT_EXIT_MARGIN_METERS` (15 m), so noise at the edge cannot flip the state and fire repeated `poi:entered` and `poi:exited`.
+
+Not decided by evidence: both numbers are **starting values to tune in a field walk**. The state-of-the-art notes do not give a value (the filtering study measured three fixed points and the predictive-monitoring paper has no hysteresis), see `docs/sota/notes/ozdemir2019geofencing.md` and `aadhitya2026predictive.md`. A raised accuracy limit makes unlocks easier in narrow streets and also easier to obtain from a bad fix, so it is a fairness trade-off, not only a technical one.
+
+Still open: a crossing that happens **between two fixes** is not detected (the paper of Nguyen and Krumm shows this is the main failure with sparse fixes, `docs/sota/notes/nguyen2022reliable.md`); the on-device compass heading; behaviour with the screen off (a PWA cannot keep reading the position).
+
+Verified with the browser's Geolocation API emulated in headless Chrome (permission granted and denied, accuracy 10 m and 80 m, an approach to 58 m and 82 m); **not yet tested on a real phone outdoors**.

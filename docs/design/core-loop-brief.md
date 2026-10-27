@@ -49,6 +49,8 @@ Fidelity: this brief plus static concept sketches; the next step is an ADR on th
 
 First run: an explanation of why the position is needed, before the system permission prompt.
 
+**Position quality (implemented 2026-10-27).** A fix less accurate than 35 m is drawn with its error circle but never used to enter or stamp a place; the interface says "Posizione incerta ±N m" and why the stamp is disabled. A place is left only 15 m beyond its radius. If the permission is denied, or the browser is not on HTTPS, a gate explains it and offers the simulated demo. See [ADR 0003](../decisions/0003-geofence-event-processing.md).
+
 ## 6. Interaction and layout
 
 - The map fills the screen; one bottom sheet carries the single primary action ("Timbra il luogo", enabled only inside the ring). The tab bar has four items: Passaporto, Missioni, Squadra, Profilo.

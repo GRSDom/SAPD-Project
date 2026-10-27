@@ -125,3 +125,11 @@ body { font: 16px/1.35 system-ui, -apple-system, sans-serif; color: #111827; ove
 @keyframes stamp-slam { 0% { transform: scale(2.4) rotate(-22deg); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1) rotate(-8deg); opacity: .92; } }
 @keyframes stamp-away { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .stampfx__mark { animation: none; } .bar__fill { transition: none; } }
+
+/* Location gate and GPS status */
+.gate { position: absolute; inset: 0; z-index: 90; background: rgba(17, 24, 39, .55); display: flex; align-items: flex-end; padding-bottom: env(safe-area-inset-bottom); }
+.gate__box { width: 100%; background: #fff; border-radius: 18px 18px 0 0; padding: 20px 18px 22px; }
+.gate__box h1 { font-size: 22px; color: var(--ink); }
+.gate__box p { margin: 8px 0 16px; font-size: 15px; }
+.gps { position: absolute; top: 124px; right: 12px; font-size: 12px; font-weight: 600; background: #fff; border: 1.5px solid var(--ink); border-radius: 10px; padding: 1px 8px; color: var(--ink); }
+.gps--warn { border-style: dashed; border-color: var(--alert); color: #7c2d12; background: #fff4ec; }

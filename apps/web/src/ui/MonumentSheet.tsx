@@ -9,13 +9,16 @@ interface Props {
   readonly result: QuizResult | undefined;
   readonly meters: number | undefined;
   readonly canStamp: boolean;
+  /** The position is too inaccurate to stamp, even if the player is close. */
+  readonly uncertain: boolean;
+  readonly accuracyMeters?: number | undefined;
   readonly onStamp: () => void;
   readonly onQuiz: () => void;
   readonly onClose: () => void;
 }
 
 /** Detail card of a place: story, photo, the stamp action (only inside the range) and the quiz. */
-export function MonumentSheet({ poi, content, stamped, result, meters, canStamp, onStamp, onQuiz, onClose }: Props) {
+export function MonumentSheet({ poi, content, stamped, result, meters, canStamp, uncertain, accuracyMeters, onStamp, onQuiz, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const radius = poi.geofence.radiusMeters;
   const hasQuiz = (content?.quiz.length ?? 0) > 0;
@@ -60,7 +63,9 @@ export function MonumentSheet({ poi, content, stamped, result, meters, canStamp,
               <p id="stamp-help" className="help">
                 {canStamp
                   ? "Sei dentro il cerchio: puoi timbrare."
-                  : `Per timbrare devi essere dentro il cerchio di ${radius} m${meters !== undefined ? `: ora sei a ${Math.round(meters)} m` : ""}.`}
+                  : uncertain
+                    ? `La posizione è troppo incerta${accuracyMeters !== undefined ? ` (±${Math.round(accuracyMeters)} m)` : ""}: aspetta un segnale migliore, meglio all'aperto.`
+                    : `Per timbrare devi essere dentro il cerchio di ${radius} m${meters !== undefined ? `: ora sei a ${Math.round(meters)} m` : ""}.`}
               </p>
             </>
           )}

@@ -9,6 +9,8 @@ import { luceraStyle } from "./style";
 interface Props {
   readonly pois: readonly Poi[];
   readonly position: Position | undefined;
+  /** Estimated error of the position in metres; drawn on the ground around the puck. */
+  readonly accuracyMeters?: number;
   /** Direction of travel in degrees clockwise from north. */
   readonly heading: number;
   readonly activeId: string | undefined;
@@ -60,7 +62,7 @@ function puckElement(): HTMLDivElement {
 }
 
 /** The map is presentation only: it draws the state it is given and owns no game rule. */
-export function MapView({ pois, position, heading, activeId, stamped, flat, northUp, onToggleNorthUp, onSelectPoi }: Props) {
+export function MapView({ pois, position, accuracyMeters, heading, activeId, stamped, flat, northUp, onToggleNorthUp, onSelectPoi }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const needle = useRef<SVGGElement>(null);
   const map = useRef<MapLibreMap | undefined>(undefined);
@@ -106,6 +108,9 @@ export function MapView({ pois, position, heading, activeId, stamped, flat, nort
         });
         m.addLayer({ id: "geofence-fill", type: "fill", source: "geofences", filter: ["==", ["get", "id"], ""], paint: { "fill-color": "#2b3a8c", "fill-opacity": 0.16 } });
         m.addLayer({ id: "geofence-line", type: "line", source: "geofences", paint: { "line-color": "#2b3a8c", "line-width": 2, "line-dasharray": [3, 2], "line-opacity": 0.55 } });
+        m.addSource("accuracy", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        m.addLayer({ id: "accuracy-fill", type: "fill", source: "accuracy", paint: { "fill-color": "#3b5bdb", "fill-opacity": 0.12 } });
+        m.addLayer({ id: "accuracy-line", type: "line", source: "accuracy", paint: { "line-color": "#3b5bdb", "line-width": 1, "line-opacity": 0.5 } });
         ready.current = true;
         for (const run of afterLoad.current.splice(0)) run();
       });
@@ -144,6 +149,24 @@ export function MapView({ pois, position, heading, activeId, stamped, flat, nort
     if (ready.current) apply();
     else afterLoad.current.push(apply);
   }, [activeId]);
+
+  // The ground circle of the GPS error (only when the device reports one).
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    const apply = () => {
+      const source = m.getSource("accuracy") as { setData: (d: unknown) => void } | undefined;
+      source?.setData({
+        type: "FeatureCollection",
+        features:
+          position && accuracyMeters !== undefined
+            ? [{ type: "Feature", properties: {}, geometry: circlePolygon(position, Math.max(accuracyMeters, 1)) }]
+            : [],
+      });
+    };
+    if (ready.current) apply();
+    else afterLoad.current.push(apply);
+  }, [position, accuracyMeters]);
 
   useEffect(() => {
     const m = map.current;

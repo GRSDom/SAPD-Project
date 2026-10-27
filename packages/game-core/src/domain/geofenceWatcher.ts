@@ -1,6 +1,7 @@
-import { isInsideGeofence, type Position } from "./geo.js";
+import { distanceMeters, type Position } from "./geo.js";
+import { isUsableFix } from "./location.js";
 import type { Poi } from "./poi.js";
-import type { Clock, LocationProvider } from "../ports/index.js";
+import type { Clock, LocationFix, LocationProvider } from "../ports/index.js";
 
 // ---------------------------------------------------------------------------
 // Domain event types
@@ -31,19 +32,33 @@ export interface GeofenceEvent {
  *
  * @returns A stop function that unsubscribes from location updates.
  */
+export interface WatchOptions {
+  /** Fixes less accurate than this are ignored. Default: no limit. */
+  readonly maxAccuracyMeters?: number;
+  /** The player leaves a place only beyond its radius plus this margin. Default: 0. */
+  readonly exitMarginMeters?: number;
+}
+
 export function watchGeofences(
   pois: readonly Poi[],
   locationProvider: LocationProvider,
   clock: Clock,
   onEvent: (event: GeofenceEvent) => void,
+  options: WatchOptions = {},
 ): () => void {
+  const maxAccuracy = options.maxAccuracyMeters ?? Number.POSITIVE_INFINITY;
+  const exitMargin = options.exitMarginMeters ?? 0;
   // Per-POI state: undefined = never seen, true = inside, false = outside.
   const inside = new Map<string, boolean>();
 
-  const stop = locationProvider.watch((position: Position) => {
+  const stop = locationProvider.watch((fix: LocationFix) => {
+    if (!isUsableFix(fix, maxAccuracy)) return; // too uncertain to decide anything
+    const position: Position = { lat: fix.lat, lon: fix.lon };
     for (const poi of pois) {
       const wasInside = inside.get(poi.id);
-      const nowInside = isInsideGeofence(position, poi.geofence);
+      const distance = distanceMeters(position, poi.geofence.center);
+      // Hysteresis: entering needs the radius, leaving needs the radius plus the margin.
+      const nowInside = distance <= poi.geofence.radiusMeters + (wasInside ? exitMargin : 0);
 
       if (wasInside === nowInside) continue; // no boundary crossing, skip
 
