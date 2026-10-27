@@ -7,4 +7,5 @@ export * from "./domain/progress.js";
 export * from "./domain/location.js";
 export * from "./content/lucera.js";
 export * from "./content/luceraContent.js";
+export * from "./testing/memoryLocalStore.js";
 export type * from "./ports/index.js";

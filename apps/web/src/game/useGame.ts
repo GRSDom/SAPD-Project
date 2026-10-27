@@ -17,6 +17,7 @@ import {
   type GeofenceEvent,
   type LocationErrorReason,
   type LocationFix,
+  type LocalStore,
   type LocationProvider,
   type Poi,
   type PoiContent,
@@ -26,10 +27,22 @@ import {
   type Question,
 } from "@sapd/game-core";
 import { browserIds } from "../adapters/browserIds";
+import { dexieLocalStore, requestPersistence } from "../adapters/dexieStore";
 import { browserLocation } from "../adapters/browserLocation";
 import { simulatedLocation } from "../adapters/simulatedLocation";
 
 const systemClock: Clock = { now: () => new Date() };
+
+/** One database per position source, so the facts of a demo walk never mix with real ones. */
+const stores = new Map<LocationSource, LocalStore>();
+function storeFor(source: LocationSource): LocalStore {
+  let store = stores.get(source);
+  if (!store) {
+    store = dexieLocalStore(`sapd-progress-${source}`);
+    stores.set(source, store);
+  }
+  return store;
+}
 
 /** Direction of travel in degrees clockwise from north, from two positions. */
 function bearing(from: Position, to: Position): number {
@@ -46,6 +59,12 @@ export type LocationSource = "gps" | "demo";
 
 export interface GameState {
   readonly source: LocationSource | undefined;
+  /** The saved progress has been loaded; until then nothing can be stamped. */
+  readonly ready: boolean;
+  /** A fact could not be saved on this device (storage full, or blocked by the browser). */
+  readonly saveError: boolean;
+  /** Deletes the progress saved on this device. */
+  readonly reset: () => Promise<void>;
   /** Starts (or restarts, after an error) the position source; the player chooses it explicitly. */
   readonly startLocation: (source: LocationSource) => void;
   readonly locationError: LocationErrorReason | undefined;
@@ -89,6 +108,9 @@ export function useGame(): GameState {
   const [heading, setHeading] = useState(0);
   const [inRangeId, setInRangeId] = useState<string>();
   const [facts, setFacts] = useState<readonly ProgressFact[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const store = useMemo(() => (source ? storeFor(source) : undefined), [source]);
   const fixRef = useRef<LocationFix | undefined>(undefined);
 
   const startLocation = useCallback((next: LocationSource) => {
@@ -144,6 +166,36 @@ export function useGame(): GameState {
     };
   }, [source, attempt]);
 
+  // Loads the saved facts when the source is chosen; the progress is derived from them.
+  useEffect(() => {
+    if (!store) return;
+    let cancelled = false;
+    setLoaded(false);
+    setSaveError(false);
+    store
+      .loadFacts()
+      .then((saved) => !cancelled && setFacts(saved))
+      .catch(() => !cancelled && setSaveError(true))
+      .finally(() => !cancelled && setLoaded(true));
+    void requestPersistence();
+    return () => {
+      cancelled = true;
+    };
+  }, [store]);
+
+  const record = useCallback(
+    (fact: ProgressFact) => {
+      setFacts((f) => [...f, fact]);
+      store?.appendFact(fact).catch(() => setSaveError(true));
+    },
+    [store],
+  );
+
+  const reset = useCallback(async () => {
+    await store?.clearFacts();
+    setFacts([]);
+  }, [store]);
+
   const progress = useMemo(() => deriveProgress(facts, luceraContentById), [facts]);
   const position = useMemo<Position | undefined>(() => (fix ? { lat: fix.lat, lon: fix.lon } : undefined), [fix]);
   const uncertain = !!fix && !isUsableFix(fix);
@@ -159,9 +211,9 @@ export function useGame(): GameState {
   const canStamp = useCallback(
     (poiId: string) => {
       const poi = luceraPois.find((p) => p.id === poiId);
-      return !!fix && !!poi && !progress.stamped.has(poiId) && isUsableFix(fix) && isInsideGeofence(fix, poi.geofence);
+      return loaded && !!fix && !!poi && !progress.stamped.has(poiId) && isUsableFix(fix) && isInsideGeofence(fix, poi.geofence);
     },
-    [fix, progress],
+    [loaded, fix, progress],
   );
 
   const stamp = useCallback((poiId: string) => {
@@ -169,14 +221,15 @@ export function useGame(): GameState {
     const here = fixRef.current;
     if (!poi || !here) return false;
     const visit = visitFact(poi, here, systemClock, browserIds);
-    if (!visit) return false;
-    setFacts((f) => [...f, visit]);
+    if (!visit || !loaded) return false;
+    record(visit);
     return true;
-  }, []);
+  }, [loaded, record]);
 
-  const answer = useCallback((poiId: string, question: Question, choice: number) => {
-    setFacts((f) => [...f, answerFact(poiId, question, choice, systemClock, browserIds)]);
-  }, []);
+  const answer = useCallback(
+    (poiId: string, question: Question, choice: number) => record(answerFact(poiId, question, choice, systemClock, browserIds)),
+    [record],
+  );
 
   const next = useMemo(() => {
     let best: GameState["next"];
@@ -193,6 +246,9 @@ export function useGame(): GameState {
   return useMemo(
     () => ({
       source,
+      ready: loaded,
+      saveError,
+      reset,
       startLocation,
       locationError,
       accuracyMeters: fix?.accuracyMeters,
@@ -210,6 +266,6 @@ export function useGame(): GameState {
       stamp,
       answer,
     }),
-    [source, startLocation, locationError, fix, position, uncertain, heading, inRangeId, progress, next, metersTo, canStamp, stamp, answer],
+    [source, loaded, saveError, reset, startLocation, locationError, fix, position, uncertain, heading, inRangeId, progress, next, metersTo, canStamp, stamp, answer],
   );
 }

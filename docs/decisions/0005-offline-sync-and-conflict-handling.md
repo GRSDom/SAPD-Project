@@ -61,3 +61,17 @@ Patterns applied: Outbox (client side), Idempotent Receiver, derive-state-from-f
 - **Unverified, to check before relying on it:** whether the browser can evict IndexedDB data that has not synced yet. Kleppmann et al. warn about this for browser local storage and cookies, and the paper does not say it for IndexedDB. Mitigations to evaluate: requesting persistent storage and syncing early.
 - **Not covered:** GPS spoofing and other cheating, location privacy beyond not logging positions, sync of content authored by editors, and a measured evaluation on real phones. Anti-cheating and privacy papers are still to be read in SOTA round 2.
 - **Open decision:** how long to keep acknowledged events on the client, and how to migrate stored events when their schema changes.
+
+## Amendment 2026-10-27: facts are now saved on the device
+
+The first half of this ADR is implemented: the player's facts are stored on the device and the progress is derived from them at start.
+
+- **Port and adapter:** `LocalStore` (`game-core`) with `loadFacts`, `appendFact` (a fact whose id is already stored is ignored, so a retry cannot duplicate it) and `clearFacts`; `dexieLocalStore` in `apps/web` stores them in IndexedDB through Dexie (the choice of [ADR 0001](0001-technology-stack.md)), ordered by an append sequence, with a unique index on the fact id. A fake `memoryLocalStore` serves the tests.
+- **One database per position source** (`sapd-progress-gps`, `sapd-progress-demo`), so a demo walk never mixes with real facts.
+- **At start** the interface loads the facts, derives the progress with `deriveProgress`, and blocks stamping until the load is done; **every new fact is appended as it happens**. If a write fails (storage full or blocked by the browser) the player sees "Progressi non salvati" instead of losing it silently.
+- **Persistent storage:** the app asks the browser not to evict the data (`navigator.storage.persist()`), best effort and not shown to the player. Whether a browser can still evict unsynced IndexedDB data is **unverified** (Kleppmann et al. warn about this for local storage and cookies, not for IndexedDB), and the reason the sync should not wait too long.
+- **Reset:** the passport has "Azzera i progressi su questo telefono" behind a confirmation whose default is Cancel. It only deletes the local facts; once the server exists, facts already accepted there must not be affected.
+
+Verified in headless Chrome: stamp and two quiz answers, a page reload keeps the stamp, the quiz result and the points (150), reset empties the store and survives a reload. **Not verified on real phones** (iOS Safari storage rules, private browsing, quota).
+
+Still to do for the rest of this ADR: the **outbox** proper (a device id, a per-device sequence number and the version of the rules on every fact, none of which exist yet), the sync endpoint, per-event server results, and a **schema migration** plan for stored facts (the database is at version 1).

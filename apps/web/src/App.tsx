@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { MapView } from "./map/MapView";
 import { useGame } from "./game/useGame";
+import { ConfirmReset } from "./ui/ConfirmReset";
 import { LocationGate } from "./ui/LocationGate";
 import { MonumentSheet } from "./ui/MonumentSheet";
 import { PassportView } from "./ui/PassportView";
@@ -19,6 +20,7 @@ export function App() {
   const [openId, setOpenId] = useState<string>();
   const [quizId, setQuizId] = useState<string>();
   const [fx, setFx] = useState<{ name: string; date: string }>();
+  const [confirmReset, setConfirmReset] = useState(false);
 
   // The ink mark stays for a moment, then goes away.
   useEffect(() => {
@@ -91,6 +93,11 @@ export function App() {
                 {stampedCount} {stampedCount === 1 ? "timbro in attesa" : "timbri in attesa"}
               </div>
             )}
+            {game.saveError && (
+              <div className="chip chip--warn" role="alert">
+                <span aria-hidden="true">⚠</span> Progressi non salvati: spazio o permessi del browser
+              </div>
+            )}
             {game.source === "demo" && <span className="demo">Demo · percorso simulato</span>}
             {game.source === "gps" && (
               <span className={gpsWarn ? "gps gps--warn" : "gps"} role="status">
@@ -103,7 +110,12 @@ export function App() {
           {!modalOpen && (
             <section className="sheet" aria-live="polite">
               <div className="sheet__grab" />
-              {!game.position ? (
+              {game.source && !game.ready ? (
+                <>
+                  <h2>Carico i tuoi progressi…</h2>
+                  <p>Un momento.</p>
+                </>
+              ) : !game.position ? (
                 <>
                   <h2>Cerco la tua posizione…</h2>
                   <p>{game.source === "gps" ? "Serve il segnale GPS: meglio all'aperto, lontano dai palazzi alti." : "In demo parte un percorso simulato."}</p>
@@ -143,7 +155,7 @@ export function App() {
       )}
 
       {tab === "passport" && (
-        <PassportView pois={game.pois} loop={game.loop} content={content} progress={progress} onOpen={setOpenId} />
+        <PassportView pois={game.pois} loop={game.loop} content={content} progress={progress} onOpen={setOpenId} onReset={() => setConfirmReset(true)} />
       )}
       {tab === "quiz" && <QuizView pois={game.pois} content={content} progress={progress} onStart={setQuizId} />}
 
@@ -173,6 +185,16 @@ export function App() {
       )}
 
       <LocationGate source={game.source} error={game.locationError} onStart={game.startLocation} />
+
+      {confirmReset && (
+        <ConfirmReset
+          onCancel={() => setConfirmReset(false)}
+          onConfirm={() => {
+            setConfirmReset(false);
+            void game.reset();
+          }}
+        />
+      )}
 
       {fx && <StampMark name={fx.name} date={fx.date} />}
     </div>
