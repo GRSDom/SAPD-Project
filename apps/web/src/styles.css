@@ -1,0 +1,47 @@
+:root {
+  --ink: #2b3a8c;
+  --paper: #fff;
+  --alert: #b83a0b;
+  color-scheme: light;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body, #root { height: 100%; }
+body { font: 16px/1.35 system-ui, -apple-system, sans-serif; color: #111827; overscroll-behavior: none; }
+.app { position: fixed; inset: 0; overflow: hidden; background: #dfe9d3; }
+.map { position: absolute; inset: 0; }
+
+.hud { position: absolute; inset: 0 0 auto 0; padding: max(12px, env(safe-area-inset-top)) 12px 0; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+.chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; background: var(--paper); border: 2px solid var(--ink); border-radius: 22px; color: var(--ink); font-weight: 700; box-shadow: 0 2px 0 var(--ink); }
+.chip--team { padding-left: 4px; }
+.chip--team i { width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: #fff; font-style: normal; line-height: 34px; text-align: center; }
+.chip--count { margin: 0 auto; }
+.dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); background: #fff; display: inline-block; text-decoration: none; }
+.dot--on { background: var(--ink); }
+.chip--round { width: 44px; padding: 0; justify-content: center; font: inherit; font-weight: 700; cursor: pointer; }
+.chip--round[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.chip--sync { min-height: 34px; border-radius: 17px; box-shadow: none; font-size: 13px; }
+.sync-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px dashed var(--ink); }
+.demo { margin-left: auto; align-self: center; font-size: 11px; background: #fff; border: 1px solid #c7cbe8; padding: 1px 6px; }
+
+.sheet { position: absolute; inset: auto 0 0 0; padding: 10px 16px max(16px, env(safe-area-inset-bottom)); background: #fff; border-radius: 18px 18px 0 0; box-shadow: 0 -4px 14px rgba(0, 0, 0, .16); }
+.sheet__grab { width: 40px; height: 4px; margin: 0 auto 8px; background: #d1d5db; border-radius: 2px; }
+.sheet h2 { font-size: 22px; line-height: 1.15; }
+.sheet p { margin: 2px 0 10px; font-size: 14px; color: #4b5563; }
+.credit { margin-top: 8px; font-size: 11px; color: #4b5563; }
+.credit a { color: inherit; }
+.btn { width: 100%; min-height: 48px; border: 0; border-radius: 24px; background: var(--ink); color: #fff; font: inherit; font-size: 17px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; }
+.btn:disabled { background: #cbd1e6; color: #4b5563; cursor: default; }
+
+.poi { width: 44px; height: 54px; } /* MapLibre positions the marker element itself */
+.poi__disc { position: absolute; inset: 0 0 10px; border-radius: 50%; background: #f8fafc; border: 3px solid var(--ink); box-shadow: 0 3px 0 rgba(17, 24, 39, .25); }
+.poi__disc::after { content: ""; position: absolute; left: 50%; bottom: -9px; margin-left: -7px; border: 7px solid transparent; border-top: 9px solid var(--ink); border-bottom: 0; }
+.poi__seal { position: absolute; right: -6px; top: -6px; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px dashed var(--ink); display: none; }
+.poi--active .poi__disc { border-width: 4px; transform: scale(1.18); }
+.poi--stamped .poi__seal { display: block; }
+
+.avatar { width: 40px; height: 72px; pointer-events: none; }
+.avatar__head { position: absolute; left: 6px; top: 0; width: 28px; height: 28px; border-radius: 50%; background: #fcd9b6; border: 3px solid var(--ink); }
+.avatar__body { position: absolute; left: 4px; top: 28px; width: 32px; height: 44px; border-radius: 16px 16px 6px 6px; background: var(--ink); border: 3px solid #fff; }
+
+@media (prefers-reduced-motion: reduce) { .poi--active .poi__disc { transform: none; } }
