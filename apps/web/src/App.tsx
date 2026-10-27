@@ -30,7 +30,6 @@ export function App() {
   }, [fx]);
 
   const { progress, content, inRange } = game;
-  const stampedCount = progress.stamped.size;
   const loopDone = game.loop.filter((id) => progress.stamped.has(id)).length;
   const openPoi = game.pois.find((p) => p.id === openId);
   const quizPoi = game.pois.find((p) => p.id === quizId);
@@ -87,10 +86,11 @@ export function App() {
             <button className="chip chip--round" type="button" aria-pressed={flat} aria-label="Vista dall'alto" onClick={() => setFlat((v) => !v)}>
               2D
             </button>
-            {stampedCount > 0 && (
+            {game.sync.pending > 0 && (
               <div className="chip chip--sync" role="status">
                 <b className="sync-dot" />
-                {stampedCount} {stampedCount === 1 ? "timbro in attesa" : "timbri in attesa"}
+                {game.sync.status === "offline" ? "Offline · " : ""}
+                {game.sync.pending} {game.sync.pending === 1 ? "azione da inviare" : "azioni da inviare"}
               </div>
             )}
             {game.saveError && (

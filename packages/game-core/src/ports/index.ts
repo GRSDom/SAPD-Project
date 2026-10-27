@@ -1,5 +1,6 @@
 import type { Position } from "../domain/geo.js";
 import type { ProgressFact } from "../domain/progress.js";
+import type { OutboxEntry, SyncRequest, SyncResponse } from "../domain/sync.js";
 
 /** A position together with what the device knows about its quality. */
 export interface LocationFix extends Position {
@@ -32,6 +33,17 @@ export interface LocalStore {
   appendFact(fact: ProgressFact): Promise<void>;
   /** Deletes every fact on this device (the player's own "reset"). */
   clearFacts(): Promise<void>;
+  /** The outbox: facts the server has not confirmed yet, oldest first, each with its append sequence number. */
+  loadPending(): Promise<readonly OutboxEntry[]>;
+  /** Marks facts as confirmed by the server; they stay stored but leave the outbox. */
+  markSynced(ids: readonly string[]): Promise<void>;
+  /** Removes facts the server refused, so they no longer count in the progress. */
+  discard(ids: readonly string[]): Promise<void>;
+}
+
+/** The server, as seen from the game (ADR 0005). Rejects when it cannot be reached or answers with an error. */
+export interface ApiClient {
+  sync(request: SyncRequest): Promise<SyncResponse>;
 }
 
 export interface Clock {

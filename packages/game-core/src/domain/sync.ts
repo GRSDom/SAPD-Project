@@ -1,0 +1,192 @@
+import type { PoiContent } from "./content.js";
+import { deriveProgress, RULES_VERSION, type ProgressFact } from "./progress.js";
+import type { ApiClient, LocalStore } from "../ports/index.js";
+
+/**
+ * Offline sync protocol (ADR 0005, 0007). The client sends the facts the server has not
+ * confirmed; the server answers one result per fact. Everything here is pure: the client
+ * and the server run the same `reconcile`, so the rules are written and tested once.
+ */
+
+/** A fact waiting in the outbox. `seq` is the order in which this device recorded it. */
+export interface OutboxEntry {
+  readonly seq: number;
+  readonly fact: ProgressFact;
+}
+
+export interface SyncRequest {
+  /** Anonymous id of the player, generated on the device (one active device per player, ADR 0005). */
+  readonly playerId: string;
+  readonly events: readonly OutboxEntry[];
+}
+
+export type RejectReason =
+  | "unsupported-rules-version"
+  | "unknown-poi"
+  | "unknown-question"
+  | "invalid-choice"
+  | "invalid-time"
+  | "visit-missing";
+
+export type EventResult =
+  | { readonly id: string; readonly status: "accepted" | "duplicate" }
+  | { readonly id: string; readonly status: "rejected"; readonly reason: RejectReason };
+
+/** What the server now counts for the player. */
+export interface Snapshot {
+  readonly points: number;
+  readonly stampedPoiIds: readonly string[];
+}
+
+export interface SyncResponse {
+  readonly results: readonly EventResult[];
+  readonly snapshot: Snapshot;
+}
+
+/** Most facts in one request: a long offline session is sent in several. */
+export const MAX_EVENTS_PER_REQUEST = 100;
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const isText = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 100;
+const isInt = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v);
+
+function parseFact(raw: unknown): ProgressFact | undefined {
+  if (!isRecord(raw) || !isText(raw.id) || !isText(raw.poiId) || !isText(raw.at) || !isInt(raw.rulesVersion)) return undefined;
+  const base = { id: raw.id, poiId: raw.poiId, at: raw.at, rulesVersion: raw.rulesVersion };
+  if (raw.type === "poi:visited") return { type: "poi:visited", ...base };
+  if (raw.type === "quiz:answered" && isText(raw.questionId) && isInt(raw.choice)) {
+    return { type: "quiz:answered", ...base, questionId: raw.questionId, choice: raw.choice };
+  }
+  return undefined;
+}
+
+/** Checks the shape of an untrusted request body. Business rules are checked later by `reconcile`. */
+export function parseSyncRequest(input: unknown): { readonly request: SyncRequest } | { readonly error: string } {
+  if (!isRecord(input) || !isText(input.playerId)) return { error: "playerId is required" };
+  if (!Array.isArray(input.events)) return { error: "events must be a list" };
+  if (input.events.length > MAX_EVENTS_PER_REQUEST) return { error: `at most ${MAX_EVENTS_PER_REQUEST} events per request` };
+  const events: OutboxEntry[] = [];
+  for (const raw of input.events) {
+    const fact = isRecord(raw) ? parseFact(raw.fact) : undefined;
+    if (!isRecord(raw) || !fact || !isInt(raw.seq) || raw.seq < 1) return { error: "malformed event" };
+    events.push({ seq: raw.seq, fact });
+  }
+  return { request: { playerId: input.playerId, events } };
+}
+
+export interface Reconciliation {
+  readonly results: readonly EventResult[];
+  /** The facts to store, in the order they were accepted. */
+  readonly accepted: readonly OutboxEntry[];
+}
+
+/**
+ * Decides what to do with each incoming fact, given the facts the server already holds for the
+ * player. Facts are processed in the device's own order, and each one is judged only on the
+ * facts accepted before it, so the outcome does not depend on how the client split its batches.
+ * Idempotent: a fact whose id is known is a `duplicate`, and a second visit to a place is too.
+ */
+export function reconcile(
+  held: readonly ProgressFact[],
+  events: readonly OutboxEntry[],
+  content: ReadonlyMap<string, PoiContent>,
+): Reconciliation {
+  const knownIds = new Set(held.map((f) => f.id));
+  const visited = new Set(held.filter((f) => f.type === "poi:visited").map((f) => f.poiId));
+  const results: EventResult[] = [];
+  const accepted: OutboxEntry[] = [];
+
+  for (const entry of [...events].sort((a, b) => a.seq - b.seq)) {
+    const { fact } = entry;
+    const reject = (reason: RejectReason) => results.push({ id: fact.id, status: "rejected", reason });
+
+    if (knownIds.has(fact.id)) {
+      results.push({ id: fact.id, status: "duplicate" });
+      continue;
+    }
+    if (fact.rulesVersion !== RULES_VERSION) {
+      reject("unsupported-rules-version");
+      continue;
+    }
+    if (Number.isNaN(Date.parse(fact.at))) {
+      reject("invalid-time");
+      continue;
+    }
+    const poiContent = content.get(fact.poiId);
+    if (!poiContent) {
+      reject("unknown-poi");
+      continue;
+    }
+
+    if (fact.type === "poi:visited") {
+      knownIds.add(fact.id);
+      if (visited.has(fact.poiId)) {
+        results.push({ id: fact.id, status: "duplicate" });
+        continue;
+      }
+      visited.add(fact.poiId);
+    } else {
+      const question = poiContent.quiz.find((q) => q.id === fact.questionId);
+      if (!question) {
+        reject("unknown-question");
+        continue;
+      }
+      if (fact.choice < 0 || fact.choice >= question.options.length) {
+        reject("invalid-choice");
+        continue;
+      }
+      if (!visited.has(fact.poiId)) {
+        reject("visit-missing");
+        continue;
+      }
+      knownIds.add(fact.id);
+    }
+    accepted.push(entry);
+    results.push({ id: fact.id, status: "accepted" });
+  }
+  return { results, accepted };
+}
+
+/** The authoritative state: a fold over every fact the server holds for the player. */
+export function snapshotOf(facts: readonly ProgressFact[], content: ReadonlyMap<string, PoiContent>): Snapshot {
+  const progress = deriveProgress(facts, content);
+  return { points: progress.points, stampedPoiIds: [...progress.stamped].sort() };
+}
+
+export interface SyncOutcome {
+  readonly sent: number;
+  readonly rejected: readonly { readonly id: string; readonly reason: RejectReason }[];
+  readonly snapshot: Snapshot;
+  /** Facts still in the outbox after this round (more than one batch was waiting). */
+  readonly remaining: number;
+}
+
+/**
+ * Client use case: sends one batch of the outbox. Rejects when the server cannot be reached,
+ * leaving the outbox untouched, so the caller just tries again later (retries are safe because
+ * the server is idempotent). A fact is removed from the outbox only after the server answered
+ * for it; facts the server refused are discarded so they stop counting locally.
+ */
+export async function syncOutbox(store: LocalStore, api: ApiClient, playerId: string): Promise<SyncOutcome | undefined> {
+  const pending = await store.loadPending();
+  if (pending.length === 0) return undefined;
+  const events = pending.slice(0, MAX_EVENTS_PER_REQUEST);
+  const response = await api.sync({ playerId, events });
+
+  const sent = new Set(events.map((e) => e.fact.id));
+  const confirmed: string[] = [];
+  const rejected: { id: string; reason: RejectReason }[] = [];
+  for (const result of response.results) {
+    if (!sent.has(result.id)) continue;
+    if (result.status === "rejected") rejected.push({ id: result.id, reason: result.reason });
+    else confirmed.push(result.id);
+  }
+  await store.markSynced(confirmed);
+  await store.discard(rejected.map((r) => r.id));
+  return { sent: events.length, rejected, snapshot: response.snapshot, remaining: pending.length - confirmed.length - rejected.length };
+}
+
+/** Wait before the next attempt after `failures` consecutive failures: 2 s, 4 s, 8 s ... up to 5 minutes. */
+export function retryDelayMs(failures: number): number {
+  return Math.min(5 * 60_000, 2_000 * 2 ** Math.max(0, failures));
+}

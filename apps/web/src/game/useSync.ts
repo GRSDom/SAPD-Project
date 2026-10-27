@@ -1,0 +1,110 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { retryDelayMs, syncOutbox, type ApiClient, type LocalStore, type RejectReason } from "@sapd/game-core";
+
+export type SyncStatus = "idle" | "syncing" | "offline";
+
+export interface SyncState {
+  readonly status: SyncStatus;
+  /** Facts recorded on this device that the server has not confirmed yet. */
+  readonly pending: number;
+  /** Facts the server refused in the last round; they were removed from the progress. */
+  readonly refused: number;
+  /** Asks for a sync now (after a new fact); safe to call at any time. */
+  readonly request: () => void;
+}
+
+const PERIOD_MS = 60_000;
+
+/**
+ * Drives the game-core outbox use case: syncs on start, after each new fact, when the browser
+ * comes back online or the page becomes visible, and periodically; after a failure it waits
+ * longer each time (ADR 0005). Timers and browser events are platform code, so they live here
+ * and not in game-core.
+ */
+export function useSync(store: LocalStore | undefined, api: ApiClient, playerId: string | undefined, ready: boolean, onRejected: (reasons: readonly RejectReason[]) => void): SyncState {
+  const [status, setStatus] = useState<SyncStatus>("idle");
+  const [pending, setPending] = useState(0);
+  const [refused, setRefused] = useState(0);
+  const failures = useRef(0);
+  const running = useRef(false);
+  const again = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const onRejectedRef = useRef(onRejected);
+  onRejectedRef.current = onRejected;
+
+  const run = useRef<() => Promise<void>>(() => Promise.resolve());
+
+  useEffect(() => {
+    if (!store || !playerId || !ready) return;
+    let stopped = false;
+
+    const schedule = (ms: number) => {
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => void run.current(), ms);
+    };
+
+    run.current = async () => {
+      if (stopped) return;
+      if (running.current) {
+        again.current = true;
+        return;
+      }
+      running.current = true;
+      try {
+        for (;;) {
+          again.current = false;
+          const before = (await store.loadPending()).length;
+          setPending(before);
+          setStatus("syncing");
+          let outcome;
+          try {
+            outcome = await syncOutbox(store, api, playerId);
+          } catch {
+            failures.current++;
+            setStatus("offline");
+            schedule(retryDelayMs(failures.current));
+            return;
+          }
+          failures.current = 0;
+          if (outcome && outcome.rejected.length > 0) {
+            setRefused(outcome.rejected.length);
+            onRejectedRef.current(outcome.rejected.map((r) => r.reason));
+          }
+          const left = (await store.loadPending()).length;
+          setPending(left);
+          setStatus("idle");
+          if (outcome && left >= before) {
+            // The server answered but confirmed nothing: do not spin, try again later like after a failure.
+            failures.current++;
+            schedule(retryDelayMs(failures.current));
+            return;
+          }
+          if (left === 0 && !again.current) break;
+        }
+        schedule(PERIOD_MS);
+      } finally {
+        running.current = false;
+        if (stopped) clearTimeout(timer.current);
+      }
+    };
+
+    const wake = () => void run.current();
+    const onVisible = () => document.visibilityState === "visible" && wake();
+    window.addEventListener("online", wake);
+    document.addEventListener("visibilitychange", onVisible);
+    wake();
+    return () => {
+      stopped = true;
+      clearTimeout(timer.current);
+      window.removeEventListener("online", wake);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [store, api, playerId, ready]);
+
+  const request = useCallback(() => {
+    setPending((n) => n + 1);
+    void run.current();
+  }, []);
+
+  return { status, pending, refused, request };
+}
