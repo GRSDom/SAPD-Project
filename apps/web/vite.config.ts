@@ -32,6 +32,6 @@ export default defineConfig({
         theme_color: "#0f766e",
         background_color: "#ffffff",
       },
-    }),
+    } as any),
   ],
 });

@@ -9,10 +9,16 @@ import { QuizRunner } from "./ui/QuizRunner";
 import { QuizView } from "./ui/QuizView";
 import { StampMark } from "./ui/StampMark";
 import { TabBar, type Tab } from "./ui/TabBar";
+import type { Player } from "./auth/authClient";
 
 const formatDate = new Intl.DateTimeFormat("it-IT", { day: "2-digit", month: "short", year: "numeric" });
 
-export function App() {
+interface AppProps {
+  player: Player;
+  onLogout: () => void;
+}
+
+export function App({ player, onLogout }: AppProps) {
   const game = useGame();
   const [tab, setTab] = useState<Tab>("map");
   const [flat, setFlat] = useState(false);
@@ -76,7 +82,7 @@ export function App() {
       {tab === "map" && (
         <>
           <header className="hud">
-            <div className="chip chip--team"><i>A</i>Alfa</div>
+            <div className="chip chip--team"><i>👤</i>{player.nickname}</div>
             <div className="chip chip--count" role="img" aria-label={`${loopDone} luoghi timbrati su ${game.loop.length}`}>
               {game.loop.map((id) => (
                 <s key={id} className={progress.stamped.has(id) ? "dot dot--on" : "dot"} />
@@ -105,6 +111,9 @@ export function App() {
                 {gpsLabel}
               </span>
             )}
+            <button className="chip chip--round" type="button" aria-label="Esci" onClick={onLogout} title="Logout">
+              ⎋
+            </button>
           </header>
 
           {!modalOpen && (
