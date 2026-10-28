@@ -14,6 +14,7 @@ export interface Player {
   id: string;
   nickname: string;
   email: string;
+  avatarId?: string;
 }
 
 export interface AuthTokens {
@@ -24,14 +25,43 @@ export interface AuthTokens {
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
+const PLAYER_INFO_KEY = "sapd_player_info";
+
 function saveTokens(tokens: AuthTokens): void {
   localStorage.setItem(ACCESS_KEY, tokens.accessToken);
   localStorage.setItem(REFRESH_KEY, tokens.refreshToken);
+  if (tokens.player && (tokens.player.nickname || tokens.player.email)) {
+    try {
+      localStorage.setItem(PLAYER_INFO_KEY, JSON.stringify(tokens.player));
+    } catch {
+      // ignore
+    }
+  }
 }
 
 export function clearTokens(): void {
   localStorage.removeItem(ACCESS_KEY);
   localStorage.removeItem(REFRESH_KEY);
+  localStorage.removeItem(PLAYER_INFO_KEY);
+}
+
+const PROFILE_PREFIX = "sapd_profile_";
+
+export function getCustomProfile(id: string): Partial<Player> | null {
+  try {
+    const raw = localStorage.getItem(`${PROFILE_PREFIX}${id}`);
+    return raw ? (JSON.parse(raw) as Partial<Player>) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCustomProfile(player: Player): void {
+  try {
+    localStorage.setItem(`${PROFILE_PREFIX}${player.id}`, JSON.stringify(player));
+  } catch {
+    // Ignore localStorage errors
+  }
 }
 
 export function getAccessToken(): string | null {
@@ -110,20 +140,36 @@ export async function restoreSession(): Promise<Player | null> {
   const access = getAccessToken();
   if (!access) return null;
 
+  let cached: Partial<Player> | null = null;
+  try {
+    const raw = localStorage.getItem(PLAYER_INFO_KEY);
+    if (raw) cached = JSON.parse(raw) as Partial<Player>;
+  } catch {
+    // ignore
+  }
+
   if (!isExpired(access)) {
     const payload = decodePayload(access);
     if (!payload) return null;
-    return {
-      id: payload["sub"] as string,
-      nickname: payload["nickname"] as string,
-      email: payload["email"] as string,
+    const base: Player = {
+      id: (payload["sub"] as string) || cached?.id || "player-1",
+      nickname: (payload["nickname"] as string) || cached?.nickname || "Esploratore",
+      email: (payload["email"] as string) || cached?.email || "esploratore@lucera.it",
     };
+    const custom = getCustomProfile(base.id);
+    return { ...base, ...custom };
   }
 
   // Access token expired – try refresh
   try {
     const tokens = await apiRefresh();
-    return tokens.player;
+    const resolved: Player = {
+      id: tokens.player.id || cached?.id || "player-1",
+      nickname: tokens.player.nickname || cached?.nickname || "Esploratore",
+      email: tokens.player.email || cached?.email || "esploratore@lucera.it",
+    };
+    const custom = getCustomProfile(resolved.id);
+    return { ...resolved, ...custom };
   } catch {
     clearTokens();
     return null;

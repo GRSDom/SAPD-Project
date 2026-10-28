@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Map as MapLibreMap, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Poi, Position } from "@sapd/game-core";
@@ -27,6 +27,17 @@ interface Props {
 const TILT_DEGREES = 62;
 const FOLLOW_ZOOM = 17.4;
 const FLAT_ZOOM = 16.6;
+const MIN_ZOOM = 13.8;
+const MAX_ZOOM = 19.5;
+
+/**
+ * Lucera bounding box [southwest, northeast]: restricts map panning outside the city.
+ * Acts as a spatial barrier matching the extract produced by scripts/make-lucera-tiles.sh.
+ */
+export const LUCERA_BOUNDS: [[number, number], [number, number]] = [
+  [15.31, 41.495], // SW: minLng, minLat
+  [15.355, 41.52], // NE: maxLng, maxLat
+];
 
 function poiElement(name: string, onSelect: () => void): HTMLDivElement {
   const el = document.createElement("div");
@@ -72,6 +83,7 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
   const afterLoad = useRef<(() => void)[]>([]);
   const onSelect = useRef(onSelectPoi);
   onSelect.current = onSelectPoi;
+  const [following, setFollowing] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -80,16 +92,23 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
       const m = new MapLibreMap({
         container: container.current,
         style: luceraStyle(),
-        center: [15.3336, 41.5081],
+        center: position ? [position.lon, position.lat] : [15.3336, 41.5081],
         zoom: FOLLOW_ZOOM,
         pitch: TILT_DEGREES,
         maxPitch: 70,
-        interactive: false,
+        maxBounds: LUCERA_BOUNDS,
+        minZoom: MIN_ZOOM,
+        maxZoom: MAX_ZOOM,
         attributionControl: false,
       });
       map.current = m;
       if (import.meta.env.DEV) (window as unknown as { __sapdMap?: MapLibreMap }).__sapdMap = m;
       m.on("error", (e) => console.error("map error:", e.error?.message ?? e));
+      // Moving the map manually unlocks auto-following so the user can freely explore Lucera.
+      m.on("movestart", (e) => {
+        if (e.originalEvent) setFollowing(false);
+      });
+      m.on("dragstart", () => setFollowing(false));
       // The compass needle always points to north: it turns against the map's bearing.
       m.on("rotate", () => {
         if (needle.current) needle.current.style.transform = `rotate(${-m.getBearing()}deg)`;
@@ -175,16 +194,48 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
     puck.current?.marker.setLngLat([position.lon, position.lat]);
     // The beam shows where the player is heading relative to the screen's up direction.
     if (puck.current) puck.current.beam.style.transform = `rotate(${heading - bearing}deg)`;
+    if (following) {
+      m.easeTo({
+        center: [position.lon, position.lat],
+        bearing,
+        pitch: flat ? 0 : TILT_DEGREES,
+        zoom: flat ? FLAT_ZOOM : FOLLOW_ZOOM,
+        padding: flat ? { top: 0, bottom: 0, left: 0, right: 0 } : { top: 300, bottom: 0, left: 0, right: 0 },
+        duration: 480,
+        easing: (t: number) => t,
+      });
+    }
+  }, [position, heading, flat, northUp, following]);
+
+  // When not following, rotate in place if the compass orientation mode changes.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || following) return;
+    m.easeTo({ bearing: northUp ? 0 : heading, duration: 300 });
+  }, [northUp, following, heading]);
+
+  // When not following, tilt in place if 2D/3D mode changes.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || following) return;
+    m.easeTo({ pitch: flat ? 0 : TILT_DEGREES, duration: 300 });
+  }, [flat, following]);
+
+  const handleRecenter = () => {
+    setFollowing(true);
+    const m = map.current;
+    if (!m) return;
+    const target = position ? [position.lon, position.lat] : [15.3336, 41.5081];
+    const bearing = northUp ? 0 : heading;
     m.easeTo({
-      center: [position.lon, position.lat],
+      center: target as [number, number],
       bearing,
       pitch: flat ? 0 : TILT_DEGREES,
       zoom: flat ? FLAT_ZOOM : FOLLOW_ZOOM,
       padding: flat ? { top: 0, bottom: 0, left: 0, right: 0 } : { top: 300, bottom: 0, left: 0, right: 0 },
-      duration: 480,
-      easing: (t: number) => t,
+      duration: 500,
     });
-  }, [position, heading, flat, northUp]);
+  };
 
   return (
     <>
@@ -206,6 +257,24 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
             <circle cx="18" cy="18" r="2.4" fill="#2b3a8c" stroke="#fff" strokeWidth="1" />
             <text x="18" y="5.2" fontSize="6.5" fontWeight="900" fill="#ff3b30" textAnchor="middle" fontFamily="system-ui,sans-serif">N</text>
           </g>
+        </svg>
+      </button>
+
+      <button
+        className="recenter"
+        type="button"
+        aria-pressed={following}
+        aria-label={following ? "Posizione centrata sul giocatore: tocca per ricentrare" : "Centra la mappa sulla tua posizione"}
+        title={following ? "Centrato su di te" : "Centra sulla mia posizione"}
+        onClick={handleRecenter}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="7" />
+          <circle cx="12" cy="12" r="2.5" fill={following ? "currentColor" : "none"} />
+          <line x1="12" y1="1" x2="12" y2="4" />
+          <line x1="12" y1="20" x2="12" y2="23" />
+          <line x1="1" y1="12" x2="4" y2="12" />
+          <line x1="20" y1="12" x2="23" y2="12" />
         </svg>
       </button>
     </>

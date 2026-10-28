@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MapView } from "./map/MapView";
 import { useGame } from "./game/useGame";
 import { ConfirmReset } from "./ui/ConfirmReset";
@@ -9,6 +9,9 @@ import { QuizRunner } from "./ui/QuizRunner";
 import { QuizView } from "./ui/QuizView";
 import { StampMark } from "./ui/StampMark";
 import { TabBar, type Tab } from "./ui/TabBar";
+import { LeaderboardView } from "./ui/LeaderboardView";
+import { ProfileView } from "./ui/ProfileView";
+import { AnimatedAvatar } from "./ui/avatars";
 import type { Player } from "./auth/authClient";
 
 const formatDate = new Intl.DateTimeFormat("it-IT", { day: "2-digit", month: "short", year: "numeric" });
@@ -16,9 +19,10 @@ const formatDate = new Intl.DateTimeFormat("it-IT", { day: "2-digit", month: "sh
 interface AppProps {
   player: Player;
   onLogout: () => void;
+  onUpdatePlayer?: (player: Player) => void;
 }
 
-export function App({ player, onLogout }: AppProps) {
+export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
   const game = useGame();
   const [tab, setTab] = useState<Tab>("map");
   const [flat, setFlat] = useState(false);
@@ -27,6 +31,15 @@ export function App({ player, onLogout }: AppProps) {
   const [quizId, setQuizId] = useState<string>();
   const [fx, setFx] = useState<{ name: string; date: string }>();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [sheetCollapsed, setSheetCollapsed] = useState(false);
+  const touchStartY = useRef<number | null>(null);
+
+  // Auto-expand sheet when in range of a POI to highlight the action
+  useEffect(() => {
+    if (game.inRange) {
+      setSheetCollapsed(false);
+    }
+  }, [game.inRange?.id]);
 
   // The ink mark stays for a moment, then goes away.
   useEffect(() => {
@@ -37,6 +50,9 @@ export function App({ player, onLogout }: AppProps) {
 
   const { progress, content, inRange } = game;
   const loopDone = game.loop.filter((id) => progress.stamped.has(id)).length;
+  const stampedCount = progress.stamped.size;
+  const correctQuizCount = Array.from(progress.quiz.values()).filter((r) => r.correct).length;
+  const playerPoints = stampedCount * 100 + correctQuizCount * 50;
   const openPoi = game.pois.find((p) => p.id === openId);
   const quizPoi = game.pois.find((p) => p.id === quizId);
   const quizQuestions = quizId ? content.get(quizId)?.quiz ?? [] : [];
@@ -82,7 +98,17 @@ export function App({ player, onLogout }: AppProps) {
       {tab === "map" && (
         <>
           <header className="hud">
-            <div className="chip chip--team"><i>👤</i>{player.nickname}</div>
+            <div
+              className="chip chip--team"
+              role="button"
+              tabIndex={0}
+              onClick={() => setTab("profile")}
+              title="Profilo giocatore"
+              style={{ cursor: "pointer" }}
+            >
+              <AnimatedAvatar avatarId={player.avatarId ?? "esploratore"} size={30} />
+              <span>{player.nickname}</span>
+            </div>
             <div className="chip chip--count" role="img" aria-label={`${loopDone} luoghi timbrati su ${game.loop.length}`}>
               {game.loop.map((id) => (
                 <s key={id} className={progress.stamped.has(id) ? "dot dot--on" : "dot"} />
@@ -117,47 +143,97 @@ export function App({ player, onLogout }: AppProps) {
           </header>
 
           {!modalOpen && (
-            <section className="sheet" aria-live="polite">
-              <div className="sheet__grab" />
-              {game.source && !game.ready ? (
-                <>
-                  <h2>Carico i tuoi progressi…</h2>
+            <section
+              className={`sheet ${sheetCollapsed ? "sheet--collapsed" : ""}`}
+              aria-live="polite"
+              onTouchStart={(e) => {
+                const touch = e.touches[0];
+                if (touch) touchStartY.current = touch.clientY;
+              }}
+              onTouchEnd={(e) => {
+                const touch = e.changedTouches[0];
+                if (touchStartY.current !== null && touch) {
+                  const delta = touch.clientY - touchStartY.current;
+                  if (delta > 35) setSheetCollapsed(true);
+                  else if (delta < -35) setSheetCollapsed(false);
+                }
+                touchStartY.current = null;
+              }}
+            >
+              <div
+                className="sheet__header"
+                onClick={sheetCollapsed ? () => setSheetCollapsed(false) : undefined}
+                role={sheetCollapsed ? "button" : undefined}
+                tabIndex={sheetCollapsed ? 0 : undefined}
+                onKeyDown={
+                  sheetCollapsed
+                    ? (e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSheetCollapsed(false);
+                        }
+                      }
+                    : undefined
+                }
+              >
+                <button
+                  type="button"
+                  className="sheet__handle"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSheetCollapsed((v) => !v);
+                  }}
+                  aria-expanded={!sheetCollapsed}
+                  aria-label={sheetCollapsed ? "Alza la scheda" : "Abbassa la scheda"}
+                  title={sheetCollapsed ? "Alza la scheda" : "Abbassa la scheda"}
+                >
+                  <span className="sheet__grab" />
+                </button>
+                <h2>
+                  {game.source && !game.ready
+                    ? "Carico i tuoi progressi…"
+                    : !game.position
+                      ? "Cerco la tua posizione…"
+                      : inRange
+                        ? inRange.name
+                        : game.next
+                          ? `Avvicinati a ${game.next.poi.name}`
+                          : "Giro completato"}
+                </h2>
+              </div>
+
+              <div className="sheet__content">
+                {game.source && !game.ready ? (
                   <p>Un momento.</p>
-                </>
-              ) : !game.position ? (
-                <>
-                  <h2>Cerco la tua posizione…</h2>
+                ) : !game.position ? (
                   <p>{game.source === "gps" ? "Serve il segnale GPS: meglio all'aperto, lontano dai palazzi alti." : "In demo parte un percorso simulato."}</p>
-                </>
-              ) : inRange ? (
-                <>
-                  <h2>{inRange.name}</h2>
-                  <p>{progress.stamped.has(inRange.id) ? "Timbro salvato sul telefono, in attesa di conferma." : "Sei dentro il cerchio: puoi timbrare il luogo."}</p>
-                  {progress.stamped.has(inRange.id) ? (
-                    <button className="btn" type="button" onClick={() => setOpenId(inRange.id)}>Apri la scheda</button>
-                  ) : (
-                    <button className="btn" type="button" onClick={() => stamp(inRange.id)}>Timbra il luogo</button>
-                  )}
-                </>
-              ) : game.next ? (
-                <>
-                  <h2>Avvicinati a {game.next.poi.name}</h2>
-                  <p>
-                    A {Math.round(game.next.meters)} m · il cerchio è di {game.next.poi.geofence.radiusMeters} m
-                    {game.uncertain && " · posizione incerta, aspetta un segnale migliore"}
-                  </p>
-                  <button className="btn btn--ghost" type="button" onClick={() => setOpenId(game.next!.poi.id)}>Vedi la scheda</button>
-                </>
-              ) : (
-                <>
-                  <h2>Giro completato</h2>
-                  <p>Hai timbrato tutti i luoghi del giro: apri il Passaporto per i quiz e per i luoghi fuori dal giro.</p>
-                  <button className="btn" type="button" onClick={() => setTab("passport")}>Apri il Passaporto</button>
-                </>
-              )}
-              <p className="credit">
-                Mappa: <a href="https://openstreetmap.org/copyright">© contributori di OpenStreetMap</a> (ODbL) · <a href="https://protomaps.com">Protomaps</a>
-              </p>
+                ) : inRange ? (
+                  <>
+                    <p>{progress.stamped.has(inRange.id) ? "Timbro salvato sul telefono, in attesa di conferma." : "Sei dentro il cerchio: puoi timbrare il luogo."}</p>
+                    {progress.stamped.has(inRange.id) ? (
+                      <button className="btn" type="button" onClick={() => setOpenId(inRange.id)}>Apri la scheda</button>
+                    ) : (
+                      <button className="btn" type="button" onClick={() => stamp(inRange.id)}>Timbra il luogo</button>
+                    )}
+                  </>
+                ) : game.next ? (
+                  <>
+                    <p>
+                      A {Math.round(game.next.meters)} m · il cerchio è di {game.next.poi.geofence.radiusMeters} m
+                      {game.uncertain && " · posizione incerta, aspetta un segnale migliore"}
+                    </p>
+                    <button className="btn btn--ghost" type="button" onClick={() => setOpenId(game.next!.poi.id)}>Vedi la scheda</button>
+                  </>
+                ) : (
+                  <>
+                    <p>Hai timbrato tutti i luoghi del giro: apri il Passaporto per i quiz e per i luoghi fuori dal giro.</p>
+                    <button className="btn" type="button" onClick={() => setTab("passport")}>Apri il Passaporto</button>
+                  </>
+                )}
+                <p className="credit">
+                  Mappa: <a href="https://openstreetmap.org/copyright">© contributori di OpenStreetMap</a> (ODbL) · <a href="https://protomaps.com">Protomaps</a>
+                </p>
+              </div>
             </section>
           )}
         </>
@@ -167,6 +243,24 @@ export function App({ player, onLogout }: AppProps) {
         <PassportView pois={game.pois} loop={game.loop} content={content} progress={progress} onOpen={setOpenId} onReset={() => setConfirmReset(true)} />
       )}
       {tab === "quiz" && <QuizView pois={game.pois} content={content} progress={progress} onStart={setQuizId} />}
+      {tab === "leaderboard" && (
+        <LeaderboardView
+          player={player}
+          playerPoints={playerPoints}
+          stampedCount={stampedCount}
+          quizCount={correctQuizCount}
+        />
+      )}
+      {tab === "profile" && (
+        <ProfileView
+          player={player}
+          playerPoints={playerPoints}
+          stampedCount={stampedCount}
+          quizCount={correctQuizCount}
+          onUpdatePlayer={onUpdatePlayer ?? (() => {})}
+          onLogout={onLogout}
+        />
+      )}
 
       <TabBar tab={tab} onChange={setTab} />
 
