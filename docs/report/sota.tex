@@ -5,6 +5,21 @@
 \section{State of the Art}
 \label{sec:sota}
 
+\subsection{Scope}
+\label{sec:sota-scope}
+
+The project is a mobile web game in which players unlock stories, quizzes and
+missions by physically reaching real points of interest (POIs) of a city, earning
+points, badges and team rankings while learning the history of each site. Two
+requirements drive the architecture and therefore the review:
+(i)~the game must keep working \emph{offline} and synchronise its progress with the
+server when connectivity returns, handling conflicts; and
+(ii)~player positions must be matched against \emph{geofences} around the POIs to
+trigger missions, rewards and team challenges. A third concern, the separation of the
+game rules from the platform so that the client can be replaced, motivates the
+architectural patterns reviewed in Section~\ref{sec:sota-s4}. For each area we ask
+what is known, how well it is evidenced, and what is left open.
+
 \subsection{Method}
 \label{sec:sota-method}
 
@@ -68,11 +83,44 @@ content is preloaded (no network), whose teams are optional with no shared state
 and where presence is proven by typing a code attached to a real object, not by a
 position.
 
+Table~\ref{tab:sota-s1} compares the five games on the aspects that matter for
+our drivers.
+
+\begin{table}[ht]
+\centering
+\caption{Location-based and heritage games read, by the aspects relevant to the project.}
+\label{tab:sota-s1}
+\small
+\begin{tabularx}{\linewidth}{lXXXX}
+\hline
+Paper & How presence is established & Offline / sync & Teams & Evaluation \\
+\hline
+\citet{ceconello_playing_2015} & GPS positioning starts the game and gives the first hint
+& Not discussed & Teams of three; a score-stealing challenge when two teams meet
+& Ratings, interviews, observation; not quantitatively significant \\
+\citet{schneider_geogames_2017} & Task solved at a place, confirmed by scanning a QR code; GPS
+tracks logged
+& Not discussed & Teams of 3--4 sharing one phone & 264 students, enjoyment, no learning measure \\
+\citet{joson_manila_2022} & None: no real location
+& ``Offline'' only as a stand-alone game & Single player & None \\
+\citet{shin_narrative_2017} & Markers ``detected by outdoor GPS'' (unclear)
+& Not discussed & Single player & None: future work \\
+\citet{goins_moving_2013} & Code typed from a real object, indoors
+& Content preloaded, no network & Optional, no shared state & None: ``will be play tested'' \\
+\hline
+\end{tabularx}
+\end{table}
+
 \emph{Take-away.} These works describe design and education. None reports offline
 behaviour in the field, geofence radius or reliability, or synchronisation, and the
 evidence on learning is weak: self-reported feedback without a control group,
 enjoyment as the only measure, or no evaluation at all.
-% TODO: read Rubino 2015 and Jones 2019 (evaluated heritage games), see docs/sota/candidates-round2.md.
+\emph{What we take.} The place-then-task unlock of \citet{ceconello_playing_2015} and
+\citet{schneider_geogames_2017} matches our POI--story--quiz loop; the team challenge
+that needs to know where another team is shows that team mechanics may require
+connectivity, which we treat as an online-only feature. How presence is validated
+(GPS, QR code, typed code) is left to the game designer in all of them.
+% TODO: Rubino 2015 and Jones 2019 (evaluated heritage games) are now in Zotero but have no reading note; add them here if time allows.
 
 \subsection{Offline-first and local-first systems}
 \label{sec:sota-s2}
@@ -117,6 +165,12 @@ replicated Java programs, and the offline PWAs have a queue or a heuristic score
 without a conflict policy tested against invariants. Evidence on offline PWAs is
 perception-based or measures latency, not conflict correctness or data loss.
 
+\emph{What we take.} The split of \citet{turchyn_offline-first_2026} between a core
+activity that works offline and extras that wait for the network gives our offline
+scope; the Weak/Strong vocabulary of \citet{kohler_consistent_2025} and the
+dependency checks of Bayou give the vocabulary for classifying each game operation
+as mergeable offline or needing the server as arbiter.
+
 \subsection{Geofencing and location event processing}
 \label{sec:sota-s3}
 
@@ -145,6 +199,12 @@ and fixed points. We found nothing on geofences of tens of metres, on walking
 players with a smartphone, or on a foreground web app, and nothing on hysteresis
 measured as a false-alarm rate. Location privacy and spoofing are not covered by the
 papers read.
+
+\emph{What we take.} Local evaluation on the device with no raw position leaving
+it, as in \citet{nguyen_reliable_2022} and \citet{aadhitya_deep_2026}, fits both the
+offline requirement and the privacy constraint of the project; the missed-crossing
+problem of \citet{nguyen_reliable_2022} applies to a plain fix-by-fix evaluation
+such as ours and is a limit to name and test.
 % TODO: round 2 -- GPS spoofing (2 papers), location privacy / geotracking ethics.
 
 \subsection{Architecture patterns and their documentation}
@@ -184,6 +244,18 @@ keeping a pure core in a monorepo is not evaluated. ADR studies count repositori
 correlate metrics; AI-and-ADR studies test generation without humans in the loop.
 We found no study of teams that mix people and AI agents writing and reviewing ADRs.
 % TODO: serious-game architecture (a systematic review was seen in a search, not verified).
+
+\subsection{What the review does not cover}
+\label{sec:sota-limits}
+
+The following topics matter for the project but are not supported by the papers
+read, so this chapter makes no claim about them: (a)~\emph{anti-cheating and GPS
+spoofing}, which the design addresses only with a hardening step (travel feasibility
+between visits) and leaves out of the demo scope; (b)~\emph{location privacy and
+ethics}, beyond the design rule that raw positions never leave the device;
+(c)~\emph{augmented reality} for heritage, which is not searched; and
+(d)~\emph{learning outcomes}, which the architecture course does not evaluate.
+Searches on ACM Digital Library and Google Scholar are also still to be run.
 
 \subsection{Research gaps}
 \label{sec:sota-gaps}
