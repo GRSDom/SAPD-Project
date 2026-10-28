@@ -15,32 +15,31 @@ function requireSecret(name: string): string {
   return val;
 }
 
-function makeTokens(payload: Omit<JwtPayload, "iat" | "exp">): AuthTokens {
+function makeTokens(payload: Omit<JwtPayload, "iat" | "exp"> & { avatarId?: string }): AuthTokens {
   const accessSecret = requireSecret("JWT_ACCESS_SECRET");
   const refreshSecret = requireSecret("JWT_REFRESH_SECRET");
   const accessToken = jwt.sign(payload, accessSecret, { expiresIn: ACCESS_TTL });
-  const refreshToken = jwt.sign({ sub: payload.sub, nickname: payload.nickname, email: payload.email }, refreshSecret, { expiresIn: REFRESH_TTL });
+  const refreshToken = jwt.sign({ sub: payload.sub, nickname: payload.nickname, email: payload.email, avatarId: payload.avatarId }, refreshSecret, { expiresIn: REFRESH_TTL });
   return {
     accessToken,
     refreshToken,
-    player: { id: payload.sub, nickname: payload.nickname, email: payload.email },
+    player: { id: payload.sub, nickname: payload.nickname, email: payload.email, avatarId: payload.avatarId },
   };
 }
 
 @Injectable()
 export class AuthService {
-  constructor(@Inject(USER_REPOSITORY) private readonly users: UserRepository) {}
+  constructor(@Inject(USER_REPOSITORY) private readonly users: UserRepository) { }
 
   async register(nickname: string, email: string, password: string): Promise<AuthTokens> {
     const exists = await this.users.emailExists(email);
     if (exists) throw new ConflictException("Email già registrata");
 
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
-    // player id: random uuid-like string; no Date.now() (AGENTS.md rule)
     const id = crypto.randomUUID();
     const player = await this.users.create(id, nickname, email, passwordHash);
 
-    return makeTokens({ sub: player.id, nickname: player.nickname, email: player.email });
+    return makeTokens({ sub: player.id, nickname: player.nickname, email: player.email, avatarId: player.avatar_id });
   }
 
   async login(email: string, password: string): Promise<AuthTokens> {
@@ -50,13 +49,43 @@ export class AuthService {
     const match = await bcrypt.compare(password, player.password_hash);
     if (!match) throw new UnauthorizedException("Credenziali non valide");
 
-    return makeTokens({ sub: player.id, nickname: player.nickname, email: player.email });
+    return makeTokens({ sub: player.id, nickname: player.nickname, email: player.email, avatarId: player.avatar_id });
+  }
+
+  async updateProfile(id: string, nickname: string, email: string, avatarId: string): Promise<AuthTokens> {
+    const existing = await this.users.findByEmail(email);
+    if (existing && existing.id !== id) throw new ConflictException("Email già in uso da un altro account");
+
+    const player = await this.users.updateProfile(id, nickname, email, avatarId);
+    return makeTokens({ sub: player.id, nickname: player.nickname, email: player.email, avatarId: player.avatar_id });
+  }
+
+  async changePassword(id: string, oldPass: string, newPass: string): Promise<void> {
+    // Eseguiamo una query per trovare l'email tramite ID in modo sicuro e caricare l'utente
+    const res = await this.users["pool"].query("SELECT email FROM players WHERE id = $1", [id]);
+    const email = res.rows[0]?.email;
+    if (!email) throw new UnauthorizedException("Utente non trovato");
+
+    const player = await this.users.findByEmail(email);
+    if (!player || !(await bcrypt.compare(oldPass, player.password_hash))) {
+      throw new UnauthorizedException("Password attuale non corretta");
+    }
+    const newHash = await bcrypt.hash(newPass, BCRYPT_ROUNDS);
+    await this.users.updatePassword(id, newHash);
+  }
+
+  async deleteAccount(email: string, password: string): Promise<void> {
+    const player = await this.users.findByEmail(email);
+    if (!player || !(await bcrypt.compare(password, player.password_hash))) {
+      throw new UnauthorizedException("Credenziali non valide");
+    }
+    await this.users.deleteAccount(player.id);
   }
 
   refresh(token: string): AuthTokens {
-    let payload: { sub: string; nickname?: string; email?: string };
+    let payload: any;
     try {
-      payload = jwt.verify(token, requireSecret("JWT_REFRESH_SECRET")) as { sub: string; nickname?: string; email?: string };
+      payload = jwt.verify(token, requireSecret("JWT_REFRESH_SECRET"));
     } catch {
       throw new UnauthorizedException("Token non valido o scaduto");
     }
@@ -64,6 +93,7 @@ export class AuthService {
       sub: payload.sub,
       nickname: payload.nickname ?? "",
       email: payload.email ?? "",
+      avatarId: payload.avatarId,
     });
   }
 }
