@@ -1,6 +1,6 @@
 # Research gaps and our contribution
 
-Draft by Claude, 2026-10-21, updated 2026-10-28 with the 13 round 2 notes. Each gap cites the notes it comes from. **Provisional:** it rests on 25 papers found with the IEEE Xplore strings in [search-log.md](search-log.md) and on items already in Zotero; the 13 round 2 notes are AI drafts not yet verified by a team member, and searches on ACM DL and Google Scholar are still to be run. Any gap can be confirmed, shrunk or removed by them. "No study found" always means "none among the papers we read or found", never "none exists".
+Draft by Claude, 2026-10-21, updated 2026-10-28 with the 13 round 2 notes. Each gap cites the notes it comes from. **Provisional:** it rests on 25 papers found with the IEEE Xplore strings in [search-log.md](search-log.md) and on items already in Zotero; the 13 round 2 notes were drafted by Claude and are recorded as verified by samupiras (date not known), and searches on ACM DL and Google Scholar are still to be run. Any gap can be confirmed, shrunk or removed by them. "No study found" always means "none among the papers we read or found", never "none exists".
 
 ## Coverage
 

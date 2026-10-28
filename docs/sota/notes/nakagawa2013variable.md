@@ -1,13 +1,11 @@
 # nakagawa2013variable
 
-> **DRAFT: not verified.** Delete this line once a team member has checked every quote and claim against the paper (remove it only if the note was written by hand from the full text).
-
 - **Reference:** Tomohiro Nakagawa, Wataru Yamada, Chiaki Doi, Hiroshi Inamura, Ken Ohta, Makoto Suzuki, Hiroyuki Morikawa. "Variable interval positioning method for smartphone-based power-saving geofencing". 2013 IEEE 24th Annual International Symposium on Personal, Indoor, and Mobile Radio Communications (PIMRC), pp. 3482-3486, September 2013. (Zotero metadata, item `MA8MIB3Z`.)
 - **DOI / URL:** 10.1109/PIMRC.2013.6666751 / https://ieeexplore.ieee.org/document/6666751/
 - **Stream:** S3
 - **Peer-reviewed:** unknown (IEEE conference proceedings per Zotero metadata; the paper itself does not state its review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-27
-- **Verified by:**
+- **Verified by:** samupiras (verification date not known; recorded 2026-10-28 by the team)
 
 Page convention: "p. N" is the page of the PDF file (1 to 5); the printed pages are 3482 to 3486 (PDF p. 3 is printed p. 3484). The text layer is readable on pages 1, 2, 4 and 5; **page 3 (the algorithm, Eq. 1 and 2, Fig. 2 to 4) has no text layer** and was read from the page image, as were Table 2 and Fig. 6 to 9 (garbled in the text). Quotes from pages 1, 2, 4 and 5 were confirmed with `zotero-cli read MA8MIB3Z --find`; quotes from p. 3, and the numbers read from Table 2 and Fig. 6 to 9, were transcribed from the image by eye and could not be confirmed with `--find`. Fig. 1 (p. 2, a diagram of the difficulties) was not viewed.
 

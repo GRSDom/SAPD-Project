@@ -1,13 +1,11 @@
 # desantana2026architecture
 
-> **DRAFT: not verified.** Delete this line once a team member has checked every quote and claim against the paper (remove it only if the note was written by hand from the full text).
-
 - **Reference:** Enio Garcia de Santana Jr, Gustavo Bittencourt Figueiredo, Maycon Leone Maciel Peixoto, Frederico Araújo Durão, Cássio Vinícius Serafim Prazeres, Ivan do Carmo Machado, Paulo Anselmo da Mota Silveira Neto, Eduardo Santana de Almeida, "Architecture Decision Records: Adoption, Impact, and Developer Engagement in Open-Source Software", 2026 IEEE 23rd International Conference on Software Architecture (ICSA), June 2026, pp. 335-345 (Zotero item `LBZFIDAZ`)
 - **DOI / URL:** 10.1109/ICSA66085.2026.00040 / https://ieeexplore.ieee.org/document/11613073/
 - **Stream:** S4
 - **Peer-reviewed:** unknown (Zotero itemType is conference paper, in the ICSA 2026 proceedings; the text does not describe a review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-27
-- **Verified by:**
+- **Verified by:** samupiras (verification date not known; recorded 2026-10-28 by the team)
 
 Page numbers below are PDF pages (1-11); the printed page number is the PDF page plus 334 (PDF p. 6 is printed p. 340, checked on the page image). Every quote was confirmed with `zotero-cli read LBZFIDAZ --find`, except the abstract sentence quoted first: its first half was matched on p. 1, the rest was checked against the abstract in the Zotero metadata (the two-column abstract is interleaved with the introduction in the text layer). Table I (p. 6) was read as an image.
 

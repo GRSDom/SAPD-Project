@@ -1,13 +1,11 @@
 # keeling2022psychology
 
-> **DRAFT: not verified.** Delete this line once a team member has checked every quote and claim against the paper (remove it only if the note was written by hand from the full text).
-
 - **Reference:** Michael Keeling, "The Psychology of Architecture Decision Records", IEEE Software, vol. 39, no. 6, pp. 114-117, November/December 2022 (Zotero item `5R9D3CQT`)
 - **DOI / URL:** 10.1109/MS.2022.3198195 / https://ieeexplore.ieee.org/document/9928205/
 - **Stream:** S4
 - **Peer-reviewed:** unknown. It is a four-page column in the "The Pragmatic Designer" department of IEEE Software (the first page names an editor, George Fairbanks); the text describes no review process. **It is an opinion and experience piece, not an empirical study:** it has no data, no method and no sample.
 - **Read by:** Claude (AI draft), full text, 2026-10-27
-- **Verified by:**
+- **Verified by:** samupiras (verification date not known; recorded 2026-10-28 by the team)
 
 Page numbers below are PDF pages (1-4); the printed page number is the PDF page plus 113 (PDF p. 1 is printed p. 114). All four pages were also read as images. The two-column text layer interleaves the columns, so `zotero-cli read 5R9D3CQT --find` matched most quotes but not those marked [image], which were checked on the page image instead.
 

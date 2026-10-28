@@ -1,4 +1,6 @@
-# Candidates for round 2 – not yet in Zotero
+# Candidates for round 2
+
+**Status 2026-10-28:** imported into Zotero (title search of the shared library): Paay et al. (Pokémon Go cheating), Liu and Papadimitratos (Guardian Positioning System), Xu et al. (CHI 2026 trust), Rubino et al. 2015 and Jones et al. 2019. **Not found in the library:** Crowd-GPS-Sec, Rauti and Laato 2020, Shapiro et al. 2011 (search by title; they may be filed under another title). None of the imported papers has a reading note yet.
 
 Found 2026-10-27 with web searches (not IEEE Xplore, ACM DL or Google Scholar: see [search-log.md](search-log.md)). Bibliographic data come from the DOI registry (Crossref) or the publisher/repository page, and from abstracts. **Nothing here has been read, and nothing here may be cited in the report** until a team member opens the paper, imports it into the `SAPD` Zotero library (collection in the last column) and a note is written. Relevance notes are hypotheses from abstracts.
 

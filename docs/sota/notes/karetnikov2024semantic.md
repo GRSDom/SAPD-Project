@@ -1,13 +1,11 @@
 # karetnikov2024semantic
 
-> **DRAFT: not verified.** Delete this line once a team member has checked every quote and claim against the paper (remove it only if the note was written by hand from the full text).
-
 - **Reference:** Aleksei Karetnikov, Lisa Ehrlinger, Georg Buchgeher, Verena Geist, "Semantic Modeling of Architecture Decision Records to Enable AI-based Analysis", 2024 IEEE International Conference on Software Analysis, Evolution and Reengineering (SANER), pp. 62-66, 2024 (Zotero item `HCCUCRLP`)
 - **DOI / URL:** 10.1109/SANER60148.2024.00014 / https://ieeexplore.ieee.org/document/10589877/
 - **Stream:** S4
 - **Peer-reviewed:** unknown (conference paper in the SANER proceedings; five pages; the text does not say which track or describe a review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-27
-- **Verified by:**
+- **Verified by:** samupiras (verification date not known; recorded 2026-10-28 by the team)
 
 Page numbers below are PDF pages (1-5); the printed page is the PDF page plus 61 (PDF page 1 is printed page 62). Each quote was confirmed with `zotero-cli read HCCUCRLP --find`. The extracted text of the tables on p. 4 is garbled, so numbers taken from Tables I to IV were checked against the running text and the page image. Figures 1 to 4 (pp. 2-5) were viewed as images.
 
