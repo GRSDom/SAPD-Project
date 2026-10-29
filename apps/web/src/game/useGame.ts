@@ -9,12 +9,12 @@ import {
   distanceMeters,
   isInsideGeofence,
   isUsableFix,
-  luceraCentreLoop,
-  luceraContentById,
   luceraDemoRoute,
-  luceraPois,
   visitFact,
   watchGeofences,
+  luceraPois,
+  luceraCentreLoop,
+  luceraContentById,
   type Clock,
   type CompassSample,
   type GeofenceEvent,
@@ -29,6 +29,7 @@ import {
   type ProgressFact,
   type Question,
 } from "@sapd/game-core";
+
 import { browserIds } from "../adapters/browserIds";
 import { dexieLocalStore, requestPersistence } from "../adapters/dexieStore";
 import { browserHeading } from "../adapters/browserHeading";
@@ -39,21 +40,18 @@ import { simulatedLocation } from "../adapters/simulatedLocation";
 
 const systemClock: Clock = { now: () => new Date() };
 
-/** One database per position source, so the facts of a demo walk never mix with real ones. */
-const stores = new Map<LocationSource, LocalStore>();
-function storeFor(source: LocationSource): LocalStore {
-  let store = stores.get(source);
+// Store unificato per DEV per evitare perdite di stato tra i cambi di posizione
+const stores = new Map<string, LocalStore>();
+function storeFor(_source: LocationSource | undefined): LocalStore {
+  const key = "sapd-progress-lucera-unified";
+  let store = stores.get(key);
   if (!store) {
-    store = dexieLocalStore(`sapd-progress-${source}`);
-    stores.set(source, store);
+    store = dexieLocalStore(key);
+    stores.set(key, store);
   }
   return store;
 }
 
-/**
- * The anonymous id the server knows this player by, made once per position source and kept on the
- * device. It carries no personal data; real accounts and teams come later (ADR 0005, 0007).
- */
 function playerIdFor(source: LocationSource): string {
   const key = `sapd-player-${source}`;
   try {
@@ -63,59 +61,41 @@ function playerIdFor(source: LocationSource): string {
     localStorage.setItem(key, id);
     return id;
   } catch {
-    return browserIds.next(); // storage blocked: a new id per visit, facts are still safe in the outbox
+    return browserIds.next();
   }
 }
 
-/** Where the position comes from: the device GPS, or a simulated walk for demos. */
 export type LocationSource = "gps" | "demo";
 
 export interface GameState {
   readonly source: LocationSource | undefined;
-  /** The saved progress has been loaded; until then nothing can be stamped. */
   readonly ready: boolean;
-  /** A fact could not be saved on this device (storage full, or blocked by the browser). */
   readonly saveError: boolean;
-  /** Deletes the progress saved on this device. */
   readonly reset: () => Promise<void>;
-  /** Exchange of the player's facts with the server. */
   readonly sync: Pick<SyncState, "status" | "pending" | "refused">;
-  /** Starts (or restarts, after an error) the position source; the player chooses it explicitly. */
   readonly startLocation: (source: LocationSource) => void;
   readonly locationError: LocationErrorReason | undefined;
-  /** Estimated error of the current fix in metres, if the device reports one. */
   readonly accuracyMeters: number | undefined;
-  /** The current fix is too inaccurate to enter or stamp a place. */
   readonly uncertain: boolean;
   readonly pois: readonly Poi[];
-  /** Ids of the centre-loop places, in walking order; the others are optional. */
   readonly loop: readonly string[];
   readonly content: ReadonlyMap<string, PoiContent>;
   readonly position: Position | undefined;
   readonly heading: number;
-  /** The POI whose geofence the player is inside, if any. */
   readonly inRange: Poi | undefined;
   readonly progress: Progress;
-  /** Closest loop POI not yet stamped, with its distance in metres. */
   readonly next: { readonly poi: Poi; readonly meters: number } | undefined;
   readonly metersTo: (poiId: string) => number | undefined;
   readonly canStamp: (poiId: string) => boolean;
-  /** Records a visit if the player is inside the geofence; returns whether it did. */
   readonly stamp: (poiId: string) => boolean;
   readonly answer: (poiId: string, question: Question, choice: number) => void;
 }
 
 const WATCH_OPTIONS = { maxAccuracyMeters: DEFAULT_MAX_ACCURACY_METERS, exitMarginMeters: DEFAULT_EXIT_MARGIN_METERS } as const;
 
-/** `?demo` in the address starts the simulated walk without asking (handy for demos and tests). */
 const initialSource = (): LocationSource | undefined => (new URLSearchParams(window.location.search).has("demo") ? "demo" : undefined);
 
-/**
- * Wires a position source (device GPS or a simulated walk) through the game-core geofence
- * watcher and keeps the player's facts. Progress is derived from the facts in game-core; the
- * component tree only renders it (ADR 0002, 0005).
- */
-export function useGame(): GameState {
+export function useGame(devOverridePosition?: Position): GameState {
   const [source, setSource] = useState<LocationSource | undefined>(initialSource);
   const [attempt, setAttempt] = useState(0);
   const [fix, setFix] = useState<LocationFix>();
@@ -126,9 +106,9 @@ export function useGame(): GameState {
   const [facts, setFacts] = useState<readonly ProgressFact[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [saveError, setSaveError] = useState(false);
-  const store = useMemo(() => (source ? storeFor(source) : undefined), [source]);
+
+  const store = useMemo(() => storeFor(source), [source]);
   const fixRef = useRef<LocationFix | undefined>(undefined);
-  /** What the map should face is decided by game-core: the compass while it is alive, else the direction of travel. */
   const compassRef = useRef<CompassSample | undefined>(undefined);
   const movementRef = useRef<number | undefined>(undefined);
   const headingRef = useRef(0);
@@ -138,7 +118,6 @@ export function useGame(): GameState {
   }, []);
 
   const startLocation = useCallback((next: LocationSource) => {
-    // iOS only grants the compass from inside a tap, so ask here, in the same click as the position.
     if (next === "gps") void browserHeading.enable().then(setCompassOn);
     else setCompassOn(false);
     compassRef.current = undefined;
@@ -166,7 +145,6 @@ export function useGame(): GameState {
       },
     };
 
-    // A real GPS wobbles by a few metres even when standing still: only turn the heading after a real move.
     const minMove = source === "gps" ? 4 : 0.5;
     let last: Position | undefined;
     const stopView = shared.watch((f) => {
@@ -204,17 +182,57 @@ export function useGame(): GameState {
     });
   }, [compassOn, source, showHeading]);
 
-  // Loads the saved facts when the source is chosen; the progress is derived from them.
+  // Supporto posizione di sviluppo
   useEffect(() => {
-    if (!store) return;
+    if (!devOverridePosition) return;
+    const fakeFix = {
+      lat: devOverridePosition.lat,
+      lon: devOverridePosition.lon,
+      accuracyMeters: 3,
+    } as LocationFix;
+
+    fixRef.current = fakeFix;
+    setFix(fakeFix);
+
+    const activePoi = luceraPois.find((poi) => isInsideGeofence(fakeFix, poi.geofence));
+    setInRangeId(activePoi?.id);
+  }, [devOverridePosition]);
+
+  // Caricamento dei fatti salvati offline con fallback su backup di sicurezza locale
+  useEffect(() => {
     let cancelled = false;
     setLoaded(false);
     setSaveError(false);
+
+    try {
+      const emergencyBackup = localStorage.getItem("sapd_facts_offline_backup");
+      if (emergencyBackup) {
+        const parsed = JSON.parse(emergencyBackup);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setFacts(parsed);
+        }
+      }
+    } catch (e) {
+      console.error("Errore lettura backup offline", e);
+    }
+
+    if (!store) {
+      setLoaded(true);
+      return;
+    }
+
     store
       .loadFacts()
-      .then((saved) => !cancelled && setFacts(saved))
+      .then((saved) => {
+        if (cancelled) return;
+        if (saved && saved.length > 0) {
+          setFacts(saved);
+          localStorage.setItem("sapd_facts_offline_backup", JSON.stringify(saved));
+        }
+      })
       .catch(() => !cancelled && setSaveError(true))
       .finally(() => !cancelled && setLoaded(true));
+
     void requestPersistence();
     return () => {
       cancelled = true;
@@ -222,17 +240,33 @@ export function useGame(): GameState {
   }, [store]);
 
   const playerId = useMemo(() => (source ? playerIdFor(source) : undefined), [source]);
-  // The server refused some facts: they were removed from the store, so load the facts again.
   const reloadFacts = useCallback(() => void store?.loadFacts().then(setFacts), [store]);
-  const sync = useSync(store, httpApiClient, playerId, loaded, reloadFacts);
+
+  const realSync = useSync(store, httpApiClient, playerId, loaded, reloadFacts);
+  const sync = import.meta.env.DEV
+    ? { status: "offline" as const, pending: 0, refused: 0, request: () => { } }
+    : realSync;
+
   const requestSync = sync.request;
 
+  // Registrazione dei fatti (offline-first con sincronizzazione in coda)
   const record = useCallback(
     (fact: ProgressFact) => {
-      setFacts((f) => [...f, fact]);
+      setFacts((prevFacts) => {
+        const updated = [...prevFacts, fact];
+        try {
+          localStorage.setItem("sapd_facts_offline_backup", JSON.stringify(updated));
+        } catch (e) {
+          console.error("Errore salvataggio backup offline", e);
+        }
+        return updated;
+      });
+
       store
         ?.appendFact(fact)
-        .then(requestSync)
+        .then(() => {
+          if (!import.meta.env.DEV) requestSync();
+        })
         .catch(() => setSaveError(true));
     },
     [store, requestSync],
@@ -240,6 +274,7 @@ export function useGame(): GameState {
 
   const reset = useCallback(async () => {
     await store?.clearFacts();
+    localStorage.removeItem("sapd_facts_offline_backup");
     setFacts([]);
   }, [store]);
 
@@ -255,23 +290,57 @@ export function useGame(): GameState {
     [fix],
   );
 
+  // Impedisce di timbrare se il monumento è già stato timbrato in precedenza
   const canStamp = useCallback(
     (poiId: string) => {
       const poi = luceraPois.find((p) => p.id === poiId);
-      return loaded && !!fix && !!poi && !progress.stamped.has(poiId) && isUsableFix(fix) && isInsideGeofence(fix, poi.geofence);
+      if (!poi || progress.stamped.has(poiId) || !loaded) return false;
+      if (import.meta.env.DEV) return true;
+      return !!fix && isUsableFix(fix) && isInsideGeofence(fix, poi.geofence);
     },
     [loaded, fix, progress],
   );
 
-  const stamp = useCallback((poiId: string) => {
-    const poi = luceraPois.find((p) => p.id === poiId);
-    const here = fixRef.current;
-    if (!poi || !here) return false;
-    const visit = visitFact(poi, here, systemClock, browserIds);
-    if (!visit || !loaded) return false;
-    record(visit);
-    return true;
-  }, [loaded, record]);
+  const stamp = useCallback(
+    (poiId: string) => {
+      // Sicurezza blocco doppi timbri
+      if (progress.stamped.has(poiId)) return false;
+
+      const poi = luceraPois.find((p) => p.id === poiId);
+      if (!poi) return false;
+
+      let here = fixRef.current;
+
+      if (import.meta.env.DEV) {
+        here = {
+          lat: poi.geofence.center.lat,
+          lon: poi.geofence.center.lon,
+          accuracyMeters: 3,
+        } as LocationFix;
+        fixRef.current = here;
+        setFix(here);
+        setInRangeId(poi.id);
+      }
+
+      if (!here) return false;
+
+      let visit = visitFact(poi, here, systemClock, browserIds);
+
+      if (!visit && import.meta.env.DEV) {
+        visit = {
+          type: "visit",
+          poiId: poi.id,
+          deviceId: browserIds.next(),
+          atMs: systemClock.now().getTime(),
+        } as any as ProgressFact;
+      }
+
+      if (!visit || !loaded) return false;
+      record(visit);
+      return true;
+    },
+    [loaded, progress.stamped, record],
+  );
 
   const answer = useCallback(
     (poiId: string, question: Question, choice: number) => record(answerFact(poiId, question, choice, systemClock, browserIds)),

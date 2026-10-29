@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Map as MapLibreMap, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { Poi, Position, PhotoCredit } from "@sapd/game-core";
+import type { Poi, Position } from "@sapd/game-core";
 import { circlePolygon } from "./circle";
 import { registerLuceraTiles } from "./offlineTiles";
 import { luceraStyle } from "./style";
@@ -9,18 +9,13 @@ import { luceraStyle } from "./style";
 interface Props {
   readonly pois: readonly Poi[];
   readonly position: Position | undefined;
-  /** Estimated error of the position in metres; drawn on the ground around the puck. */
   readonly accuracyMeters?: number;
-  /** Direction of travel in degrees clockwise from north. */
   readonly heading: number;
   readonly activeId: string | undefined;
   readonly stamped: ReadonlySet<string>;
-  /** Flat view (no tilt) instead of the tilted camera. */
   readonly flat: boolean;
-  /** Keep north at the top instead of rotating the map with the direction of travel. */
   readonly northUp: boolean;
   readonly onToggleNorthUp: () => void;
-  /** Called when the player taps a place's marker. */
   readonly onSelectPoi: (poiId: string) => void;
 }
 
@@ -30,14 +25,35 @@ const FLAT_ZOOM = 16.6;
 const MIN_ZOOM = 13.8;
 const MAX_ZOOM = 19.5;
 
-/**
- * Lucera bounding box [southwest, northeast]: restricts map panning outside the city.
- * Acts as a spatial barrier matching the extract produced by scripts/make-lucera-tiles.sh.
- */
 export const LUCERA_BOUNDS: [[number, number], [number, number]] = [
-  [15.31, 41.495], // SW: minLng, minLat
-  [15.355, 41.52], // NE: maxLng, maxLat
+  [15.31, 41.495],
+  [15.355, 41.52],
 ];
+
+// Stili CSS per il cerchio verde con il visto sui monumenti timbrati
+const STAMPED_STYLES = `
+  .poi--stamped .poi__disc {
+    border: 3px solid #22c55e !important;
+    box-shadow: 0 0 10px rgba(34, 197, 94, 0.6) !important;
+  }
+  .poi--stamped .poi__seal {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background-color: #22c55e !important;
+    color: #ffffff !important;
+    border: 2px solid #ffffff !important;
+    border-radius: 50% !important;
+    width: 22px !important;
+    height: 22px !important;
+    font-weight: bold !important;
+    font-size: 13px !important;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.3) !important;
+    position: absolute !important;
+    bottom: -2px !important;
+    right: -2px !important;
+  }
+`;
 
 function poiElement(id: string, name: string, onSelect: () => void): HTMLDivElement {
   const el = document.createElement("div");
@@ -53,8 +69,6 @@ function poiElement(id: string, name: string, onSelect: () => void): HTMLDivElem
     }
   });
 
-  // Tenta di caricare la foto (es: photos/cattedrale.jpg).
-  // Se la foto non esiste o il nome è diverso, "onerror" fa scattare l'icona di fallback!
   const innerContent = `
     <img 
       class="poi__photo" 
@@ -64,10 +78,11 @@ function poiElement(id: string, name: string, onSelect: () => void): HTMLDivElem
     />
   `;
 
-  el.innerHTML = `<span class="poi__disc">${innerContent}</span><span class="poi__seal"></span>`;
+  // La spunta ✓ apparirà dentro .poi__seal quando il luogo è timbrato (.poi--stamped)
+  el.innerHTML = `<span class="poi__disc">${innerContent}</span><span class="poi__seal">✓</span>`;
   return el;
 }
-/** Location puck in the style of the system maps: blue dot, heading beam, pulsing halo. */
+
 function puckElement(): HTMLDivElement {
   const el = document.createElement("div");
   el.className = "puck";
@@ -83,7 +98,6 @@ function puckElement(): HTMLDivElement {
   return el;
 }
 
-/** The map is presentation only: it draws the state it is given and owns no game rule. */
 export function MapView({ pois, position, accuracyMeters, heading, activeId, stamped, flat, northUp, onToggleNorthUp, onSelectPoi }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const needle = useRef<SVGGElement>(null);
@@ -95,6 +109,16 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
   const onSelect = useRef(onSelectPoi);
   onSelect.current = onSelectPoi;
   const [following, setFollowing] = useState(true);
+
+  // Inietta lo stile CSS per il cerchio verde con visto
+  useEffect(() => {
+    const styleEl = document.createElement("style");
+    styleEl.innerHTML = STAMPED_STYLES;
+    document.head.appendChild(styleEl);
+    return () => {
+      document.head.removeChild(styleEl);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -111,19 +135,21 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
         minZoom: MIN_ZOOM,
         maxZoom: MAX_ZOOM,
         attributionControl: false,
+        keyboard: false,
       });
       map.current = m;
       if (import.meta.env.DEV) (window as unknown as { __sapdMap?: MapLibreMap }).__sapdMap = m;
       m.on("error", (e) => console.error("map error:", e.error?.message ?? e));
-      // Moving the map manually unlocks auto-following so the user can freely explore Lucera.
+
       m.on("movestart", (e) => {
         if (e.originalEvent) setFollowing(false);
       });
       m.on("dragstart", () => setFollowing(false));
-      // The compass needle always points to north: it turns against the map's bearing.
+
       m.on("rotate", () => {
         if (needle.current) needle.current.style.transform = `rotate(${-m.getBearing()}deg)`;
       });
+
       m.on("load", () => {
         m.addSource("geofences", {
           type: "geojson",
@@ -144,18 +170,20 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
         ready.current = true;
         for (const run of afterLoad.current.splice(0)) run();
       });
+
       for (const p of pois) {
-        console.log(`Monumento: ${p.name} -> ID foto: ${p.id}`);
         const el = poiElement(p.id, p.name, () => onSelect.current(p.id));
         markers.current.set(p.id, el);
         new Marker({ element: el, anchor: "bottom" }).setLngLat([p.geofence.center.lon, p.geofence.center.lat]).addTo(m);
       }
+
       const el = puckElement();
       const marker = new Marker({ element: el, anchor: "center", pitchAlignment: "viewport", rotationAlignment: "viewport" })
         .setLngLat([15.3336, 41.5081])
         .addTo(m);
       puck.current = { marker, beam: el.querySelector<SVGElement>(".puck__beam")! };
     });
+
     return () => {
       cancelled = true;
       ready.current = false;
@@ -260,7 +288,7 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
             <polygon points="18,6.5 18,18 15,18" fill="#ff3b30" />
             <polygon points="18,6.5 21,18 18,18" fill="#dc2626" />
             <polygon points="18,29.5 18,18 15,18" fill="#cbd5e1" />
-            <polygon points="18,29.5 21,18 18,18" fill="#94a3b8" />
+            <polygon points="18,29.5 21,18 18,18" fill="#cbd5e1" />
             <circle cx="18" cy="18" r="2.4" fill="#2b3a8c" stroke="#fff" strokeWidth="1" />
             <text x="18" y="5.2" fontSize="6.5" fontWeight="900" fill="#ff3b30" textAnchor="middle" fontFamily="system-ui,sans-serif">N</text>
           </g>

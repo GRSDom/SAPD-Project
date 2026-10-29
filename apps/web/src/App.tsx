@@ -18,6 +18,9 @@ import type { Player } from "./auth/authClient";
 
 const formatDate = new Intl.DateTimeFormat("it-IT", { day: "2-digit", month: "short", year: "numeric" });
 
+const DEV_STEP = 0.0001;
+const INITIAL_DEV_POS = { lat: 41.5080667, lon: 15.3350518 };
+
 interface AppProps {
   player: Player;
   onLogout: () => void;
@@ -25,7 +28,9 @@ interface AppProps {
 }
 
 export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
-  const game = useGame();
+  const [devPosition, setDevPosition] = useState<{ lat: number; lon: number } | undefined>(undefined);
+  const game = useGame(devPosition);
+
   const [tab, setTab] = useState<Tab>("map");
   const [flat, setFlat] = useState(false);
   const [northUp, setNorthUp] = useState(false);
@@ -35,6 +40,31 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
   const [confirmReset, setConfirmReset] = useState(false);
   const [sheetCollapsed, setSheetCollapsed] = useState(false);
   const touchStartY = useRef<number | null>(null);
+
+  // Movimento da tastiera in fase di sviluppo
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+      e.preventDefault();
+
+      setDevPosition((prev) => {
+        const current = prev ?? game.position ?? INITIAL_DEV_POS;
+
+        switch (e.key) {
+          case "ArrowUp": return { ...current, lat: current.lat + DEV_STEP };
+          case "ArrowDown": return { ...current, lat: current.lat - DEV_STEP };
+          case "ArrowLeft": return { ...current, lon: current.lon - DEV_STEP };
+          case "ArrowRight": return { ...current, lon: current.lon + DEV_STEP };
+          default: return current;
+        }
+      });
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [game.position]);
 
   // Stati per la narrazione RPG con Sindaco Pitta
   const [showIntroDialog, setShowIntroDialog] = useState(() => {
@@ -65,14 +95,12 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
     }
   }, [loopDone, game.loop.length, keyAlreadyClaimed, player.id]);
 
-  // Auto-expand sheet when in range of a POI to highlight the action
   useEffect(() => {
     if (game.inRange) {
       setSheetCollapsed(false);
     }
   }, [game.inRange?.id]);
 
-  // The ink mark stays for a moment, then goes away.
   useEffect(() => {
     if (!fx) return;
     const t = setTimeout(() => setFx(undefined), 2400);
@@ -81,7 +109,13 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
 
   const stamp = (poiId: string) => {
     const poi = game.pois.find((p) => p.id === poiId);
-    if (poi && game.stamp(poiId)) {
+    if (!poi) return;
+
+    if (import.meta.env.DEV) {
+      setDevPosition({ lat: poi.geofence.center.lat, lon: poi.geofence.center.lon });
+    }
+
+    if (game.stamp(poiId)) {
       setFx({ name: poi.name, date: formatDate.format(new Date()) });
       setOpenId(poiId);
     }
@@ -151,8 +185,19 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
       {tab === "map" && (
         <>
           <header className="hud">
+            {/* Pulsante DEV per Teletrasportarsi sul monumento selezionato */}
+            {import.meta.env.DEV && openPoi && (
+              <button
+                className="chip chip--round"
+                type="button"
+                style={{ width: 'auto', padding: '0 10px', fontSize: '12px', background: '#3b82f6', color: '#ffffff', borderColor: '#2563eb' }}
+                onClick={() => setDevPosition({ lat: openPoi.geofence.center.lat, lon: openPoi.geofence.center.lon })}
+                title="Teletrasporta la tua posizione qui per testare il timbro"
+              >
+                📍 Teletrasportati qui
+              </button>
+            )}
 
-            {/* Pulsanti di test rapido per lo sviluppo */}
             <button
               className="chip chip--round"
               type="button"
@@ -162,7 +207,6 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
             >
               👋 Test Intro
             </button>
-            {/* Pulsante di test rapido per la Chiave della Città */}
             <button
               className="chip chip--round"
               type="button"
@@ -171,7 +215,6 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
               title="Testa dialogo e chiave finale"
             >
               🔑 Test Finale
-
             </button>
             <div
               className="chip chip--team"
