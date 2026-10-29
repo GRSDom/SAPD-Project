@@ -30,6 +30,9 @@ export const luceraPois: readonly Poi[] = [
   poi("vico-ciacianella", "Vico Ciacianella", 41.507291, 15.334336),
   poi("museo-diocesano", "Museo Diocesano", 41.508300, 15.335000),
   poi("biblioteca-comunale", "Biblioteca Comunale", 41.513476, 15.330074),
+  poi("piazza-san-giacomo", "Piazza San Giacomo", 41.508245, 15.339162),
+  poi("piazza-del-carmine", "Piazza del Carmine", 41.509718, 15.335966),
+  poi("piazza-ruggero-bonghi", "Piazza Ruggero Bonghi", 41.507084, 15.332757),
 ];
 
 /** The compact centre loop, in walking order (about 2.1 km in a straight line). */
@@ -45,6 +48,9 @@ export const luceraCentreLoop: readonly string[] = [
   "museo-fiorelli",
   "biblioteca-comunale",
   "terme-romane",
+  "piazza-san-giacomo",
+  "piazza-del-carmine",
+  "piazza-ruggero-bonghi",
 ];
 
 const byId = new Map(luceraPois.map((p) => [p.id, p]));
