@@ -12,6 +12,8 @@ import { TabBar, type Tab } from "./ui/TabBar";
 import { LeaderboardView } from "./ui/LeaderboardView";
 import { ProfileView } from "./ui/ProfileView";
 import { AnimatedAvatar } from "./ui/avatars";
+import { StoryDialog } from "./ui/StoryDialog";
+import { CityKeyAnimation } from "./ui/CityKeyAnimation";
 import type { Player } from "./auth/authClient";
 
 const formatDate = new Intl.DateTimeFormat("it-IT", { day: "2-digit", month: "short", year: "numeric" });
@@ -34,6 +36,35 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
   const [sheetCollapsed, setSheetCollapsed] = useState(false);
   const touchStartY = useRef<number | null>(null);
 
+  // Stati per la narrazione RPG con Sindaco Pitta
+  const [showIntroDialog, setShowIntroDialog] = useState(() => {
+    return !localStorage.getItem(`sapd_intro_seen_${player.id}`);
+  });
+
+  const [showCityKeyDialog, setShowCityKeyDialog] = useState(false);
+  const [showCityKeyAnimation, setShowCityKeyAnimation] = useState(false);
+  const [keyAlreadyClaimed, setKeyAlreadyClaimed] = useState(() => {
+    return localStorage.getItem(`sapd_citykey_claimed_${player.id}`) === "true";
+  });
+
+  const { progress, content, inRange } = game;
+  const loopDone = game.loop.filter((id) => progress.stamped.has(id)).length;
+  const stampedCount = progress.stamped.size;
+  const correctQuizCount = Array.from(progress.quiz.values()).filter((r) => r.correct).length;
+  const playerPoints = stampedCount * 100 + correctQuizCount * 50;
+  const openPoi = game.pois.find((p) => p.id === openId);
+  const quizPoi = game.pois.find((p) => p.id === quizId);
+  const quizQuestions = quizId ? content.get(quizId)?.quiz ?? [] : [];
+
+  // Controlla se ha completato tutti i luoghi del giro per dare la Chiave della Città
+  useEffect(() => {
+    if (game.loop.length > 0 && loopDone === game.loop.length && !keyAlreadyClaimed) {
+      setShowCityKeyDialog(true);
+      setKeyAlreadyClaimed(true);
+      localStorage.setItem(`sapd_citykey_claimed_${player.id}`, "true");
+    }
+  }, [loopDone, game.loop.length, keyAlreadyClaimed, player.id]);
+
   // Auto-expand sheet when in range of a POI to highlight the action
   useEffect(() => {
     if (game.inRange) {
@@ -48,15 +79,6 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
     return () => clearTimeout(t);
   }, [fx]);
 
-  const { progress, content, inRange } = game;
-  const loopDone = game.loop.filter((id) => progress.stamped.has(id)).length;
-  const stampedCount = progress.stamped.size;
-  const correctQuizCount = Array.from(progress.quiz.values()).filter((r) => r.correct).length;
-  const playerPoints = stampedCount * 100 + correctQuizCount * 50;
-  const openPoi = game.pois.find((p) => p.id === openId);
-  const quizPoi = game.pois.find((p) => p.id === quizId);
-  const quizQuestions = quizId ? content.get(quizId)?.quiz ?? [] : [];
-
   const stamp = (poiId: string) => {
     const poi = game.pois.find((p) => p.id === poiId);
     if (poi && game.stamp(poiId)) {
@@ -65,7 +87,7 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
     }
   };
 
-  const modalOpen = !!openPoi || !!quizPoi;
+  const modalOpen = !!openPoi || !!quizPoi || showIntroDialog || showCityKeyDialog || showCityKeyAnimation;
 
   const accuracy = game.accuracyMeters !== undefined ? Math.round(game.accuracyMeters) : undefined;
   const gpsLabel =
@@ -82,6 +104,37 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
 
   return (
     <div className="app">
+      {/* 1. Dialogo Iniziale di Benvenuto con Sindaco Pitta */}
+      {showIntroDialog && (
+        <StoryDialog
+          text="Benvenuto esploratore! Lucera è un antico scrigno ricco di storia e monumenti meravigliosi. Esplora le strade, raccogli i timbri e rispondi ai quiz per dimostrare il tuo valore. Buona fortuna!"
+          characterName="Sindaco Pitta"
+          characterImage="/photos/pitta.png"
+          onClose={() => {
+            setShowIntroDialog(false);
+            localStorage.setItem(`sapd_intro_seen_${player.id}`, "true");
+          }}
+        />
+      )}
+
+      {/* 2. Dialogo Finale: Le Chiavi della Città */}
+      {showCityKeyDialog && (
+        <StoryDialog
+          text="Straordinario! Hai visitato ogni angolo del giro e collezionato tutti i timbri di Lucera. In nome della città, ti conferisco le leggendarie Chiavi della Città! Portale con onore!"
+          characterName="Sindaco Pitta"
+          characterImage="/photos/pitta.png"
+          onClose={() => {
+            setShowCityKeyDialog(false);
+            setShowCityKeyAnimation(true);
+          }}
+        />
+      )}
+
+      {/* 3. Animazione a schermo intero della Chiave */}
+      {showCityKeyAnimation && (
+        <CityKeyAnimation onFinish={() => setShowCityKeyAnimation(false)} />
+      )}
+
       <MapView
         pois={game.pois}
         position={game.position}
@@ -98,6 +151,28 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
       {tab === "map" && (
         <>
           <header className="hud">
+
+            {/* Pulsanti di test rapido per lo sviluppo */}
+            <button
+              className="chip chip--round"
+              type="button"
+              style={{ width: 'auto', padding: '0 10px', fontSize: '12px', background: '#dcfce7', color: '#166534', borderColor: '#22c55e' }}
+              onClick={() => setShowIntroDialog(true)}
+              title="Testa dialogo iniziale"
+            >
+              👋 Test Intro
+            </button>
+            {/* Pulsante di test rapido per la Chiave della Città */}
+            <button
+              className="chip chip--round"
+              type="button"
+              style={{ width: 'auto', padding: '0 10px', fontSize: '12px', background: '#fef08a', color: '#854d0e', borderColor: '#ca8a04' }}
+              onClick={() => setShowCityKeyDialog(true)}
+              title="Testa dialogo e chiave finale"
+            >
+              🔑 Test Finale
+
+            </button>
             <div
               className="chip chip--team"
               role="button"
@@ -168,11 +243,11 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
                 onKeyDown={
                   sheetCollapsed
                     ? (e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          setSheetCollapsed(false);
-                        }
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSheetCollapsed(false);
                       }
+                    }
                     : undefined
                 }
               >
@@ -257,7 +332,7 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
           playerPoints={playerPoints}
           stampedCount={stampedCount}
           quizCount={correctQuizCount}
-          onUpdatePlayer={onUpdatePlayer ?? (() => {})}
+          onUpdatePlayer={onUpdatePlayer ?? (() => { })}
           onLogout={onLogout}
         />
       )}

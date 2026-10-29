@@ -27,6 +27,9 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
   const [avatarSaved, setAvatarSaved] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
 
+  // Controlla se ha la chiave nel localStorage
+  const hasCityKey = localStorage.getItem(`sapd_citykey_claimed_${player.id}`) === "true";
+
   useEffect(() => {
     setNickname(player.nickname || "");
     setEmail(player.email || "");
@@ -124,12 +127,21 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
           <div className="profile-stat-box"><b>{stampedCount}</b> {stampedCount === 1 ? "timbro" : "timbri"}</div>
           <div className="profile-stat-divider" aria-hidden="true" />
           <div className="profile-stat-box"><b>{quizCount}</b> quiz</div>
+
+          {/* Badge della Chiave della Città se sbloccata */}
+          {hasCityKey && (
+            <>
+              <div className="profile-stat-divider" aria-hidden="true" />
+              <div className="profile-stat-box profile-stat-box--key" title="Custode delle Chiavi della Città">
+                <span>🗝️ Chiave della città</span>
+              </div>
+            </>
+          )}
         </div>
 
         <div className="profile-hero__user">
           <div className="profile-hero__avatar">
             <AnimatedAvatar avatarId={selectedAvatar} size={76} />
-            {/* Ripristinato a una sola dicitura per evitare che esca dal bordo */}
             <span className="profile-hero__badge">{currentAvatarDef.name}</span>
           </div>
           <div className="profile-hero__identity">
