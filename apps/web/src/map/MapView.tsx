@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Map as MapLibreMap, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { Poi, Position } from "@sapd/game-core";
+import type { Poi, Position, PhotoCredit } from "@sapd/game-core";
 import { circlePolygon } from "./circle";
 import { registerLuceraTiles } from "./offlineTiles";
 import { luceraStyle } from "./style";
@@ -39,7 +39,7 @@ export const LUCERA_BOUNDS: [[number, number], [number, number]] = [
   [15.355, 41.52], // NE: maxLng, maxLat
 ];
 
-function poiElement(name: string, onSelect: () => void): HTMLDivElement {
+function poiElement(id: string, name: string, onSelect: () => void): HTMLDivElement {
   const el = document.createElement("div");
   el.className = "poi";
   el.setAttribute("role", "button");
@@ -52,10 +52,21 @@ function poiElement(name: string, onSelect: () => void): HTMLDivElement {
       onSelect();
     }
   });
-  el.innerHTML = '<span class="poi__disc"></span><span class="poi__seal"></span>';
+
+  // Tenta di caricare la foto (es: photos/cattedrale.jpg).
+  // Se la foto non esiste o il nome è diverso, "onerror" fa scattare l'icona di fallback!
+  const innerContent = `
+    <img 
+      class="poi__photo" 
+      src="${import.meta.env.BASE_URL}photos/${id}.jpg" 
+      alt="${name}" 
+      onerror="this.outerHTML='<div class=\\'poi__glyph\\'>🏛️</div>'" 
+    />
+  `;
+
+  el.innerHTML = `<span class="poi__disc">${innerContent}</span><span class="poi__seal"></span>`;
   return el;
 }
-
 /** Location puck in the style of the system maps: blue dot, heading beam, pulsing halo. */
 function puckElement(): HTMLDivElement {
   const el = document.createElement("div");
@@ -134,7 +145,8 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
         for (const run of afterLoad.current.splice(0)) run();
       });
       for (const p of pois) {
-        const el = poiElement(p.name, () => onSelect.current(p.id));
+        console.log(`Monumento: ${p.name} -> ID foto: ${p.id}`);
+        const el = poiElement(p.id, p.name, () => onSelect.current(p.id));
         markers.current.set(p.id, el);
         new Marker({ element: el, anchor: "bottom" }).setLngLat([p.geofence.center.lon, p.geofence.center.lat]).addTo(m);
       }
@@ -151,7 +163,6 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
       map.current = undefined;
       markers.current.clear();
     };
-    // The map is created once; later props are applied by the effects below.
   }, []);
 
   useEffect(() => {
@@ -169,7 +180,6 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
     else afterLoad.current.push(apply);
   }, [activeId]);
 
-  // The ground circle of the GPS error (only when the device reports one).
   useEffect(() => {
     const m = map.current;
     if (!m) return;
@@ -192,7 +202,6 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
     if (!m || !position) return;
     const bearing = northUp ? 0 : heading;
     puck.current?.marker.setLngLat([position.lon, position.lat]);
-    // The beam shows where the player is heading relative to the screen's up direction.
     if (puck.current) puck.current.beam.style.transform = `rotate(${heading - bearing}deg)`;
     if (following) {
       m.easeTo({
@@ -207,14 +216,12 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
     }
   }, [position, heading, flat, northUp, following]);
 
-  // When not following, rotate in place if the compass orientation mode changes.
   useEffect(() => {
     const m = map.current;
     if (!m || following) return;
     m.easeTo({ bearing: northUp ? 0 : heading, duration: 300 });
   }, [northUp, following, heading]);
 
-  // When not following, tilt in place if 2D/3D mode changes.
   useEffect(() => {
     const m = map.current;
     if (!m || following) return;

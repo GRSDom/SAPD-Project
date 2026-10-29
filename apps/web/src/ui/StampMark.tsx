@@ -16,7 +16,6 @@ export function StampMark({ name, date }: { readonly name: string; readonly date
           <text x="75" y="68" fontSize="10" textLength={Math.min(86, name.length * 6.4)} lengthAdjust="spacingAndGlyphs">{name.toUpperCase()}</text>
           <text x="75" y="88" fontSize="15" fontWeight="900" letterSpacing="2">TIMBRATO</text>
           <text x="75" y="102" fontSize="9" letterSpacing="1.5">{date.toUpperCase()}</text>
-          <text fontSize="9" letterSpacing="1.5"><textPath href="#stamp-bottom" startOffset="50%" textAnchor="middle">★ IN ATTESA DI CONFERMA ★</textPath></text>
         </g>
       </svg>
     </div>
