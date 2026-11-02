@@ -360,7 +360,6 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
       {tab === "passport" && (
         <PassportView pois={game.pois} loop={game.loop} content={content} progress={progress} onOpen={setOpenId} onReset={() => setConfirmReset(true)} />
       )}
-      {tab === "quiz" && <QuizView pois={game.pois} content={content} progress={progress} onStart={setQuizId} />}
       {tab === "leaderboard" && (
         <LeaderboardView
           player={player}

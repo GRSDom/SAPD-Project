@@ -30,8 +30,25 @@ export const LUCERA_BOUNDS: [[number, number], [number, number]] = [
   [15.355, 41.52],
 ];
 
-// Stili CSS per il cerchio verde con il visto sui monumenti timbrati
+// Stili CSS per il cerchio verde sui monumenti timbrati E rimozione crediti mappa
 const STAMPED_STYLES = `
+  /* Nasconde tutti i crediti e loghi di OpenStreetMap / MapLibre */
+  .maplibregl-ctrl-attrib,
+  .maplibregl-ctrl-attrib-inner,
+  .maplibregl-ctrl-bottom-right,
+  .maplibregl-ctrl-bottom-left,
+  a.maplibregl-ctrl-logo,
+  .credit {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    height: 0 !important;
+    width: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
   .poi--stamped .poi__disc {
     border: 3px solid #22c55e !important;
     box-shadow: 0 0 10px rgba(34, 197, 94, 0.6) !important;

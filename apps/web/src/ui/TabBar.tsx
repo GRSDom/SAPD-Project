@@ -1,9 +1,8 @@
-export type Tab = "map" | "passport" | "quiz" | "leaderboard" | "profile";
+export type Tab = "map" | "passport" | "leaderboard" | "profile";
 
 const TABS: readonly { readonly id: Tab; readonly label: string }[] = [
   { id: "map", label: "Mappa" },
   { id: "passport", label: "Passaporto" },
-  { id: "quiz", label: "Quiz" },
   { id: "leaderboard", label: "Classifica" },
   { id: "profile", label: "Profilo" },
 ];

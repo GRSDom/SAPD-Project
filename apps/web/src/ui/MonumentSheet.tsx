@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Poi, PoiContent, QuizResult } from "@sapd/game-core";
-import { PhotoCaption, PoiPhoto } from "./PoiPhoto";
+import { PoiPhoto } from "./PoiPhoto"; // Rimosso l'import di PhotoCaption
 
 interface Props {
   readonly poi: Poi;
@@ -9,7 +9,6 @@ interface Props {
   readonly result: QuizResult | undefined;
   readonly meters: number | undefined;
   readonly canStamp: boolean;
-  /** The position is too inaccurate to stamp, even if the player is close. */
   readonly uncertain: boolean;
   readonly accuracyMeters?: number | undefined;
   readonly onStamp: () => void;
@@ -17,22 +16,19 @@ interface Props {
   readonly onClose: () => void;
 }
 
-const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000; // 7 giorni in millisecondi
+const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Detail card of a place: story, photo, the stamp action (only inside the range) and the quiz. */
 export function MonumentSheet({ poi, content, stamped, result, meters, canStamp, uncertain, accuracyMeters, onStamp, onQuiz, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const radius = poi.geofence.radiusMeters;
   const hasQuiz = (content?.quiz.length ?? 0) > 0;
 
-  // --- LOGICA COOLDOWN 7 GIORNI ---
+  // Logica cooldown 7 giorni
   let canTakeQuiz = true;
   let daysLeft = 0;
 
   if (result && result.answered > 0) {
-    // Cerchiamo il timestamp dell'ultimo tentativo (usiamo 'any' per sicurezza coi tipi del core)
     const lastAttemptMs = (result as any).atMs;
-
     if (lastAttemptMs) {
       const timeSince = Date.now() - lastAttemptMs;
       if (timeSince < ONE_WEEK_MS) {
@@ -40,12 +36,10 @@ export function MonumentSheet({ poi, content, stamped, result, meters, canStamp,
         daysLeft = Math.ceil((ONE_WEEK_MS - timeSince) / (1000 * 60 * 60 * 24));
       }
     } else {
-      // Se il motore di gioco non ha salvato il timestamp, blocchiamo preventivamente per 7 giorni visivi
       canTakeQuiz = false;
       daysLeft = 7;
     }
   }
-  // ---------------------------------
 
   useEffect(() => {
     panel.current?.focus();
@@ -73,12 +67,11 @@ export function MonumentSheet({ poi, content, stamped, result, meters, canStamp,
             {content?.subtitle}
             {meters !== undefined && <span className="badge">a {Math.round(meters)} m</span>}
           </p>
-          {content && !content.verified && <p className="note">Testo in verifica: potrebbe contenere errori.</p>}
+
           <p className="detail__story">{content?.story ?? "Contenuto non ancora disponibile."}</p>
-          <PhotoCaption photo={content?.photo} />
 
           {stamped ? (
-            <p className="state state--stamped"><span aria-hidden="true">✓</span> Luogo timbrato · in attesa di conferma</p>
+            <p className="state state--stamped"><span aria-hidden="true">✓</span> Luogo timbrato</p>
           ) : (
             <>
               <button className="btn" type="button" disabled={!canStamp} aria-describedby="stamp-help" onClick={onStamp}>
@@ -88,7 +81,7 @@ export function MonumentSheet({ poi, content, stamped, result, meters, canStamp,
                 {canStamp
                   ? "Sei dentro il cerchio: puoi timbrare."
                   : uncertain
-                    ? `La posizione è troppo incerta${accuracyMeters !== undefined ? ` (±${Math.round(accuracyMeters)} m)` : ""}: aspetta un segnale migliore, meglio all'aperto.`
+                    ? `La posizione è troppo incerta${accuracyMeters !== undefined ? ` (±${Math.round(accuracyMeters)} m)` : ""}: aspetta un segnale migliore.`
                     : `Per timbrare devi essere dentro il cerchio di ${radius} m${meters !== undefined ? `: ora sei a ${Math.round(meters)} m` : ""}.`}
               </p>
             </>
