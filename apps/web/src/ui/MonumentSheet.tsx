@@ -17,11 +17,35 @@ interface Props {
   readonly onClose: () => void;
 }
 
+const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000; // 7 giorni in millisecondi
+
 /** Detail card of a place: story, photo, the stamp action (only inside the range) and the quiz. */
 export function MonumentSheet({ poi, content, stamped, result, meters, canStamp, uncertain, accuracyMeters, onStamp, onQuiz, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const radius = poi.geofence.radiusMeters;
   const hasQuiz = (content?.quiz.length ?? 0) > 0;
+
+  // --- LOGICA COOLDOWN 7 GIORNI ---
+  let canTakeQuiz = true;
+  let daysLeft = 0;
+
+  if (result && result.answered > 0) {
+    // Cerchiamo il timestamp dell'ultimo tentativo (usiamo 'any' per sicurezza coi tipi del core)
+    const lastAttemptMs = (result as any).atMs;
+
+    if (lastAttemptMs) {
+      const timeSince = Date.now() - lastAttemptMs;
+      if (timeSince < ONE_WEEK_MS) {
+        canTakeQuiz = false;
+        daysLeft = Math.ceil((ONE_WEEK_MS - timeSince) / (1000 * 60 * 60 * 24));
+      }
+    } else {
+      // Se il motore di gioco non ha salvato il timestamp, blocchiamo preventivamente per 7 giorni visivi
+      canTakeQuiz = false;
+      daysLeft = 7;
+    }
+  }
+  // ---------------------------------
 
   useEffect(() => {
     panel.current?.focus();
@@ -72,9 +96,20 @@ export function MonumentSheet({ poi, content, stamped, result, meters, canStamp,
 
           {hasQuiz ? (
             stamped ? (
-              <button className="btn btn--ghost" type="button" onClick={onQuiz}>
-                {result && result.answered > 0 ? `Rifai il quiz · migliore ${result.correct} su ${result.total}` : `Fai il quiz · ${content!.quiz.length} domande`}
-              </button>
+              canTakeQuiz ? (
+                <button className="btn btn--ghost" type="button" onClick={onQuiz}>
+                  {result && result.answered > 0 ? `Rifai il quiz · migliore ${result.correct} su ${result.total}` : `Fai il quiz · ${content!.quiz.length} domande`}
+                </button>
+              ) : (
+                <div style={{ marginTop: "16px", textAlign: "center" }}>
+                  <button className="btn btn--ghost" type="button" disabled style={{ opacity: 0.5, cursor: "not-allowed" }}>
+                    Quiz completato ({result!.correct} su {result!.total})
+                  </button>
+                  <p className="help" style={{ color: "#b45309", fontWeight: "600", marginTop: "8px" }}>
+                    ⏱️ Potrai ritentare tra {daysLeft} {daysLeft === 1 ? "giorno" : "giorni"}.
+                  </p>
+                </div>
+              )
             ) : (
               <p className="help">Il quiz si sblocca dopo il timbro.</p>
             )

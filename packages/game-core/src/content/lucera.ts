@@ -51,6 +51,8 @@ export const luceraCentreLoop: readonly string[] = [
   "piazza-san-giacomo",
   "piazza-del-carmine",
   "piazza-ruggero-bonghi",
+  "fortezza",
+  "anfiteatro",
 ];
 
 const byId = new Map(luceraPois.map((p) => [p.id, p]));

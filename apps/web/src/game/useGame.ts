@@ -40,7 +40,31 @@ import { simulatedLocation } from "../adapters/simulatedLocation";
 
 const systemClock: Clock = { now: () => new Date() };
 
-// Store unificato per DEV per evitare perdite di stato tra i cambi di posizione
+/**
+ * Unisce due liste di fatti garantendo che nessun timbro o risposta vada mai perso.
+ */
+function mergeFacts(existing: readonly ProgressFact[], incoming: readonly ProgressFact[]): ProgressFact[] {
+  const map = new Map<string, ProgressFact>();
+
+  const getKey = (f: ProgressFact): string => {
+    if (f.type === "visit") return `visit:${f.poiId}`;
+    const anyF = f as any;
+    return `answer:${anyF.poiId}:${anyF.questionId || anyF.atMs}`;
+  };
+
+  for (const f of existing) {
+    map.set(getKey(f), f);
+  }
+  for (const f of incoming) {
+    const key = getKey(f);
+    if (!map.has(key)) {
+      map.set(key, f);
+    }
+  }
+
+  return Array.from(map.values());
+}
+
 const stores = new Map<string, LocalStore>();
 function storeFor(_source: LocationSource | undefined): LocalStore {
   const key = "sapd-progress-lucera-unified";
@@ -182,7 +206,7 @@ export function useGame(devOverridePosition?: Position): GameState {
     });
   }, [compassOn, source, showHeading]);
 
-  // Supporto posizione di sviluppo
+  // Supporto per la posizione di sviluppo (tastiera/teletrasporto)
   useEffect(() => {
     if (!devOverridePosition) return;
     const fakeFix = {
@@ -198,22 +222,27 @@ export function useGame(devOverridePosition?: Position): GameState {
     setInRangeId(activePoi?.id);
   }, [devOverridePosition]);
 
-  // Caricamento dei fatti salvati offline con fallback su backup di sicurezza locale
+  // Caricamento offline additivo (unisce i dati di IndexedDB con il salvataggio locale)
   useEffect(() => {
     let cancelled = false;
     setLoaded(false);
     setSaveError(false);
 
+    let localBackupFacts: ProgressFact[] = [];
     try {
       const emergencyBackup = localStorage.getItem("sapd_facts_offline_backup");
       if (emergencyBackup) {
         const parsed = JSON.parse(emergencyBackup);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setFacts(parsed);
+        if (Array.isArray(parsed)) {
+          localBackupFacts = parsed;
         }
       }
     } catch (e) {
       console.error("Errore lettura backup offline", e);
+    }
+
+    if (localBackupFacts.length > 0) {
+      setFacts((prev) => mergeFacts(prev, localBackupFacts));
     }
 
     if (!store) {
@@ -225,10 +254,11 @@ export function useGame(devOverridePosition?: Position): GameState {
       .loadFacts()
       .then((saved) => {
         if (cancelled) return;
-        if (saved && saved.length > 0) {
-          setFacts(saved);
-          localStorage.setItem("sapd_facts_offline_backup", JSON.stringify(saved));
-        }
+        setFacts((prev) => {
+          const merged = mergeFacts(prev, saved || []);
+          localStorage.setItem("sapd_facts_offline_backup", JSON.stringify(merged));
+          return merged;
+        });
       })
       .catch(() => !cancelled && setSaveError(true))
       .finally(() => !cancelled && setLoaded(true));
@@ -240,20 +270,21 @@ export function useGame(devOverridePosition?: Position): GameState {
   }, [store]);
 
   const playerId = useMemo(() => (source ? playerIdFor(source) : undefined), [source]);
-  const reloadFacts = useCallback(() => void store?.loadFacts().then(setFacts), [store]);
+  const reloadFacts = useCallback(() => void store?.loadFacts().then((loaded) => setFacts((prev) => mergeFacts(prev, loaded))), [store]);
 
-  const realSync = useSync(store, httpApiClient, playerId, loaded, reloadFacts);
+  const syncStore = import.meta.env.DEV ? undefined : store;
+  const realSync = useSync(syncStore, httpApiClient, playerId, loaded, reloadFacts);
   const sync = import.meta.env.DEV
     ? { status: "offline" as const, pending: 0, refused: 0, request: () => { } }
     : realSync;
 
   const requestSync = sync.request;
 
-  // Registrazione dei fatti (offline-first con sincronizzazione in coda)
+  // Registrazione cumulativa dei fatti (impossibile sovrascrivere o eliminare fatti precedenti)
   const record = useCallback(
     (fact: ProgressFact) => {
       setFacts((prevFacts) => {
-        const updated = [...prevFacts, fact];
+        const updated = mergeFacts(prevFacts, [fact]);
         try {
           localStorage.setItem("sapd_facts_offline_backup", JSON.stringify(updated));
         } catch (e) {
@@ -290,7 +321,6 @@ export function useGame(devOverridePosition?: Position): GameState {
     [fix],
   );
 
-  // Impedisce di timbrare se il monumento è già stato timbrato in precedenza
   const canStamp = useCallback(
     (poiId: string) => {
       const poi = luceraPois.find((p) => p.id === poiId);
@@ -303,7 +333,7 @@ export function useGame(devOverridePosition?: Position): GameState {
 
   const stamp = useCallback(
     (poiId: string) => {
-      // Sicurezza blocco doppi timbri
+      // Blocco assoluto: se è già stato timbrato, non fa nulla
       if (progress.stamped.has(poiId)) return false;
 
       const poi = luceraPois.find((p) => p.id === poiId);
@@ -326,11 +356,13 @@ export function useGame(devOverridePosition?: Position): GameState {
 
       let visit = visitFact(poi, here, systemClock, browserIds);
 
+      // Fallback sicuro con id univoco garantito per evitare errori di indicizzazione in Dexie
       if (!visit && import.meta.env.DEV) {
         visit = {
+          id: browserIds.next(),
           type: "visit",
           poiId: poi.id,
-          deviceId: browserIds.next(),
+          deviceId: playerId || browserIds.next(),
           atMs: systemClock.now().getTime(),
         } as any as ProgressFact;
       }
@@ -339,7 +371,7 @@ export function useGame(devOverridePosition?: Position): GameState {
       record(visit);
       return true;
     },
-    [loaded, progress.stamped, record],
+    [loaded, progress.stamped, playerId, record],
   );
 
   const answer = useCallback(
