@@ -61,7 +61,16 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
       setProfileSaved(true);
       setTimeout(() => setProfileSaved(false), 3000);
     } catch (err: any) {
-      setProfileError(err.message);
+      const errorText = (err.message || "").toLowerCase();
+      let friendlyMsg = err.message || "Errore durante il salvataggio.";
+
+      if (errorText.includes("nickname") || errorText.includes("username")) {
+        friendlyMsg = "Nickname già presente, utilizzane un altro.";
+      } else if (errorText.includes("email") || errorText.includes("mail")) {
+        friendlyMsg = "Email già presente, utilizzane un'altra.";
+      }
+
+      setProfileError(friendlyMsg);
     }
   };
 
@@ -179,7 +188,7 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
         <h2 className="view__section">Dati Personali</h2>
         <form className="profile-form" onSubmit={handleSaveProfile}>
           <div className="form-group"><label>Nickname</label><input type="text" className="input-text" value={nickname} onChange={(e) => setNickname(e.target.value)} required minLength={2} /></div>
-          <div className="form-group"><label>Email</label><input type="email" className="input-text" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
+          <div className="form-group"><label>Email</label><input type="email" className="input-text" valueemail={email} onChange={(e) => setEmail(e.target.value)} required /></div>
 
           {profileSaved && <div className="feedback feedback--success">✓ Dati personali salvati con successo!</div>}
           {profileError && <div className="feedback feedback--error">⚠ {profileError}</div>}

@@ -32,14 +32,32 @@ export class AuthService {
   constructor(@Inject(USER_REPOSITORY) private readonly users: UserRepository) { }
 
   async register(nickname: string, email: string, password: string): Promise<AuthTokens> {
-    const exists = await this.users.emailExists(email);
-    if (exists) throw new ConflictException("Email già registrata");
+    const emailExists = await this.users.emailExists(email);
+    if (emailExists) throw new ConflictException("Email già registrata");
+
+    const nickCheck = await this.users["pool"].query(
+      "SELECT id FROM players WHERE LOWER(nickname) = LOWER($1)",
+      [nickname]
+    );
+    if (nickCheck.rows.length > 0) {
+      throw new ConflictException("Nickname già presente");
+    }
 
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     const id = crypto.randomUUID();
-    const player = await this.users.create(id, nickname, email, passwordHash);
 
-    return makeTokens({ sub: player.id, nickname: player.nickname, email: player.email, avatarId: player.avatar_id });
+    try {
+      const player = await this.users.create(id, nickname, email, passwordHash);
+      return makeTokens({ sub: player.id, nickname: player.nickname, email: player.email, avatarId: player.avatar_id });
+    } catch (error: any) {
+      if (error.code === "23505") {
+        if (error.constraint?.includes("email") || error.detail?.includes("email")) {
+          throw new ConflictException("Email già registrata");
+        }
+        throw new ConflictException("Nickname già presente");
+      }
+      throw error;
+    }
   }
 
   async login(email: string, password: string): Promise<AuthTokens> {
@@ -53,15 +71,35 @@ export class AuthService {
   }
 
   async updateProfile(id: string, nickname: string, email: string, avatarId: string): Promise<AuthTokens> {
-    const existing = await this.users.findByEmail(email);
-    if (existing && existing.id !== id) throw new ConflictException("Email già in uso da un altro account");
+    const existingEmail = await this.users.findByEmail(email);
+    // CORRETTO: ora è existingEmail con la E maiuscola
+    if (existingEmail && existingEmail.id !== id) {
+      throw new ConflictException("Email già in uso da un altro account");
+    }
 
-    const player = await this.users.updateProfile(id, nickname, email, avatarId);
-    return makeTokens({ sub: player.id, nickname: player.nickname, email: player.email, avatarId: player.avatar_id });
+    const nickCheck = await this.users["pool"].query(
+      "SELECT id FROM players WHERE LOWER(nickname) = LOWER($1) AND id != $2",
+      [nickname, id]
+    );
+    if (nickCheck.rows.length > 0) {
+      throw new ConflictException("Nickname già presente");
+    }
+
+    try {
+      const player = await this.users.updateProfile(id, nickname, email, avatarId);
+      return makeTokens({ sub: player.id, nickname: player.nickname, email: player.email, avatarId: player.avatar_id });
+    } catch (error: any) {
+      if (error.code === "23505") {
+        if (error.constraint?.includes("email") || error.detail?.includes("email")) {
+          throw new ConflictException("Email già in uso da un altro account");
+        }
+        throw new ConflictException("Nickname già presente");
+      }
+      throw error;
+    }
   }
 
   async changePassword(id: string, oldPass: string, newPass: string): Promise<void> {
-    // Eseguiamo una query per trovare l'email tramite ID in modo sicuro e caricare l'utente
     const res = await this.users["pool"].query("SELECT email FROM players WHERE id = $1", [id]);
     const email = res.rows[0]?.email;
     if (!email) throw new UnauthorizedException("Utente non trovato");

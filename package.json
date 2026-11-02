@@ -13,7 +13,8 @@
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "start": "npx tsc -p apps/api/tsconfig.json && node -r dotenv/config apps/api/dist/main.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
