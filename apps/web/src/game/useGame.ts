@@ -47,7 +47,7 @@ function mergeFacts(existing: readonly ProgressFact[], incoming: readonly Progre
   const map = new Map<string, ProgressFact>();
 
   const getKey = (f: ProgressFact): string => {
-    if (f.type === "visit") return `visit:${f.poiId}`;
+    if (f.type === "poi:visited") return `visit:${f.poiId}`;
     const anyF = f as any;
     return `answer:${anyF.poiId}:${anyF.questionId || anyF.atMs}`;
   };
