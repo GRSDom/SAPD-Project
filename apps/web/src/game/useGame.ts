@@ -40,9 +40,6 @@ import { simulatedLocation } from "../adapters/simulatedLocation";
 
 const systemClock: Clock = { now: () => new Date() };
 
-/**
- * Unisce due liste di fatti garantendo che nessun timbro o risposta vada mai perso.
- */
 function mergeFacts(existing: readonly ProgressFact[], incoming: readonly ProgressFact[]): ProgressFact[] {
   const map = new Map<string, ProgressFact>();
 
@@ -65,29 +62,33 @@ function mergeFacts(existing: readonly ProgressFact[], incoming: readonly Progre
   return Array.from(map.values());
 }
 
+// 1. Cerca il VERO ID Utente dal sistema Auth
+function getRealPlayerId(): string {
+  try {
+    const raw = localStorage.getItem("sapd_player_info");
+    if (raw) {
+      const player = JSON.parse(raw);
+      return player.id;
+    }
+  } catch {
+    // Ignore error
+  }
+  return "anonimo-" + Math.random().toString(36).substring(7);
+}
+
+// 2. Database isolato per ogni Utente (invece di uno globale)
 const stores = new Map<string, LocalStore>();
-function storeFor(_source: LocationSource | undefined): LocalStore {
-  const key = "sapd-progress-lucera-unified";
+function storeFor(playerId: string | undefined): LocalStore | undefined {
+  if (!playerId) return undefined;
+
+  // Il nome del DB locale ora cambia in base all'utente!
+  const key = `sapd-progress-${playerId}`;
   let store = stores.get(key);
   if (!store) {
     store = dexieLocalStore(key);
     stores.set(key, store);
   }
   return store;
-}
-
-function getRealPlayerId(): string {
-  try {
-    // Legge i dati utente salvati da authClient al momento del login
-    const raw = localStorage.getItem("sapd_player_info");
-    if (raw) {
-      const player = JSON.parse(raw);
-      return player.id; // Usa il VERO id dell'account
-    }
-  } catch {
-    // Fallback sicuro se qualcosa va storto
-  }
-  return "anonimo-" + Math.random().toString(36).substring(7);
 }
 
 export type LocationSource = "gps" | "demo";
@@ -132,7 +133,10 @@ export function useGame(devOverridePosition?: Position): GameState {
   const [loaded, setLoaded] = useState(false);
   const [saveError, setSaveError] = useState(false);
 
-  const store = useMemo(() => storeFor(source), [source]);
+  // Ottieni l'ID utente PRIMA di caricare il database
+  const playerId = useMemo(() => (source ? getRealPlayerId() : undefined), [source]);
+  const store = useMemo(() => storeFor(playerId), [playerId]);
+
   const fixRef = useRef<LocationFix | undefined>(undefined);
   const compassRef = useRef<CompassSample | undefined>(undefined);
   const movementRef = useRef<number | undefined>(undefined);
@@ -207,7 +211,6 @@ export function useGame(devOverridePosition?: Position): GameState {
     });
   }, [compassOn, source, showHeading]);
 
-  // Supporto per la posizione di sviluppo (tastiera/teletrasporto)
   useEffect(() => {
     if (!devOverridePosition) return;
     const fakeFix = {
@@ -223,15 +226,19 @@ export function useGame(devOverridePosition?: Position): GameState {
     setInRangeId(activePoi?.id);
   }, [devOverridePosition]);
 
-  // Caricamento offline additivo (unisce i dati di IndexedDB con il salvataggio locale)
   useEffect(() => {
     let cancelled = false;
+    // Svuota temporaneamente lo stato dei fatti quando cambia il database
+    setFacts([]);
     setLoaded(false);
     setSaveError(false);
 
+    // Backup isolato per utente
+    const backupKey = `sapd_facts_backup_${playerId || "anonimo"}`;
     let localBackupFacts: ProgressFact[] = [];
+
     try {
-      const emergencyBackup = localStorage.getItem("sapd_facts_offline_backup");
+      const emergencyBackup = localStorage.getItem(backupKey);
       if (emergencyBackup) {
         const parsed = JSON.parse(emergencyBackup);
         if (Array.isArray(parsed)) {
@@ -257,7 +264,7 @@ export function useGame(devOverridePosition?: Position): GameState {
         if (cancelled) return;
         setFacts((prev) => {
           const merged = mergeFacts(prev, saved || []);
-          localStorage.setItem("sapd_facts_offline_backup", JSON.stringify(merged));
+          localStorage.setItem(backupKey, JSON.stringify(merged));
           return merged;
         });
       })
@@ -268,24 +275,23 @@ export function useGame(devOverridePosition?: Position): GameState {
     return () => {
       cancelled = true;
     };
-  }, [store]);
+  }, [store, playerId]);
 
-  const playerId = useMemo(() => (source ? getRealPlayerId() : undefined), [source]);
   const reloadFacts = useCallback(() => void store?.loadFacts().then((loaded) => setFacts((prev) => mergeFacts(prev, loaded))), [store]);
 
-  // FORZATURA SYNC: Disabilitato il controllo import.meta.env.DEV, ora invia i dati anche in locale!
   const syncStore = store;
   const realSync = useSync(syncStore, httpApiClient, playerId, loaded, reloadFacts);
   const sync = realSync;
   const requestSync = sync.request;
 
-  // Registrazione cumulativa dei fatti (impossibile sovrascrivere o eliminare fatti precedenti)
   const record = useCallback(
     (fact: ProgressFact) => {
+      const backupKey = `sapd_facts_backup_${playerId || "anonimo"}`;
+
       setFacts((prevFacts) => {
         const updated = mergeFacts(prevFacts, [fact]);
         try {
-          localStorage.setItem("sapd_facts_offline_backup", JSON.stringify(updated));
+          localStorage.setItem(backupKey, JSON.stringify(updated));
         } catch (e) {
           console.error("Errore salvataggio backup offline", e);
         }
@@ -295,19 +301,18 @@ export function useGame(devOverridePosition?: Position): GameState {
       store
         ?.appendFact(fact)
         .then(() => {
-          // Invia la richiesta di sincronizzazione ad ogni salvataggio!
           requestSync();
         })
         .catch(() => setSaveError(true));
     },
-    [store, requestSync],
+    [store, requestSync, playerId],
   );
 
   const reset = useCallback(async () => {
     await store?.clearFacts();
-    localStorage.removeItem("sapd_facts_offline_backup");
+    localStorage.removeItem(`sapd_facts_backup_${playerId || "anonimo"}`);
     setFacts([]);
-  }, [store]);
+  }, [store, playerId]);
 
   const progress = useMemo(() => deriveProgress(facts, luceraContentById), [facts]);
   const position = useMemo<Position | undefined>(() => (fix ? { lat: fix.lat, lon: fix.lon } : undefined), [fix]);
@@ -333,7 +338,6 @@ export function useGame(devOverridePosition?: Position): GameState {
 
   const stamp = useCallback(
     (poiId: string) => {
-      // Blocco assoluto: se è già stato timbrato, non fa nulla
       if (progress.stamped.has(poiId)) return false;
 
       const poi = luceraPois.find((p) => p.id === poiId);
@@ -356,7 +360,6 @@ export function useGame(devOverridePosition?: Position): GameState {
 
       let visit = visitFact(poi, here, systemClock, browserIds);
 
-      // Fallback sicuro con id univoco garantito per evitare errori di indicizzazione in Dexie
       if (!visit && import.meta.env.DEV) {
         visit = {
           id: browserIds.next(),
