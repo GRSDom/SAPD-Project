@@ -1,10 +1,12 @@
+
 export interface JwtPayload {
   sub: string;
   nickname: string;
   email: string;
-  avatarId?: string;
-  iat: number;
-  exp: number;
+  avatarId: string;
+  introSeen: boolean;
+  iat?: number;
+  exp?: number;
 }
 
 export interface AuthTokens {
@@ -14,6 +16,7 @@ export interface AuthTokens {
     id: string;
     nickname: string;
     email: string;
-    avatarId?: string;
+    avatarId: string;
+    introSeen: boolean;
   };
 }

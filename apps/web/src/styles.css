@@ -3,7 +3,6 @@
   --paper: #fff;
   --alert: #b83a0b;
   --puck: #3b5bdb;
-  /* position puck: cobalt from the ink-blue family, distinct from the markers */
   --puck-rgb: 59 91 219;
   --tabbar: 60px;
   color-scheme: light;
@@ -24,6 +23,13 @@ body {
   font: 16px/1.35 system-ui, -apple-system, sans-serif;
   color: #111827;
   overscroll-behavior: none;
+}
+
+/* Impedisce lo zoom automatico e la distorsione dei form su iPhone */
+input,
+select,
+textarea {
+  font-size: 16px !important;
 }
 
 .app {
@@ -81,13 +87,9 @@ body {
   text-align: center;
 }
 
+/* Barra contatore nascosta per fare spazio */
 .chip--count {
-  flex: 1;
-  justify-content: center;
-  padding: 0 10px;
-  gap: 5px;
-  font-size: 16px;
-  white-space: nowrap;
+  display: none !important;
 }
 
 .dot {
@@ -106,11 +108,19 @@ body {
 
 .chip--round {
   width: 44px;
+  height: 44px;
   padding: 0;
   justify-content: center;
+  align-items: center;
+  display: inline-flex;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 2px 0 var(--ink);
+  color: var(--ink);
 }
 
 .chip--round[aria-pressed="true"] {
@@ -142,7 +152,102 @@ body {
   border: 1px solid #c7cbe8;
   padding: 1px 6px;
   z-index: 20;
+  display: none;
 }
+
+/* ========================================= */
+/* BLOCCO IN ALTO A DESTRA IN ORIZZONTALE    */
+/* Da sinistra a destra: [2D] [Mirino] [Bussola] */
+/* ========================================= */
+
+/* 1. Tasto 2D (il più a sinistra della fila destra) */
+.btn-2d {
+  position: absolute !important;
+  right: 116px;
+  /* 12 (margine) + 44 (bussola) + 8 (gap) + 44 (mirino) + 8 (gap) */
+  top: max(12px, env(safe-area-inset-top));
+  z-index: 20;
+}
+
+/* 2. Tasto Mirino Posizione Nativo (Generato da MapView) - Al Centro */
+.recenter {
+  position: absolute !important;
+  right: 64px;
+  /* 12 (margine) + 44 (bussola) + 8 (gap) */
+  top: max(12px, env(safe-area-inset-top)) !important;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 20;
+  color: var(--ink);
+}
+
+.recenter:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.recenter[aria-pressed="true"] {
+  background: #eef0fb;
+  color: var(--puck);
+}
+
+.recenter svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+/* 3. Tasto Bussola Nativo (Generato da MapView) - Estrema Destra */
+.compass {
+  position: absolute !important;
+  right: 12px;
+  top: max(12px, env(safe-area-inset-top)) !important;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: #fff !important;
+  border: 2px solid var(--ink) !important;
+  box-shadow: 0 2px 0 var(--ink) !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 20;
+}
+
+.compass:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--ink) !important;
+}
+
+.compass[aria-pressed="true"] {
+  background: #eef0fb !important;
+}
+
+.compass svg {
+  width: 36px;
+  height: 36px;
+  display: block;
+}
+
+.compass__needle {
+  transform-origin: 18px 18px;
+  transition: transform .2s ease-out;
+}
+
+/* ========================================= */
+/* ALTRI ELEMENTI INTERFACCIA                */
+/* ========================================= */
 
 .sheet {
   position: absolute;
@@ -353,81 +458,6 @@ body {
     transform: scale(1.6);
     opacity: 0;
   }
-}
-
-/* Compass */
-.compass {
-  position: absolute;
-  right: 12px;
-  top: 68px;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-radius: 50%;
-  background: #fff;
-  border: 2px solid var(--ink);
-  box-shadow: 0 2px 0 var(--ink);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: 20;
-}
-
-.compass:active {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 var(--ink);
-}
-
-.compass[aria-pressed="true"] {
-  background: #eef0fb;
-}
-
-.compass svg {
-  width: 36px;
-  height: 36px;
-  display: block;
-}
-
-.compass__needle {
-  transform-origin: 18px 18px;
-  transition: transform .2s ease-out;
-}
-
-/* Recenter */
-.recenter {
-  position: absolute;
-  right: 12px;
-  top: 120px;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-radius: 50%;
-  background: #fff;
-  border: 2px solid var(--ink);
-  box-shadow: 0 2px 0 var(--ink);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: 20;
-  color: var(--ink);
-}
-
-.recenter:active {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 var(--ink);
-}
-
-.recenter[aria-pressed="true"] {
-  background: #eef0fb;
-  color: var(--puck);
-}
-
-.recenter svg {
-  width: 24px;
-  height: 24px;
-  display: block;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -875,16 +905,6 @@ body {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .stampfx__mark {
-    animation: none;
-  }
-
-  .bar__fill {
-    transition: none;
-  }
-}
-
 /* Location gate and GPS status */
 .gate {
   position: absolute;
@@ -911,27 +931,6 @@ body {
 .gate__box p {
   margin: 8px 0 16px;
   font-size: 15px;
-}
-
-.gps {
-  position: absolute;
-  top: 172px;
-  right: 12px;
-  font-size: 12px;
-  font-weight: 600;
-  background: #fff;
-  border: 1.5px solid var(--ink);
-  border-radius: 10px;
-  padding: 1px 8px;
-  color: var(--ink);
-  z-index: 20;
-}
-
-.gps--warn {
-  border-style: dashed;
-  border-color: var(--alert);
-  color: #7c2d12;
-  background: #fff4ec;
 }
 
 /* Saved progress */
@@ -1524,13 +1523,12 @@ body {
   padding-bottom: 20px;
 }
 
-/* --- RPG Story Dialog (Corretto e visibile sopra tutto) --- */
+/* --- RPG Story Dialog --- */
 .story-overlay {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.75);
   z-index: 99999;
-  /* Valore altissimo per stare sopra la mappa e la tab bar */
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -1550,7 +1548,6 @@ body {
 .story-character-wrapper {
   position: absolute;
   top: -150px;
-  /* Posiziona il Sindaco Pitta sopra il box bianco */
   left: 20px;
   z-index: 100001;
   pointer-events: none;
@@ -1565,7 +1562,6 @@ body {
 
 .story-dialog-box {
   background: #ffffff !important;
-  /* Forza lo sfondo bianco */
   border: 4px solid var(--ink);
   border-radius: 18px;
   padding: 24px 26px;
@@ -1594,7 +1590,6 @@ body {
   font-size: 18px;
   line-height: 1.5;
   color: #1f2937 !important;
-  /* Forza il colore del testo scuro e leggibile */
   margin: 0;
   font-weight: 500;
 }
@@ -1700,7 +1695,6 @@ body {
   line-height: 1.4;
 }
 
-/* Stile badge Chiave nel Profilo */
 .profile-stat-box--key {
   background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
   border: 1.5px solid #d97706;

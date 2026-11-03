@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { AVATAR_LIST, AnimatedAvatar } from "./avatars";
 import { apiUpdateProfile, apiChangePassword, apiDeleteAccount, type Player } from "../auth/authClient";
+import { LoadingScreen } from "./LoadingScreen"; // <-- IMPORTAZIONE AGGIUNTA
 
 interface Props {
   readonly player: Player;
@@ -18,6 +19,9 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
 
   // Stato avatar
   const [selectedAvatar, setSelectedAvatar] = useState(player.avatarId ?? "esploratore");
+
+  // STATO PER IL CARICAMENTO (Nuovo!)
+  const [isSaving, setIsSaving] = useState(false);
 
   // Messaggi di feedback DATI PERSONALI
   const [profileSaved, setProfileSaved] = useState(false);
@@ -53,6 +57,8 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setProfileError(null);
+    setIsSaving(true); // <-- Inizia il caricamento
+
     try {
       const currentAvatar = player.avatarId || "esploratore";
       const tokens = await apiUpdateProfile(player.id, nickname.trim(), email.trim(), currentAvatar);
@@ -71,12 +77,16 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
       }
 
       setProfileError(friendlyMsg);
+    } finally {
+      setIsSaving(false); // <-- Ferma il caricamento
     }
   };
 
   // SALVATAGGIO SOLO AVATAR
   const handleSaveAvatar = async () => {
     setAvatarError(null);
+    setIsSaving(true); // <-- Inizia il caricamento
+
     try {
       const tokens = await apiUpdateProfile(player.id, player.nickname, player.email, selectedAvatar);
 
@@ -85,6 +95,8 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
       setTimeout(() => setAvatarSaved(false), 3000);
     } catch (err: any) {
       setAvatarError(err.message);
+    } finally {
+      setIsSaving(false); // <-- Ferma il caricamento
     }
   };
 
@@ -98,6 +110,8 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
       setPasswordMsg({ type: "error", text: "Le due nuove password non coincidono." });
       return;
     }
+
+    setIsSaving(true); // <-- Inizia il caricamento per la password
     try {
       await apiChangePassword(player.id, oldPassword, newPassword);
       setPasswordMsg({ type: "success", text: "Password aggiornata con successo!" });
@@ -105,25 +119,34 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
       setTimeout(() => setPasswordMsg(null), 4000);
     } catch (err: any) {
       setPasswordMsg({ type: "error", text: err.message });
+    } finally {
+      setIsSaving(false); // <-- Ferma il caricamento
     }
   };
 
   const handleDeleteAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     setDelMsg(null);
+    setIsSaving(true); // <-- Inizia il caricamento per l'eliminazione
+
     try {
       await apiDeleteAccount(delEmail, delPass);
       setDelMsg({ type: "success", text: "Account eliminato per sempre. Arrivederci!" });
+      // Non togliamo isSaving qui, perché il redirect al logout interromperà tutto tra 2 secondi
       setTimeout(() => onLogout(), 2000);
     } catch (err: any) {
       setDelMsg({ type: "error", text: err.message });
+      setIsSaving(false);
     }
   };
 
   const currentAvatarDef = AVATAR_LIST.find((a) => a.id === selectedAvatar) ?? AVATAR_LIST[0]!;
 
   return (
-    <div className="view profile-view">
+    <div className="view profile-view relative">
+      {/* SCHERMATA DI CARICAMENTO (Nuovo!) */}
+      <LoadingScreen isLoading={isSaving} message="Aggiornamento in corso..." />
+
       <header className="view__header">
         <h1>Il tuo Profilo</h1>
         <p>Personalizza il tuo esploratore e gestisci le tue credenziali.</p>
@@ -178,7 +201,7 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
         {avatarSaved && <div className="feedback feedback--success" style={{ marginTop: 15 }}>✓ Avatar aggiornato con successo!</div>}
         {avatarError && <div className="feedback feedback--error" style={{ marginTop: 15 }}>⚠ {avatarError}</div>}
 
-        <button type="button" className="btn btn--primary" style={{ marginTop: 15 }} onClick={handleSaveAvatar}>
+        <button type="button" className="btn btn--primary" style={{ marginTop: 15 }} onClick={handleSaveAvatar} disabled={isSaving}>
           Salva Avatar
         </button>
       </section>
@@ -187,13 +210,13 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
       <section className="profile-section">
         <h2 className="view__section">Dati Personali</h2>
         <form className="profile-form" onSubmit={handleSaveProfile}>
-          <div className="form-group"><label>Nickname</label><input type="text" className="input-text" value={nickname} onChange={(e) => setNickname(e.target.value)} required minLength={2} /></div>
-          <div className="form-group"><label>Email</label><input type="email" className="input-text" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
+          <div className="form-group"><label>Nickname</label><input type="text" className="input-text" value={nickname} onChange={(e) => setNickname(e.target.value)} required minLength={2} disabled={isSaving} /></div>
+          <div className="form-group"><label>Email</label><input type="email" className="input-text" value={email} onChange={(e) => setEmail(e.target.value)} required disabled={isSaving} /></div>
 
           {profileSaved && <div className="feedback feedback--success">✓ Dati personali salvati con successo!</div>}
           {profileError && <div className="feedback feedback--error">⚠ {profileError}</div>}
 
-          <button type="submit" className="btn btn--primary">Salva Dati Personali</button>
+          <button type="submit" className="btn btn--primary" disabled={isSaving}>Salva Dati Personali</button>
         </form>
       </section>
 
@@ -201,30 +224,30 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
       <section className="profile-section">
         <h2 className="view__section">Sicurezza · Cambia Password</h2>
         <form className="profile-form" onSubmit={handleChangePassword}>
-          <div className="form-group"><input type="password" placeholder="Password Attuale" className="input-text" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} required /></div>
-          <div className="form-group"><input type="password" placeholder="Nuova Password (min 8, lettere e numeri)" className="input-text" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required /></div>
-          <div className="form-group"><input type="password" placeholder="Conferma Nuova Password" className="input-text" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required /></div>
+          <div className="form-group"><input type="password" placeholder="Password Attuale" className="input-text" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} required disabled={isSaving} /></div>
+          <div className="form-group"><input type="password" placeholder="Nuova Password (min 8, lettere e numeri)" className="input-text" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required disabled={isSaving} /></div>
+          <div className="form-group"><input type="password" placeholder="Conferma Nuova Password" className="input-text" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required disabled={isSaving} /></div>
 
           {passwordMsg && <div className={`feedback ${passwordMsg.type === "success" ? "feedback--success" : "feedback--error"}`}>{passwordMsg.text}</div>}
 
-          <button type="submit" className="btn btn--ghost">Aggiorna Password</button>
+          <button type="submit" className="btn btn--ghost" disabled={isSaving}>Aggiorna Password</button>
         </form>
       </section>
 
       {/* SEZIONE 4: ELIMINAZIONE E LOGOUT */}
       <section className="profile-section profile-section--danger">
         <h2 className="view__section">Gestione Account</h2>
-        <button type="button" className="btn btn--ghost" onClick={onLogout} style={{ marginBottom: 10 }}>Esci dall'Account</button>
+        <button type="button" className="btn btn--ghost" onClick={onLogout} style={{ marginBottom: 10 }} disabled={isSaving}>Esci dall'Account</button>
 
         {!showDelModal ? (
-          <button type="button" className="btn btn--danger" onClick={() => setShowDelModal(true)}>Elimina Account</button>
+          <button type="button" className="btn btn--danger" onClick={() => setShowDelModal(true)} disabled={isSaving}>Elimina Account</button>
         ) : !delConfirmMode ? (
           <form className="profile-form" style={{ marginTop: 10, padding: 15, border: '1px solid #fee2e2', borderRadius: 8 }} onSubmit={(e) => { e.preventDefault(); setDelConfirmMode(true); }}>
             <p style={{ color: '#b91c1c', fontSize: 14, marginBottom: 10 }}>Inserisci le credenziali per confermare l'eliminazione:</p>
-            <div className="form-group"><input type="email" placeholder="Email" className="input-text" value={delEmail} onChange={(e) => setDelEmail(e.target.value)} required /></div>
-            <div className="form-group"><input type="password" placeholder="Password" className="input-text" value={delPass} onChange={(e) => setDelPass(e.target.value)} required /></div>
-            <button type="submit" className="btn btn--ghost">Verifica Credenziali</button>
-            <button type="button" className="btn btn--ghost" style={{ marginTop: 5 }} onClick={() => { setShowDelModal(false); setDelEmail(""); setDelPass(""); }}>Annulla</button>
+            <div className="form-group"><input type="email" placeholder="Email" className="input-text" value={delEmail} onChange={(e) => setDelEmail(e.target.value)} required disabled={isSaving} /></div>
+            <div className="form-group"><input type="password" placeholder="Password" className="input-text" value={delPass} onChange={(e) => setDelPass(e.target.value)} required disabled={isSaving} /></div>
+            <button type="submit" className="btn btn--ghost" disabled={isSaving}>Verifica Credenziali</button>
+            <button type="button" className="btn btn--ghost" style={{ marginTop: 5 }} onClick={() => { setShowDelModal(false); setDelEmail(""); setDelPass(""); }} disabled={isSaving}>Annulla</button>
           </form>
         ) : (
           <div style={{ marginTop: 10, padding: 15, background: '#fef2f2', borderRadius: 8, textAlign: 'center' }}>
@@ -237,8 +260,8 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
               </div>
             )}
 
-            <button type="button" className="btn btn--danger" onClick={handleDeleteAccount}>Sì, Elimina per sempre</button>
-            <button type="button" className="btn btn--ghost" style={{ marginTop: 10 }} onClick={() => { setDelConfirmMode(false); setShowDelModal(false); setDelMsg(null); }}>No, annulla</button>
+            <button type="button" className="btn btn--danger" onClick={handleDeleteAccount} disabled={isSaving}>Sì, Elimina per sempre</button>
+            <button type="button" className="btn btn--ghost" style={{ marginTop: 10 }} onClick={() => { setDelConfirmMode(false); setShowDelModal(false); setDelMsg(null); }} disabled={isSaving}>No, annulla</button>
           </div>
         )}
       </section>

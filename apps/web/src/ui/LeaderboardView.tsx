@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { AnimatedAvatar } from "./avatars";
 import type { Player } from "../auth/authClient";
+import { LoadingScreen } from "./LoadingScreen";
 
 interface LeaderboardEntry {
   readonly rank: number;
@@ -58,11 +59,19 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
 
   if (isLoading) {
     return (
-      <div className="view leaderboard-view">
-        <header className="view__header">
+      <div className="view leaderboard-view flex flex-col h-full min-h-[60vh] relative">
+        <header className="view__header shrink-0">
           <h1>Classifica Esploratori</h1>
-          <p>Caricamento classifica del mese in corso...</p>
+          <p>I migliori giocatori di Lucera per monumenti esplorati e quiz superati in questo mese.</p>
         </header>
+        {/* Il loader riempie lo spazio vuoto della classifica senza coprire l'header! */}
+        <div className="flex-1 relative">
+          <LoadingScreen
+            isLoading={true}
+            message="Recupero i punteggi dal server..."
+            fullScreen={false}
+          />
+        </div>
       </div>
     );
   }
