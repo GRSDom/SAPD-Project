@@ -27,11 +27,48 @@ interface AppProps {
   onUpdatePlayer?: (player: Player) => void;
 }
 
+interface TutorialStep {
+  readonly tab: Tab;
+  readonly text: string;
+}
+
+const MAYOR_TUTORIAL: readonly TutorialStep[] = [
+  {
+    tab: "map",
+    text: "Ciao! Sono il Sindaco Giuseppe Pitta. Benvenuto a Lucera! Oggi diventerai un vero esploratore, pronto a scoprire la nostra meravigliosa città."
+  },
+  {
+    tab: "map",
+    text: "Questa è la MAPPA. Cammina per la città e avvicinati ai monumenti storici. Quando sei nel cerchio, potrai sbloccare il timbro!"
+  },
+  {
+    tab: "passport",
+    text: "Nel PASSAPORTO collezioni tutti i timbri conquistati. E non finisce qui: rispondi ai quiz culturali settimanali per dimostrare la tua preparazione!"
+  },
+  {
+    tab: "leaderboard",
+    text: "Nella CLASSIFICA sfidi gli altri esploratori. 100 pt per i timbri, 50 pt per i quiz. I punti si azzerano ogni mese: punta al podio!"
+  },
+  {
+    tab: "profile",
+    text: "Dal PROFILO puoi cambiare il tuo avatar, il nickname e controllare i progressi. Ora vai, l'avventura ti aspetta. Buona fortuna!"
+  }
+];
+
 export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
   const [devPosition, setDevPosition] = useState<{ lat: number; lon: number } | undefined>(undefined);
   const game = useGame(devPosition);
 
-  const [tab, setTab] = useState<Tab>("map");
+  // Legge l'ultima scheda salvata (se esiste), altrimenti parte dalla mappa
+  const [tab, setTab] = useState<Tab>(() => {
+    const savedTab = localStorage.getItem(`sapd_current_tab_${player.id}`);
+    return (savedTab as Tab) || "map";
+  });
+
+  // Salva automaticamente la scheda ogni volta che cambi pagina
+  useEffect(() => {
+    localStorage.setItem(`sapd_current_tab_${player.id}`, tab);
+  }, [tab, player.id]);
   const [flat, setFlat] = useState(false);
   const [northUp, setNorthUp] = useState(false);
   const [openId, setOpenId] = useState<string>();
@@ -66,11 +103,32 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [game.position]);
 
-  // Stati per la narrazione RPG con Sindaco Pitta
-  const [showIntroDialog, setShowIntroDialog] = useState(() => {
+  // Stati per il Tutorial Iniziale (stile RPG)
+  const [tutorialActive, setTutorialActive] = useState(() => {
     return !localStorage.getItem(`sapd_intro_seen_${player.id}`);
   });
+  const [tutorialStep, setTutorialStep] = useState(0);
 
+  // Sincronizza la scheda (tab) con lo step del tutorial in modo sicuro
+  useEffect(() => {
+    const currentStep = MAYOR_TUTORIAL[tutorialStep];
+    if (tutorialActive && currentStep) {
+      setTab(currentStep.tab);
+    }
+  }, [tutorialActive, tutorialStep]);
+
+  // Avanzamento tra le battute del dialogo
+  const handleNextDialog = () => {
+    if (tutorialStep < MAYOR_TUTORIAL.length - 1) {
+      setTutorialStep((prev) => prev + 1);
+    } else {
+      localStorage.setItem(`sapd_intro_seen_${player.id}`, "true");
+      setTutorialActive(false);
+      setTab("map");
+    }
+  };
+
+  // Stati per la Chiave della Città
   const [showCityKeyDialog, setShowCityKeyDialog] = useState(false);
   const [showCityKeyAnimation, setShowCityKeyAnimation] = useState(false);
   const [keyAlreadyClaimed, setKeyAlreadyClaimed] = useState(() => {
@@ -86,7 +144,6 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
   const quizPoi = game.pois.find((p) => p.id === quizId);
   const quizQuestions = quizId ? content.get(quizId)?.quiz ?? [] : [];
 
-  // Controlla se ha completato tutti i luoghi del giro per dare la Chiave della Città
   useEffect(() => {
     if (game.loop.length > 0 && loopDone === game.loop.length && !keyAlreadyClaimed) {
       setShowCityKeyDialog(true);
@@ -121,7 +178,7 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
     }
   };
 
-  const modalOpen = !!openPoi || !!quizPoi || showIntroDialog || showCityKeyDialog || showCityKeyAnimation;
+  const modalOpen = !!openPoi || !!quizPoi || tutorialActive || showCityKeyDialog || showCityKeyAnimation;
 
   const accuracy = game.accuracyMeters !== undefined ? Math.round(game.accuracyMeters) : undefined;
   const gpsLabel =
@@ -138,20 +195,17 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
 
   return (
     <div className="app">
-      {/* 1. Dialogo Iniziale di Benvenuto con Sindaco Pitta */}
-      {showIntroDialog && (
+      {/* Tutorial RPG del Sindaco con controllo di sicurezza per evitare errori undefined */}
+      {tutorialActive && MAYOR_TUTORIAL[tutorialStep] && (
         <StoryDialog
-          text="Benvenuto esploratore! Lucera è un antico scrigno ricco di storia e monumenti meravigliosi. Esplora le strade, raccogli i timbri e rispondi ai quiz per dimostrare il tuo valore. Buona fortuna!"
+          text={MAYOR_TUTORIAL[tutorialStep].text}
           characterName="Sindaco Pitta"
           characterImage="/photos/pitta.png"
-          onClose={() => {
-            setShowIntroDialog(false);
-            localStorage.setItem(`sapd_intro_seen_${player.id}`, "true");
-          }}
+          onClose={handleNextDialog}
         />
       )}
 
-      {/* 2. Dialogo Finale: Le Chiavi della Città */}
+      {/* Dialogo Finale: Le Chiavi della Città */}
       {showCityKeyDialog && (
         <StoryDialog
           text="Straordinario! Hai visitato ogni angolo del giro e collezionato tutti i timbri di Lucera. In nome della città, ti conferisco le leggendarie Chiavi della Città! Portale con onore!"
@@ -164,7 +218,7 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
         />
       )}
 
-      {/* 3. Animazione a schermo intero della Chiave */}
+      {/* Animazione a schermo intero della Chiave */}
       {showCityKeyAnimation && (
         <CityKeyAnimation onFinish={() => setShowCityKeyAnimation(false)} />
       )}
@@ -185,7 +239,6 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
       {tab === "map" && (
         <>
           <header className="hud">
-            {/* Pulsante DEV per Teletrasportarsi sul monumento selezionato */}
             {import.meta.env.DEV && openPoi && (
               <button
                 className="chip chip--round"
@@ -198,15 +251,23 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
               </button>
             )}
 
-            <button
-              className="chip chip--round"
-              type="button"
-              style={{ width: 'auto', padding: '0 10px', fontSize: '12px', background: '#dcfce7', color: '#166534', borderColor: '#22c55e' }}
-              onClick={() => setShowIntroDialog(true)}
-              title="Testa dialogo iniziale"
-            >
-              👋 Test Intro
-            </button>
+            {/* Tasto in DEV per testare/riavviare il tutorial RPG */}
+            {import.meta.env.DEV && (
+              <button
+                className="chip chip--round"
+                type="button"
+                style={{ width: 'auto', padding: '0 10px', fontSize: '12px', background: '#dcfce7', color: '#166534', borderColor: '#22c55e' }}
+                onClick={() => {
+                  localStorage.removeItem(`sapd_intro_seen_${player.id}`);
+                  setTutorialStep(0);
+                  setTutorialActive(true);
+                }}
+                title="Ricomincia il tutorial del Sindaco"
+              >
+                👋 Test Intro RPG
+              </button>
+            )}
+
             <button
               className="chip chip--round"
               type="button"
