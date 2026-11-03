@@ -24,6 +24,6 @@ import { USER_REPOSITORY } from "./auth.tokens.js";
       },
     },
   ],
-  exports: [AuthService],
+  exports: [USER_REPOSITORY],
 })
-export class AuthModule {}
+export class AuthModule { }

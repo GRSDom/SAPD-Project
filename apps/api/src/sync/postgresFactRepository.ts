@@ -29,7 +29,7 @@ interface Row {
 
 /**
  * PostgreSQL adapter. No position is ever stored: a fact only says that a player visited a
- * place or answered a question (ADR 0005). `ON CONFLICT DO NOTHING` on (player, id) makes
+ * place or answered a question (ADR 0005). \`ON CONFLICT DO NOTHING\` on (player, id) makes
  * a retry or two concurrent requests harmless.
  */
 export class PostgresFactRepository implements FactRepository {
@@ -64,6 +64,7 @@ export class PostgresFactRepository implements FactRepository {
   }
 
   async save(playerId: string, entries: readonly OutboxEntry[]): Promise<void> {
+    console.log(`[SYNC] Ricevuti ${entries.length} dati dal giocatore ${playerId}`);
     if (entries.length === 0) return;
     await this.init();
     const client = await this.pool.connect();
@@ -79,8 +80,8 @@ export class PostgresFactRepository implements FactRepository {
             seq,
             fact.type,
             fact.poiId,
-            fact.type === "quiz:answered" ? fact.questionId : null,
-            fact.type === "quiz:answered" ? fact.choice : null,
+            fact.type === "quiz:answered" ? (fact as any).questionId : null,
+            fact.type === "quiz:answered" ? (fact as any).choice : null,
             fact.at,
             fact.rulesVersion,
           ],
@@ -93,5 +94,21 @@ export class PostgresFactRepository implements FactRepository {
     } finally {
       client.release();
     }
+  }
+
+  /** Recupera le statistiche di tutti i giocatori a partire da una data specifica (es. inizio mese) */
+  async getMonthlyStats(startOfMonth: Date): Promise<{ player_id: string, stamped_count: number, quiz_count: number }[]> {
+    await this.init();
+    const { rows } = await this.pool.query(
+      `SELECT 
+         player_id,
+         CAST(COUNT(*) FILTER (WHERE type = 'poi:visited') AS INTEGER) as stamped_count,
+         CAST(COUNT(*) FILTER (WHERE type = 'quiz:answered') AS INTEGER) as quiz_count
+       FROM facts 
+       WHERE at >= $1
+       GROUP BY player_id`,
+      [startOfMonth]
+    );
+    return rows;
   }
 }

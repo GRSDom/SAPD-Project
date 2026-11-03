@@ -76,17 +76,18 @@ function storeFor(_source: LocationSource | undefined): LocalStore {
   return store;
 }
 
-function playerIdFor(source: LocationSource): string {
-  const key = `sapd-player-${source}`;
+function getRealPlayerId(): string {
   try {
-    const saved = localStorage.getItem(key);
-    if (saved) return saved;
-    const id = browserIds.next();
-    localStorage.setItem(key, id);
-    return id;
+    // Legge i dati utente salvati da authClient al momento del login
+    const raw = localStorage.getItem("sapd_player_info");
+    if (raw) {
+      const player = JSON.parse(raw);
+      return player.id; // Usa il VERO id dell'account
+    }
   } catch {
-    return browserIds.next();
+    // Fallback sicuro se qualcosa va storto
   }
+  return "anonimo-" + Math.random().toString(36).substring(7);
 }
 
 export type LocationSource = "gps" | "demo";
@@ -269,15 +270,13 @@ export function useGame(devOverridePosition?: Position): GameState {
     };
   }, [store]);
 
-  const playerId = useMemo(() => (source ? playerIdFor(source) : undefined), [source]);
+  const playerId = useMemo(() => (source ? getRealPlayerId() : undefined), [source]);
   const reloadFacts = useCallback(() => void store?.loadFacts().then((loaded) => setFacts((prev) => mergeFacts(prev, loaded))), [store]);
 
-  const syncStore = import.meta.env.DEV ? undefined : store;
+  // FORZATURA SYNC: Disabilitato il controllo import.meta.env.DEV, ora invia i dati anche in locale!
+  const syncStore = store;
   const realSync = useSync(syncStore, httpApiClient, playerId, loaded, reloadFacts);
-  const sync = import.meta.env.DEV
-    ? { status: "offline" as const, pending: 0, refused: 0, request: () => { } }
-    : realSync;
-
+  const sync = realSync;
   const requestSync = sync.request;
 
   // Registrazione cumulativa dei fatti (impossibile sovrascrivere o eliminare fatti precedenti)
@@ -296,7 +295,8 @@ export function useGame(devOverridePosition?: Position): GameState {
       store
         ?.appendFact(fact)
         .then(() => {
-          if (!import.meta.env.DEV) requestSync();
+          // Invia la richiesta di sincronizzazione ad ogni salvataggio!
+          requestSync();
         })
         .catch(() => setSaveError(true));
     },

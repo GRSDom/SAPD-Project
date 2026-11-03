@@ -5,17 +5,22 @@ import { FACT_REPOSITORY, InMemoryFactRepository } from "./sync/factRepository.j
 import { PostgresFactRepository } from "./sync/postgresFactRepository.js";
 import { SyncController } from "./sync/sync.controller.js";
 import { SyncService } from "./sync/sync.service.js";
+import { LeaderboardController, LeaderboardService } from "./leaderboard/leaderboard.controller.js";
 
 @Module({
   imports: [AuthModule],
-  controllers: [HealthController, SyncController],
+  controllers: [
+    HealthController,
+    SyncController,
+    LeaderboardController // AGGIUNTO QUI
+  ],
   providers: [
     SyncService,
+    LeaderboardService, // AGGIUNTO QUI
     {
-      // PostgreSQL when DATABASE_URL is set (docker compose), otherwise memory (quick local runs).
       provide: FACT_REPOSITORY,
       useFactory: () => (process.env.DATABASE_URL ? new PostgresFactRepository(process.env.DATABASE_URL) : new InMemoryFactRepository()),
     },
   ],
 })
-export class AppModule {}
+export class AppModule { }
