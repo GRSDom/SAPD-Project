@@ -13,15 +13,12 @@ Names used below are examples: `sapd-rg` (resource group), `sapd-vm`, `sapd-luce
 
 1. Find a region where the subscription is allowed to create `Standard_B2ats_v2` and a premium disk. With the Azure CLI (`brew install azure-cli`, `az login`):
    ```bash
-   az vm list-skus --location italynorth --size Standard_B2ats_v2 --output table
+   az vm list-skus --location italynorth --size Standard_B2ts_v2 --output table
    ```
    An empty `Restrictions` column means it is available. Try `italynorth`, then `westeurope`, `germanywestcentral`, `swedencentral`. Student subscriptions often restrict regions: the portal's region list only shows the allowed ones.
-2. **If `Standard_B2ats_v2` is not available for the subscription** (it happened on the first attempt), try in this order, one size at a time and in each allowed region:
-   1. `Standard_B2pts_v2` (Arm, same free grant, 1 GiB). The images are built for Arm as well as x86, so nothing else changes; pick the image "Ubuntu Server 24.04 LTS **Arm64**".
-   2. `Standard_B1s` (x86, 1 vCPU, 1 GiB), in the free grant according to Microsoft's pages (check it shows as free in the portal's cost estimate).
-   3. A paid size from the credit: `Standard_B1ms` (2 GiB) or `Standard_B2s` (4 GiB). More RAM is actually safer for the whole stack; look at the monthly price in the portal's size picker and in the Azure calculator before choosing, and remember the credit lasts 12 months or until it is spent.
-   Find what the subscription really allows: (a) portal > Virtual machines > Create > **Size** > "See all sizes", filter "B-series", and read the "Restrictions"/"Not available" note shown for each; (b) portal > Policy > Assignments > "Allowed resource deployment regions" lists the regions you may use; (c) CLI, per region: `az vm list-skus --location <region> --resource-type virtualMachines --query "[?starts_with(name,'Standard_B') && length(restrictions)==\`0\`].name" --output tsv` prints the B sizes without restrictions.
-   "Not available for the subscription" is a restriction of the subscription in that region, so changing region is usually the fix; if every EU region refuses all B sizes, tell the team before creating anything.
+2. **What the team found:** `Standard_B2ats_v2` is not available to the subscription; `Standard_B2ts_v2` (Intel x86, 2 vCPU, 1 GiB) is, at 8.76 USD a month in the portal. It is the size used below. If it also disappears in the region you pick, try in this order: `Standard_B2pts_v2` (Arm; use the image "Ubuntu Server 24.04 LTS **Arm64**", the images are built for both architectures), `Standard_B1s`, then a size with more memory such as `Standard_B2ls_v2` (4 GiB; read its price first).
+   To see what the subscription allows: (a) portal > Virtual machines > Create > **Size** > "See all sizes", filter "B-series", and read the restriction note of each; (b) portal > Policy > Assignments > "Allowed resource deployment regions" lists the regions you may use; (c) CLI, per region: `az vm list-skus --location <region> --resource-type virtualMachines --query "[?starts_with(name,'Standard_B') && length(restrictions)==\`0\`].name" --output tsv`.
+   Before pressing Create, read the **estimated cost** on the "Review + create" page: VM, disk and public IP. Expect about 8.76 USD (VM) + 3.6 USD (IP) a month and a disk that is free or a few dollars; if the disk shows a higher price than expected, choose Standard SSD instead of Premium.
 
 ## 2. Resources (portal or CLI)
 
@@ -30,7 +27,7 @@ Portal: create a **Resource group** `sapd-rg` in `<REGION>`, then **Virtual mach
 | Setting | Value |
 |---|---|
 | Image | Ubuntu Server 24.04 LTS, x64 (Arm64 if the size is `B2pts_v2`) |
-| Size | `Standard_B2ats_v2`, or the alternative from step 1 |
+| Size | `Standard_B2ts_v2` (or the alternative from step 1) |
 | Authentication | SSH public key (create a new key pair and download it; keep the private key only on the operator's computer) |
 | Username | `sapd` |
 | OS disk | Premium SSD, 64 GiB (the free P6) |
@@ -38,11 +35,11 @@ Portal: create a **Resource group** `sapd-rg` in `<REGION>`, then **Virtual mach
 | Network security group | allow **80** and **443** from anywhere; allow **22** only from the operator's public IP (check it at https://ifconfig.me); no other inbound rule |
 | Auto-shutdown | off |
 
-The same with the CLI (review before running; it creates billable resources). For an Arm size use the image `Canonical:ubuntu-24_04-lts:server-arm64` and for another size change `--size`:
+The same with the CLI (review before running; it creates billable resources). For an Arm size use the image `Canonical:ubuntu-24_04-lts:server-arm64`:
 ```bash
 az group create --name sapd-rg --location <REGION>
 az vm create --resource-group sapd-rg --name sapd-vm --image Canonical:ubuntu-24_04-lts:server:latest \
-  --size Standard_B2ats_v2 --admin-username sapd --generate-ssh-keys \
+  --size Standard_B2ts_v2 --admin-username sapd --generate-ssh-keys \
   --storage-sku Premium_LRS --os-disk-size-gb 64 \
   --public-ip-sku Standard --public-ip-address-dns-name sapd-lucera \
   --nsg-rule NONE
@@ -51,7 +48,7 @@ az vm open-port --resource-group sapd-rg --name sapd-vm --port 443 --priority 10
 az network nsg rule create --resource-group sapd-rg --nsg-name sapd-vmNSG --name ssh-operator \
   --priority 1000 --access Allow --protocol Tcp --destination-port-ranges 22 --source-address-prefixes <OPERATOR_IP>
 ```
-Set a **budget alert** (Cost Management > Budgets) at 50% and 80% of the credit, and check **Cost analysis** after the first week: the public IP is the expected cost.
+Set a **budget alert** (Cost Management > Budgets) at 50% and 80% of the credit, and check **Cost analysis** after the first week: the VM and the public IP are the expected costs (about 12 USD a month together). To save credit when nobody plays, *deallocate* the VM (portal: Stop; CLI: `az vm deallocate`): the VM cost stops, the IP's does not, and the data on the disk stays.
 
 ## 3. Prepare the VM (once)
 
