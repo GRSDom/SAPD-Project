@@ -26,3 +26,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: cp .env.example .env
       - run: docker compose build
+      - name: The production overlay still resolves (ADR 0009)
+        run: |
+          GHCR_OWNER=owner SITE_ADDRESS=example.test JWT_ACCESS_SECRET=x JWT_REFRESH_SECRET=x \
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet

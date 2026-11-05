@@ -42,3 +42,5 @@ Patterns applied: multi-stage build (build tooling stays out of runtime images),
 - We depend on a community image for PostGIS. If an official arm64 build appears, switch the default and keep the variable.
 - `apps/api` does not import `packages/game-core` yet. When it does, both Dockerfiles must build `game-core` first, and this ADR will need an update.
 - No database migrations or seeding yet: they come with the data model ADR.
+
+Production: [ADR 0009](0009-deployment-on-azure.md) adds a production overlay (`docker-compose.prod.yml`) on top of this topology: registry images instead of local builds, a TLS-terminating Caddy in front of nginx, closed ports and nightly backups.
