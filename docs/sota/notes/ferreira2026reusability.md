@@ -5,7 +5,7 @@
 - **Stream:** S4
 - **Peer-reviewed:** unknown (Zotero itemType is conference paper, in the ICSA companion proceedings; the two-page text does not describe a review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-20
-- **Verified by:**
+- **Verified by:** Domenico Grasso, Samuel Piras (verification date not known; recorded 2026-11-05 at Domenico Grasso's confirmation)
 
 Page numbers below are PDF pages (1 and 2); the printed page numbers are 61 and 62. The extraction renders the paper's small capitals (PORTS AND ADAPTERS, CORE, ADAPTERS) as capitals and drops some letters in the second column of page 2; quotes below keep the extracted wording and were each confirmed with `zotero-cli read UN2G6QZH --find`. Page 2 (figure 2 and the section III text) was also checked as an image.
 

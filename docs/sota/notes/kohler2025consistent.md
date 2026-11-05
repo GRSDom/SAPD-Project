@@ -5,7 +5,7 @@
 - **Stream:** S2
 - **Peer-reviewed:** yes (journal article in IEEE Transactions on Software Engineering, per Zotero metadata)
 - **Read by:** Claude (AI draft), full text, 2026-10-20
-- **Verified by:**
+- **Verified by:** Domenico Grasso, Samuel Piras (verification date not known; recorded 2026-11-05 at Domenico Grasso's confirmation)
 
 ## Claim
 

@@ -5,7 +5,7 @@
 - **Stream:** S4
 - **Peer-reviewed:** unknown (conference paper in the ICSA proceedings; neither the Zotero metadata nor the text states a review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-20
-- **Verified by:**
+- **Verified by:** Domenico Grasso, Samuel Piras (verification date not known; recorded 2026-11-05 at Domenico Grasso's confirmation)
 
 Page numbers below are PDF pages (the PDF has 11 pages; PDF page 1 is printed page 153, so printed page = PDF page + 152).
 

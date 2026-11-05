@@ -1,13 +1,11 @@
 # jones2019enthusiast
 
-> **DRAFT: not verified.** Delete this line once a team member has checked every quote and claim against the paper (remove it only if the note was written by hand from the full text).
-
 - **Reference:** Catherine Emma (Kate) Jones, Stathis Theodosis, Ioanna Lykourentzou, "The Enthusiast, the Interested, the Sceptic, and the Cynic: Understanding User Experience and Perceived Value in Location-Based Cultural Heritage Games Through Qualitative and Sentiment Analysis", ACM Journal on Computing and Cultural Heritage, vol. 12, no. 1, article 6, pp. 6:1-6:26, February 2019 (Zotero item R67PUYXL)
 - **DOI / URL:** 10.1145/3297716 / https://dl.acm.org/doi/10.1145/3297716
 - **Stream:** S1
 - **Peer-reviewed:** unknown (journal article in ACM JOCCH per the Zotero metadata; the PDF shows no review dates and does not describe the review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-28
-- **Verified by:**
+- **Verified by:** Domenico Grasso, Samuel Piras (verification date not known; recorded 2026-11-05 at Domenico Grasso's confirmation)
 
 Page numbers below are PDF pages 1-26; they match the printed article pages 6:1 to 6:26. The text layer is readable; Table 3 (p. 18) was checked on the page image. All quotes were confirmed with `zotero-cli read --find` on the page given. Quotes of participants (P02, P28...) are the authors' transcriptions of questionnaire answers.
 

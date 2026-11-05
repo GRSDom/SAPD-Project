@@ -5,7 +5,7 @@
 - **Stream:** S3
 - **Peer-reviewed:** unknown (conference paper in the ICSEDIS 2026 proceedings on IEEE Xplore; the PDF does not describe a review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-20. The text layer is readable; only Fig. 4 and Fig. 5 are flagged as garbled, and their numbers were taken from the text and tables instead. Page 5 (Fig. 1, Tables II-III) was also checked on the page image. Page numbers below are PDF pages 1-8 (printed pages 655-662, i.e. printed = PDF + 654).
-- **Verified by:**
+- **Verified by:** Domenico Grasso, Samuel Piras (verification date not known; recorded 2026-11-05 at Domenico Grasso's confirmation)
 
 ## Claim
 

@@ -1,13 +1,11 @@
 # xu2026understanding
 
-> **DRAFT: not verified.** Delete this line once a team member has checked every quote and claim against the paper (remove it only if the note was written by hand from the full text).
-
 - **Reference:** Jiangnan Xu, Sanzida Mojib Luna, Michael Saker, Alan Chamberlain, Nicolas LaLone, Samuli Laato, Garreth W. Tigwell, Konstantinos Papangelis. "Understanding the Dynamics of Trust in Location-Based Games as Hybrid Spaces: The Players' Perspective". Proceedings of the 2026 CHI Conference on Human Factors in Computing Systems (CHI '26), Barcelona, 13-17 April 2026, 17 pages. (Zotero metadata, item `53R9W9A3`.)
 - **DOI / URL:** 10.1145/3772318.3790587 / https://dl.acm.org/doi/10.1145/3772318.3790587
 - **Stream:** S3
 - **Peer-reviewed:** unknown (CHI conference proceedings per the PDF and the Zotero metadata; the paper does not state its review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-28
-- **Verified by:**
+- **Verified by:** Domenico Grasso, Samuel Piras (verification date not known; recorded 2026-11-05 at Domenico Grasso's confirmation)
 
 Page convention: "p. N" is the page of the PDF file (1 to 18). The PDF in Zotero is the City Research Online repository copy ("the published version of the paper"): its p. 1 is a repository cover sheet, so the paper's own first page is PDF p. 2 and its 17 pages end at PDF p. 18. The text layer has no spaces between many words (for example "onthemap"); the quotes below restore the spaces and were confirmed with `--find`, which ignores spacing. The pages with Table 2 and Figure 2 (pp. 8 and 13) were read as text only; the two figures are not needed for this note.
 

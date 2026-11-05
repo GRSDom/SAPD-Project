@@ -1,13 +1,11 @@
 # rubino2015integrating
 
-> **DRAFT: not verified.** Delete this line once a team member has checked every quote and claim against the paper (remove it only if the note was written by hand from the full text).
-
 - **Reference:** Irene Rubino, Claudia Barberis, Jetmir Xhembulla, Giovanni Malnati, "Integrating a Location-Based Mobile Game in the Museum Visit: Evaluating Visitors' Behaviour and Learning", ACM Journal on Computing and Cultural Heritage, vol. 8, no. 3, article 15, pp. 15:1-15:18, May 2015 (Zotero item 6FZZ6HUE)
 - **DOI / URL:** 10.1145/2724723 / https://dl.acm.org/doi/10.1145/2724723
 - **Stream:** S1
 - **Peer-reviewed:** yes (journal article; the last page shows "Received July 2014; revised November 2014; accepted January 2015", p. 18, but the paper does not describe the review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-28
-- **Verified by:**
+- **Verified by:** Domenico Grasso, Samuel Piras (verification date not known; recorded 2026-11-05 at Domenico Grasso's confirmation)
 
 Page numbers below are PDF pages 1-18; they match the printed article pages 15:1 to 15:18. The text layer is readable for prose; the questionnaire (Fig. 5) and the learning-level pie charts (Fig. 7) were also viewed as page images, because their numbers are used below. All quotes were confirmed with `zotero-cli read --find` on the page given.
 

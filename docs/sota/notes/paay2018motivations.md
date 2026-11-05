@@ -1,13 +1,11 @@
 # paay2018motivations
 
-> **DRAFT: not verified.** Delete this line once a team member has checked every quote and claim against the paper (remove it only if the note was written by hand from the full text).
-
 - **Reference:** Jeni Paay, Jesper Kjeldskov, Daniele Internicola, Mikkel Thomasen. "Motivations and Practices for Cheating in Pokémon Go". Proceedings of the 20th International Conference on Human-Computer Interaction with Mobile Devices and Services (MobileHCI '18), Barcelona, 3-6 September 2018, article 35, pp. 35:1-35:13. (Zotero metadata, item `YMGLI56M`.) The last author's name is spelled "Thomasen" (one s) in the PDF header, the reference list and the Zotero record.
 - **DOI / URL:** 10.1145/3229434.3229466 / https://dl.acm.org/doi/10.1145/3229434.3229466
 - **Stream:** S3
 - **Peer-reviewed:** unknown (ACM conference proceedings per the PDF and the Zotero metadata; the paper does not state its review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-28
-- **Verified by:**
+- **Verified by:** Domenico Grasso, Samuel Piras (verification date not known; recorded 2026-11-05 at Domenico Grasso's confirmation)
 
 Page convention: "p. N" is the page of the PDF file (1 to 13), which equals the printed page 35:N. The text layer was readable except for the two-column block on p. 10 (design implications, limitations), which was read from the page image; quotes from p. 10 were checked against that image.
 

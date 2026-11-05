@@ -5,7 +5,7 @@
 - **Stream:** S3
 - **Peer-reviewed:** unknown (IEEE conference proceedings per Zotero metadata; the paper itself does not state its review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-20
-- **Verified by:**
+- **Verified by:** Domenico Grasso, Samuel Piras (verification date not known; recorded 2026-11-05 at Domenico Grasso's confirmation)
 
 Page convention: "p. N" is the page of the PDF file (1 to 6); the printed page numbers are 35 to 40 (PDF p. 5 is printed p. 39). The text layer was readable for prose; pages 5 and 6 were also viewed as page images to read Equation 5 to 10, Fig. 4, Fig. 5 and Table II. Figure values below are read off the plots by eye and are approximate.
 

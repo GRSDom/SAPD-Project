@@ -1,13 +1,11 @@
 # liu2025guardian
 
-> **DRAFT: not verified.** Delete this line once a team member has checked every quote and claim against the paper (remove it only if the note was written by hand from the full text).
-
 - **Reference:** Wenjie Liu, Panos Papadimitratos (KTH Royal Institute of Technology, Stockholm). "Guardian Positioning System (GPS) for Location Based Services". arXiv:2505.09743 [cs.CR], v1, 14 May 2025, 12 pages. (Zotero metadata, item `XFSI78Z8`, item type preprint, no venue in the record.) The front page of the PDF carries an ACM reference format naming a venue: "Proceedings of the 18th ACM Conference on Security and Privacy in Wireless and Mobile Networks (WiSec 2025), June 30-July 3, 2025, Arlington, VA, USA", DOI 10.1145/3734477.3734707 (p. 1). We have not opened that DOI or the proceedings page.
 - **DOI / URL:** arXiv 10.48550/arXiv.2505.09743 / http://arxiv.org/abs/2505.09743 (venue DOI as printed in the PDF: 10.1145/3734477.3734707, unchecked)
 - **Stream:** S3
 - **Peer-reviewed:** unknown (the Zotero record is an arXiv preprint; the PDF states WiSec 2025 as its venue in the ACM reference format, but we have not verified that on the publisher page, so treat it as a preprint until someone does)
 - **Read by:** Claude (AI draft), full text, 2026-10-28
-- **Verified by:**
+- **Verified by:** Domenico Grasso, Samuel Piras (verification date not known; recorded 2026-11-05 at Domenico Grasso's confirmation)
 
 Page convention: "p. N" is the page of the PDF file (1 to 12). Page 3 has no text layer (scanned image); it was read from the page image, so quotes from p. 3 could not be confirmed with `--find`. Figures 7 and 8 (pp. 9 and 10) were read from page images; values taken from them are read off the plots by eye and are approximate.
 
