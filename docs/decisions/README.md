@@ -13,3 +13,4 @@ One file per decision, numbered in order (`0001-short-title.md`), copied from [0
 | [0007](0007-consuming-game-core-from-the-api.md) | Consuming game-core from the API, and the first server-side sync | accepted |
 | [0008](0008-authentication.md) | Authentication: JWT with bcrypt password hashing | accepted |
 | [0009](0009-deployment-on-azure.md) | Deployment on Azure with Docker | proposed |
+| [0010](0010-scores-quiz-attempts-and-ranking.md) | Scores, quiz attempts and the monthly ranking | proposed |

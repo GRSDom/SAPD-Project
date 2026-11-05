@@ -20,6 +20,7 @@ const gen = ids();
 const visit = (): ProgressFact => visitFact(castle, castle.geofence.center, clock, gen)!;
 const answer = (choice: number): ProgressFact => answerFact("castle", question, choice, clock, gen);
 const entries = (...facts: ProgressFact[]): OutboxEntry[] => facts.map((fact, i) => ({ seq: i + 1, fact }));
+const answerAt = (choice: number, at: string, q: Question = question): ProgressFact => answerFact("castle", q, choice, { now: () => new Date(at) }, gen);
 
 describe("reconcile", () => {
   it("accepts a visit and then a quiz answer", () => {
@@ -60,11 +61,31 @@ describe("reconcile", () => {
   });
 
   it("gives the same points as the client derives, from the facts it accepted", () => {
-    const facts = [visit(), answer(0), answer(1)];
+    // A wrong answer, then the right one in the next attempt a week later.
+    const facts = [visit(), answerAt(0, "2026-10-27T10:00:00Z"), answerAt(1, "2026-11-04T10:00:00Z")];
     const { accepted } = reconcile([], entries(...facts), content);
     const snapshot = snapshotOf(accepted.map((e) => e.fact), content);
     expect(snapshot).toEqual({ points: STAMP_POINTS + QUIZ_POINTS, stampedPoiIds: ["castle"] });
     expect(snapshot.points).toBe(deriveProgress(facts, content).points);
+  });
+});
+
+describe("reconcile and quiz attempts (ADR 0010)", () => {
+  it("accepts each question once per attempt and refuses guessing again within the week", () => {
+    const v = visit();
+    const first = answerAt(0, "2026-10-27T10:00:00Z");
+    const sameAttempt = answerAt(1, "2026-10-27T10:05:00Z");
+    const nextDay = answerAt(1, "2026-10-28T10:00:00Z");
+    const nextWeek = answerAt(1, "2026-11-03T10:00:01Z");
+    const { results } = reconcile([], entries(v, first, sameAttempt, nextDay, nextWeek), content);
+    expect(results.map((r) => (r.status === "rejected" ? r.reason : r.status))).toEqual(["accepted", "accepted", "quiz-locked", "quiz-locked", "accepted"]);
+  });
+
+  it("applies the rule to facts already held, whatever the batches", () => {
+    const v = visit();
+    const held = [v, answerAt(0, "2026-10-27T10:00:00Z")];
+    const late = answerAt(1, "2026-10-29T10:00:00Z");
+    expect(reconcile(held, entries(late), content).results[0]).toMatchObject({ status: "rejected", reason: "quiz-locked" });
   });
 });
 

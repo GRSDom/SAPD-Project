@@ -7,6 +7,8 @@ export * from "./domain/progress.js";
 export * from "./domain/location.js";
 export * from "./domain/heading.js";
 export * from "./domain/sync.js";
+export * from "./domain/quiz.js";
+export * from "./domain/score.js";
 export * from "./content/lucera.js";
 export * from "./content/luceraContent.js";
 export * from "./testing/memoryLocalStore.js";

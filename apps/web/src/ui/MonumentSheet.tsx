@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { Poi, PoiContent, QuizResult } from "@sapd/game-core";
+import type { Poi, PoiContent, QuizResult, QuizState } from "@sapd/game-core";
 import { PoiPhoto } from "./PoiPhoto"; // Rimosso l'import di PhotoCaption
 
 interface Props {
@@ -7,6 +7,8 @@ interface Props {
   readonly content: PoiContent | undefined;
   readonly stamped: boolean;
   readonly result: QuizResult | undefined;
+  /** Whether the quiz can be played now (the weekly rule is in game-core, ADR 0010). */
+  readonly quiz: QuizState;
   readonly meters: number | undefined;
   readonly canStamp: boolean;
   readonly uncertain: boolean;
@@ -16,30 +18,15 @@ interface Props {
   readonly onClose: () => void;
 }
 
-const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-export function MonumentSheet({ poi, content, stamped, result, meters, canStamp, uncertain, accuracyMeters, onStamp, onQuiz, onClose }: Props) {
+export function MonumentSheet({ poi, content, stamped, result, quiz, meters, canStamp, uncertain, accuracyMeters, onStamp, onQuiz, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const radius = poi.geofence.radiusMeters;
   const hasQuiz = (content?.quiz.length ?? 0) > 0;
 
-  // Logica cooldown 7 giorni
-  let canTakeQuiz = true;
-  let daysLeft = 0;
-
-  if (result && result.answered > 0) {
-    const lastAttemptMs = (result as QuizResult & { readonly atMs?: number }).atMs;
-    if (lastAttemptMs) {
-      const timeSince = Date.now() - lastAttemptMs;
-      if (timeSince < ONE_WEEK_MS) {
-        canTakeQuiz = false;
-        daysLeft = Math.ceil((ONE_WEEK_MS - timeSince) / (1000 * 60 * 60 * 24));
-      }
-    } else {
-      canTakeQuiz = false;
-      daysLeft = 7;
-    }
-  }
+  const canTakeQuiz = quiz.status === "open";
+  // Display only: the date itself comes from game-core.
+  const daysLeft = quiz.status === "locked" ? Math.max(1, Math.ceil((quiz.nextAt.getTime() - Date.now()) / 86_400_000)) : 0;
 
   useEffect(() => {
     panel.current?.focus();
@@ -91,7 +78,11 @@ export function MonumentSheet({ poi, content, stamped, result, meters, canStamp,
             stamped ? (
               canTakeQuiz ? (
                 <button className="btn btn--ghost" type="button" onClick={onQuiz}>
-                  {result && result.answered > 0 ? `Rifai il quiz · migliore ${result.correct} su ${result.total}` : `Fai il quiz · ${content!.quiz.length} domande`}
+                  {quiz.status === "open" && quiz.questions.length < content!.quiz.length
+                    ? `Continua il quiz · ${quiz.questions.length} ${quiz.questions.length === 1 ? "domanda rimasta" : "domande rimaste"}`
+                    : result && result.answered > 0
+                      ? `Rifai il quiz · migliore ${result.correct} su ${result.total}`
+                      : `Fai il quiz · ${content!.quiz.length} domande`}
                 </button>
               ) : (
                 <div style={{ marginTop: "16px", textAlign: "center" }}>

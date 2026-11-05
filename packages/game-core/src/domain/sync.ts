@@ -1,5 +1,6 @@
 import type { PoiContent } from "./content.js";
 import { deriveProgress, RULES_VERSION, type ProgressFact } from "./progress.js";
+import { canAnswer, type AnswerTime } from "./quiz.js";
 import type { ApiClient, LocalStore } from "../ports/index.js";
 
 /**
@@ -26,7 +27,9 @@ export type RejectReason =
   | "unknown-question"
   | "invalid-choice"
   | "invalid-time"
-  | "visit-missing";
+  | "visit-missing"
+  /** Outside the open attempt, or a question already answered in it (ADR 0010). */
+  | "quiz-locked";
 
 export type EventResult =
   | { readonly id: string; readonly status: "accepted" | "duplicate" }
@@ -93,6 +96,9 @@ export function reconcile(
 ): Reconciliation {
   const knownIds = new Set(held.map((f) => f.id));
   const visited = new Set(held.filter((f) => f.type === "poi:visited").map((f) => f.poiId));
+  const answers = new Map<string, AnswerTime[]>();
+  const answersOf = (poiId: string) => answers.get(poiId) ?? answers.set(poiId, []).get(poiId)!;
+  for (const f of held) if (f.type === "quiz:answered") answersOf(f.poiId).push({ questionId: f.questionId, atMs: Date.parse(f.at) });
   const results: EventResult[] = [];
   const accepted: OutboxEntry[] = [];
 
@@ -139,6 +145,12 @@ export function reconcile(
         reject("visit-missing");
         continue;
       }
+      const atMs = Date.parse(fact.at);
+      if (!canAnswer(answersOf(fact.poiId), atMs, fact.questionId)) {
+        reject("quiz-locked");
+        continue;
+      }
+      answersOf(fact.poiId).push({ questionId: fact.questionId, atMs });
       knownIds.add(fact.id);
     }
     accepted.push(entry);

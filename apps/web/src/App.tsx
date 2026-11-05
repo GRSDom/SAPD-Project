@@ -1,6 +1,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MapView } from "./map/MapView";
+import { cityKeyEarned } from "@sapd/game-core";
 import { useGame } from "./game/useGame";
 import { ConfirmReset } from "./ui/ConfirmReset";
 import { LocationGate } from "./ui/LocationGate";
@@ -192,32 +193,18 @@ export function App({
 
   const { progress, content, inRange } = game;
 
-  const loopDone = game.loop.filter(
-    (id) => progress.stamped.has(id)
-  ).length;
-
-  const stampedCount = progress.stamped.size;
-
-  const correctQuizCount = Array.from(
-    progress.quiz.values()
-  ).filter((r) => r.correct).length;
-
-  const playerPoints =
-    stampedCount * 100 + correctQuizCount * 50;
+  // Every number shown comes from the one scoring rule in game-core (ADR 0010).
+  const { total, monthly } = game;
 
   const openPoi = game.pois.find((p) => p.id === openId);
   const quizPoi = game.pois.find((p) => p.id === quizId);
 
-  const quizQuestions = quizId
-    ? content.get(quizId)?.quiz ?? []
-    : [];
+  const quizNow = quizId ? game.quizFor(quizId) : undefined;
+  const quizQuestions = quizNow?.status === "open" ? quizNow.questions : [];
 
   useEffect(() => {
-    if (
-      game.loop.length > 0 &&
-      loopDone === game.loop.length &&
-      !keyAlreadyClaimed
-    ) {
+    // The reward is a game rule (game-core); only "the animation was already shown" is kept here.
+    if (cityKeyEarned(progress, game.loop) && !keyAlreadyClaimed) {
       setShowCityKeyDialog(true);
       setKeyAlreadyClaimed(true);
 
@@ -227,8 +214,8 @@ export function App({
       );
     }
   }, [
-    loopDone,
-    game.loop.length,
+    progress,
+    game.loop,
     keyAlreadyClaimed,
     player.id
   ]);
@@ -573,18 +560,18 @@ export function App({
       {tab === "leaderboard" && (
         <LeaderboardView
           player={player}
-          playerPoints={playerPoints}
-          stampedCount={stampedCount}
-          quizCount={correctQuizCount}
+          playerPoints={monthly.points}
+          stampedCount={monthly.stamps}
+          quizCount={monthly.correctAnswers}
         />
       )}
 
       {tab === "profile" && (
         <ProfileView
           player={player}
-          playerPoints={playerPoints}
-          stampedCount={stampedCount}
-          quizCount={correctQuizCount}
+          playerPoints={total.points}
+          stampedCount={total.stamps}
+          quizCount={total.correctAnswers}
           onUpdatePlayer={onUpdatePlayer ?? (() => { })}
           onLogout={onLogout}
         />
@@ -598,6 +585,7 @@ export function App({
           content={content.get(openPoi.id)}
           stamped={progress.stamped.has(openPoi.id)}
           result={progress.quiz.get(openPoi.id)}
+          quiz={game.quizFor(openPoi.id)}
           meters={game.metersTo(openPoi.id)}
           canStamp={game.canStamp(openPoi.id)}
           uncertain={game.uncertain}
