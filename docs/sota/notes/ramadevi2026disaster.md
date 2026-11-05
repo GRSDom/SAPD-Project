@@ -1,13 +1,11 @@
 # ramadevi2026disaster
 
-> **DRAFT: not verified.** Delete this line once a team member has checked every quote and claim against the paper (remove it only if the note was written by hand from the full text).
-
 - **Reference:** N. Ramadevi, Seelam Hima Bindu, A. Veneela, M. V. Subramanyam, C. Shoba Bindu, Farooq Sunar Mahammad. "A Disaster Management System with Offline OSM Caching, Conflict-Aware Synchronization, and QR Code based Emergency Location". In *Proceedings of the 6th International Conference on Soft Computing for Security Applications (ICSCSA 2026)*, IEEE, pp. 344-351, August 2026. (Metadata from Zotero item URA6Z7H3.)
 - **DOI / URL:** 10.1109/ICSCSA69367.2026.11708139 / https://ieeexplore.ieee.org/document/11708139/
 - **Stream:** S2
 - **Peer-reviewed:** unknown (conference proceedings indexed in IEEE Xplore, per Zotero metadata; the paper says nothing about a review process and the conference was not checked)
 - **Read by:** Claude (AI draft), full text, 2026-10-27
-- **Verified by:**
+- **Verified by:** samupiras (verification date not known; recorded 2026-10-28 by the team)
 
 Page numbers below are PDF pages (1-8); the printed pages are 344-351 (PDF p. 3 is printed 346). The text layer interleaves the two columns, so Fig. 3 and the tables were also read on page images. Every quote below was located with `--find` in phrase mode on the page given, except the abstract sentence of p. 1, which is quoted from the Zotero abstract.
 

@@ -5,7 +5,7 @@
 - **Stream:** S4
 - **Peer-reviewed:** yes (journal article in IEEE Access; p. 1 names an associate editor who approved the manuscript for publication)
 - **Read by:** Claude (AI draft), full text, 2026-10-20
-- **Verified by:**
+- **Verified by:** Domenico Grasso, Samuel Piras (verification date not known; recorded 2026-11-05 at Domenico Grasso's confirmation)
 
 Page numbers below are PDF pages (1-16); the journal page is the PDF page plus 63724 (PDF p. 2 is journal p. 63726).
 
