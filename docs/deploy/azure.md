@@ -74,14 +74,20 @@ exit                      # log in again so the docker group applies
 3. Open `https://sapd-lucera.<REGION>.cloudapp.azure.com`. The first request takes a few seconds while Caddy gets the certificate. Check `https://.../api/health`.
 4. Measure memory while a few people play: `ssh ... "docker stats --no-stream"` and `free -m`. If the swap is being used heavily or a container is restarted (`docker compose ps`), the VM is too small: see ADR 0009.
 
-## 6. Automatic deploys from GitHub (optional, after step 5 works)
+## 6. Automatic deploys (after step 5 works)
 
-**Read this first:** the deploy job connects over SSH from GitHub's runners, whose addresses change, so it cannot reach a VM whose port 22 is open to the operator's IP only (the setting recommended in step 2). For the beta the safer choice is to keep 22 restricted and deploy by hand with `deploy.sh`; turn the automatic deploy on only if you accept opening 22 to the internet with key-only login (no passwords), and then add a brute-force guard such as `fail2ban`.
+The VM updates itself: every five minutes it checks GitHub Container Registry and, if a merge to `main` published new images, restarts the stack with them (ADR 0009). No port has to be opened and no key goes to GitHub.
 
-1. On your computer create a **dedicated** SSH key pair for CI (`ssh-keygen -t ed25519 -f sapd-deploy -C github-deploy -N ""`), add the `.pub` to `/home/sapd/.ssh/authorized_keys` on the VM, and keep the private file only for the next step.
-2. GitHub > Settings > Environments > New environment `production` (optionally "Required reviewers": the other teammate).
-3. Repository secrets (Settings > Secrets and variables > Actions): `AZURE_VM_HOST` (the DNS name), `AZURE_VM_USER` (`sapd`), `AZURE_VM_SSH_KEY` (the private key file's content), `AZURE_VM_HOST_KEY` (the output of `ssh-keyscan -t ed25519 sapd-lucera.<REGION>.cloudapp.azure.com`, checked against the key the VM shows at your first login).
-4. Repository variable `DEPLOY_ENABLED` = `true`. From now on a merge to `main` publishes the images and deploys them; set it back to `false` to stop.
+1. Copy the scripts if the VM has an older copy: `scp -r deploy docker-compose.yml docker-compose.prod.yml sapd@<VM>:/opt/sapd/`.
+2. Make sure `.env.prod` has `IMAGE_TAG=latest` (`/opt/sapd/deploy/deploy.sh latest` sets it and deploys).
+3. Install the timer once: `cd /opt/sapd && sudo sh deploy/install-auto-update.sh`.
+4. Check it: `systemctl list-timers sapd-auto-update.timer` shows the next run; `journalctl -u sapd-auto-update -n 50` shows what each run did ("updated: api healthy" after a merge, nothing when there was nothing new).
+
+Day to day:
+- **Release:** approve and merge the pull request. Within about ten minutes (the image build plus the next check) the VM runs it.
+- **Roll back or pause:** `/opt/sapd/deploy/deploy.sh <previous commit hash>`: the stack goes back to that version and the automatic updates pause while the tag is pinned. **Resume:** `/opt/sapd/deploy/deploy.sh latest`.
+- **Changed Compose files, Caddyfile or scripts** are not pulled automatically: copy them with `scp` as in step 5.
+- **Stop the automatic updates for good:** `sudo systemctl disable --now sapd-auto-update.timer`.
 
 ## 7. Backups
 
@@ -100,7 +106,7 @@ Once steps 1 to 3 are done, send: the region, the DNS name of the VM, the VM siz
 
 ## Updating and rolling back
 
-- Update: merge to `main`, then (automatic, or) `ssh ... "/opt/sapd/deploy/deploy.sh <new commit hash>"`.
-- Roll back: the same command with the previous hash.
+- Update: merge to `main`; the VM picks it up by itself (step 6), or run `ssh ... "/opt/sapd/deploy/deploy.sh <new commit hash>"`.
+- Roll back: `deploy.sh <previous hash>` (it pauses the automatic updates until `deploy.sh latest`).
 - Logs: `ssh ... "cd /opt/sapd && docker compose -f docker-compose.yml -f docker-compose.prod.yml logs --tail 100 api"`.
 - Stop everything: `docker compose -f docker-compose.yml -f docker-compose.prod.yml down` (keeps the data; `down -v` deletes it).
