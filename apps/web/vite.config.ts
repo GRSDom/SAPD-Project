@@ -31,15 +31,15 @@ export default defineConfig({
         start_url: "/",
         theme_color: "#0f766e",
         background_color: "#ffffff",
-        // Aggiunte le icone della PWA che puntano al tuo logo
+        // PWA icons: square, 192 and 512 px
         icons: [
           {
-            src: "/photos/logopiccolo.png",
+            src: "/icons/icon-192.png",
             sizes: "192x192",
             type: "image/png",
           },
           {
-            src: "/photos/logopiccolo.png",
+            src: "/icons/icon-512.png",
             sizes: "512x512",
             type: "image/png",
           }
