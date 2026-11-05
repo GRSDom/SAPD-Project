@@ -9,16 +9,15 @@ Names used below are examples: `sapd-rg` (resource group), `sapd-vm`, `sapd-luce
 1. Merge PR #40 (it carries the API with the JWT guard and the secrets the stack needs) and the PR that adds this runbook. `main` must build.
 2. Decide who is the operator (the person whose subscription pays and who has SSH access).
 
-## 1. Region and size (portal: Virtual machines > Create, or `az`)
+## 1. Region and size (do this before creating anything)
 
-1. Find a region where the subscription is allowed to create `Standard_B2ats_v2` and a premium disk. With the Azure CLI (`brew install azure-cli`, `az login`):
-   ```bash
-   az vm list-skus --location italynorth --size Standard_B2ats_v2 --output table
-   ```
-   An empty `Restrictions` column means it is available. The team's subscription offers it in `swedencentral`; otherwise try `italynorth`, `westeurope`, `germanywestcentral`. Student subscriptions often restrict regions: the portal's region list only shows the allowed ones.
-2. **What the team found:** `Standard_B2ats_v2` (the one in the free grant) is available in **Sweden Central** (`swedencentral`) and not in the region first tried. It is the size and region used below, with the DNS name `sapd-lucera.swedencentral.cloudapp.azure.com`. If it disappears, try in this order: `Standard_B2pts_v2` (Arm; image "Ubuntu Server 24.04 LTS **Arm64**", the images are built for both architectures), `Standard_B2ts_v2` (Intel, 8.76 USD a month in the team's portal, paid from the credit), then a size with more memory such as `Standard_B2ls_v2` (4 GiB; read its price first).
-   To see what the subscription allows: (a) portal > Virtual machines > Create > **Size** > "See all sizes", filter "B-series", and read the restriction note of each; (b) portal > Policy > Assignments > "Allowed resource deployment regions" lists the regions you may use; (c) CLI, per region: `az vm list-skus --location <region> --resource-type virtualMachines --query "[?starts_with(name,'Standard_B') && length(restrictions)==\`0\`].name" --output tsv`.
-   Before pressing Create, read the **estimated cost** on the "Review + create" page: the VM and the disk should show as free or very small, the public IP about 3.6 USD a month. If the disk shows a higher price than expected, choose Standard SSD instead of Premium.
+**The region must pass two different checks, and the size picker only shows the second.** (a) The subscription's **policy** decides where resources may be created: on the team's first try the deployment of everything (VM, network, IP, security group) failed with `RequestDisallowedByAzure` for **Sweden Central**, even though the size picker showed `B2ats_v2` there. (b) The **size** must be offered in that region.
+
+1. Read the allowed regions: portal > **Policy** > Authoring > **Assignments** > open the assignment that restricts regions (its name mentions "regions" or "locations", for example "Allowed resource deployment regions") > **Parameters** > the list of allowed locations. (With the Azure CLI: `az policy assignment list --output json` and look for the allowed locations in `parameters`.)
+2. For each allowed region, check the size (CLI: `az vm list-skus --location <region> --size Standard_B2ats_v2 --output table`; an empty `Restrictions` column means available; or the portal's VM size picker with that region selected). Prefer an EU region (the data stays in the EU); among them the closest to Lucera, for example Italy North, then West Europe, Germany West Central, France Central.
+3. If `Standard_B2ats_v2` is not available in any allowed EU region, try in this order: `Standard_B2pts_v2` (Arm; image "Ubuntu Server 24.04 LTS **Arm64**", the images are built for both architectures), `Standard_B2ts_v2` (Intel, 8.76 USD a month in the team's portal in one region, paid from the credit), `Standard_B1s`, then more memory with `Standard_B2ls_v2` (4 GiB; read its price first).
+4. If no allowed region is in the EU, stop and decide together: either accept a non-EU allowed region for a beta with no personal data beyond a nickname and an email (then say so in the privacy notice), or ask the university's Azure administrator or Microsoft support to allow another region. Do not create anything yet.
+5. Before pressing Create, read the **estimated cost** on "Review + create": the VM and the disk should show as free or very small, the public IP about 3.6 USD a month. If the disk shows a higher price than expected, choose Standard SSD instead of Premium.
 
 ## 2. Resources (portal or CLI)
 
