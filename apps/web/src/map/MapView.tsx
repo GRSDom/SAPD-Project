@@ -89,7 +89,7 @@ function poiElement(id: string, name: string, onSelect: () => void): HTMLDivElem
   const innerContent = `
     <img 
       class="poi__photo" 
-      src="${import.meta.env.BASE_URL}photos/${id}.jpg" 
+      src="${import.meta.env.BASE_URL}photos/${id}.webp" 
       alt="${name}" 
       onerror="this.outerHTML='<div class=\\'poi__glyph\\'>🏛️</div>'" 
     />
