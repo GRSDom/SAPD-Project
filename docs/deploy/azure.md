@@ -31,8 +31,8 @@ Portal: create a **Resource group** `sapd-rg` in `<REGION>`, then **Virtual mach
 | Authentication | SSH public key (create a new key pair and download it; keep the private key only on the operator's computer) |
 | Username | `sapd` |
 | OS disk | Premium SSD, 64 GiB (the free P6) |
-| Public IP | Standard SKU, static; set a DNS name label `sapd-lucera` (gives `sapd-lucera.<REGION>.cloudapp.azure.com`) |
-| Network security group | allow **80** and **443** from anywhere; allow **22** only from the operator's public IP (check it at https://ifconfig.me); no other inbound rule |
+| Public IP | Standard SKU, static, IPv4, name `sapd-vm-ip`; the availability zone must be the **same as the VM's** (or "no zone" for both). The DNS name label is not asked in the VM wizard: after creation open the IP resource > Configuration > DNS name label `sapd-lucera` (gives `sapd-lucera.<REGION>.cloudapp.azure.com`) |
+| Network security group | name `sapd-vm-nsg`; in the wizard's "Create network security group" dialog edit the default `default-allow-ssh` rule so its **source is "IP addresses" with the operator's public IP /32** (check it at https://ifconfig.me), then add inbound rules **allow-http** (TCP 80) and **allow-https** (TCP 443), source Any, action Allow; no other inbound rule, no outbound rule needed |
 | Auto-shutdown | off |
 
 The same with the CLI (review before running; it creates billable resources). For an Arm size use the image `Canonical:ubuntu-24_04-lts:server-arm64`:
@@ -76,6 +76,8 @@ exit                      # log in again so the docker group applies
 4. Measure memory while a few people play: `ssh ... "docker stats --no-stream"` and `free -m`. If the swap is being used heavily or a container is restarted (`docker compose ps`), the VM is too small: see ADR 0009.
 
 ## 6. Automatic deploys from GitHub (optional, after step 5 works)
+
+**Read this first:** the deploy job connects over SSH from GitHub's runners, whose addresses change, so it cannot reach a VM whose port 22 is open to the operator's IP only (the setting recommended in step 2). For the beta the safer choice is to keep 22 restricted and deploy by hand with `deploy.sh`; turn the automatic deploy on only if you accept opening 22 to the internet with key-only login (no passwords), and then add a brute-force guard such as `fail2ban`.
 
 1. On your computer create a **dedicated** SSH key pair for CI (`ssh-keygen -t ed25519 -f sapd-deploy -C github-deploy -N ""`), add the `.pub` to `/home/sapd/.ssh/authorized_keys` on the VM, and keep the private file only for the next step.
 2. GitHub > Settings > Environments > New environment `production` (optionally "Required reviewers": the other teammate).
