@@ -9,7 +9,10 @@ interface Props {
 }
 
 /** Runs the quiz of one place: feedback after each answer (text and icon, not colour alone) and a summary. */
-export function QuizRunner({ poi, questions, onAnswer, onClose }: Props) {
+export function QuizRunner({ poi, questions: offered, onAnswer, onClose }: Props) {
+  // The questions of this sitting are fixed when the quiz opens: each answer changes what game-core
+  // would offer next (the open attempt shrinks), and the runner must not skip ahead because of it.
+  const [questions] = useState(offered);
   const [index, setIndex] = useState(0);
   const [choice, setChoice] = useState<number>();
   const [right, setRight] = useState(0);

@@ -8,8 +8,11 @@ export interface FactRepository {
   save(playerId: string, entries: readonly OutboxEntry[]): Promise<void>;
   /** Erases every fact of the player (the right to erasure when an account is deleted). */
   deleteAll(playerId: string): Promise<void>;
-  /** Recupera le statistiche mensili per la classifica */
-  getMonthlyStats(startOfMonth: Date): Promise<{ player_id: string, stamped_count: number, quiz_count: number }[]>;
+  /**
+   * Every fact of every player who has at least one fact dated `since` or later: the ranking needs
+   * the whole history of those players (a quiz answer counts only for a place stamped, maybe earlier).
+   */
+  loadActiveSince(since: Date): Promise<ReadonlyMap<string, readonly ProgressFact[]>>;
 }
 
 export const FACT_REPOSITORY = "FACT_REPOSITORY";
@@ -34,24 +37,13 @@ export class InMemoryFactRepository implements FactRepository {
     return Promise.resolve();
   }
 
-  getMonthlyStats(startOfMonth: Date): Promise<{ player_id: string, stamped_count: number, quiz_count: number }[]> {
-    const stats: { player_id: string, stamped_count: number, quiz_count: number }[] = [];
-
-    for (const [playerId, factsMap] of this.byPlayer.entries()) {
-      let stamped_count = 0;
-      let quiz_count = 0;
-      for (const fact of factsMap.values()) {
-        const factDate = new Date(fact.at);
-        if (factDate >= startOfMonth) {
-          if (fact.type === "poi:visited") stamped_count++;
-          if (fact.type === "quiz:answered") quiz_count++;
-        }
-      }
-      if (stamped_count > 0 || quiz_count > 0) {
-        stats.push({ player_id: playerId, stamped_count, quiz_count });
-      }
+  loadActiveSince(since: Date): Promise<ReadonlyMap<string, readonly ProgressFact[]>> {
+    const from = since.getTime();
+    const active = new Map<string, readonly ProgressFact[]>();
+    for (const [playerId, facts] of this.byPlayer) {
+      const all = [...facts.values()];
+      if (all.some((f) => Date.parse(f.at) >= from)) active.set(playerId, all);
     }
-
-    return Promise.resolve(stats);
+    return Promise.resolve(active);
   }
 }

@@ -1,17 +1,13 @@
 import { Controller, Get, Inject, Injectable, UseGuards } from "@nestjs/common";
+import { luceraContentById, monthStartUtc, rankPlayers } from "@sapd/game-core";
 import { CurrentPlayer, JwtAuthGuard, type AuthenticatedPlayer } from "../auth/jwt-auth.guard.js";
 import { FACT_REPOSITORY, type FactRepository } from "../sync/factRepository.js";
 import { USER_REPOSITORY } from "../auth/auth.tokens.js";
 import type { UserRepository } from "../auth/userRepository.js";
 
-export interface StatRow {
-    player_id: string;
-    stamped_count: number;
-    quiz_count: number;
-}
-
 /** One row of the ranking. The player id is never published: `isMe` tells the client which row is its own. */
 export interface LeaderboardEntry {
+    rank: number;
     isMe: boolean;
     points: number;
     stampedCount: number;
@@ -20,6 +16,9 @@ export interface LeaderboardEntry {
     avatarId: string;
 }
 
+/** Rows published by the ranking (the caller's own row is added when it is further down). */
+export const LEADERBOARD_SIZE = 20;
+
 @Injectable()
 export class LeaderboardService {
     constructor(
@@ -27,22 +26,22 @@ export class LeaderboardService {
         @Inject(USER_REPOSITORY) private readonly userRepository: UserRepository
     ) { }
 
-    async getMonthlyLeaderboard(currentPlayerId: string) {
-        const startOfMonth = new Date();
-        startOfMonth.setDate(1);
-        startOfMonth.setHours(0, 0, 0, 0);
-
-        const stats: StatRow[] = await this.factRepository.getMonthlyStats(startOfMonth);
+    /**
+     * The ranking of the current calendar month (UTC), computed with the game-core scoring rule
+     * (ADR 0010): the same points the players see on their phones. Only the best
+     * LEADERBOARD_SIZE rows are published, plus the caller's own row if it is further down.
+     */
+    async getMonthlyLeaderboard(currentPlayerId: string, now: Date = new Date()) {
+        const facts = await this.factRepository.loadActiveSince(monthStartUtc(now));
+        const ranking = rankPlayers(facts, luceraContentById, monthStartUtc(now));
+        const shown = ranking.filter((r, i) => i < LEADERBOARD_SIZE || r.playerId === currentPlayerId);
 
         const leaderboard: LeaderboardEntry[] = await Promise.all(
-            stats.map(async (row: StatRow) => {
-                const points = (row.stamped_count * 100) + (row.quiz_count * 50);
-
+            shown.map(async (r) => {
                 let nickname = "Esploratore";
                 let avatarId = "esploratore";
-
                 try {
-                    const player = await this.userRepository.findById(row.player_id);
+                    const player = await this.userRepository.findById(r.playerId);
                     if (player) {
                         nickname = player.nickname || nickname;
                         avatarId = player.avatar_id || avatarId;
@@ -51,27 +50,19 @@ export class LeaderboardService {
                     // The row keeps its default nickname: one unreadable player must not fail the ranking.
                     void error;
                 }
-
                 return {
-                    isMe: row.player_id === currentPlayerId,
-                    points,
-                    stampedCount: row.stamped_count,
-                    quizCount: row.quiz_count,
+                    rank: r.rank,
+                    isMe: r.playerId === currentPlayerId,
+                    points: r.points,
+                    stampedCount: r.stamps,
+                    quizCount: r.correctAnswers,
                     nickname,
                     avatarId,
                 };
             })
         );
 
-        // Ordina per punti decrescenti
-        leaderboard.sort((a: LeaderboardEntry, b: LeaderboardEntry) => b.points - a.points);
-
-        // Assegna la posizione reale (rank) a TUTTI i giocatori
-        return leaderboard.map((entry: LeaderboardEntry, index: number) => ({
-            rank: index + 1,
-            ...entry,
-            badge: index === 0 ? "👑 Leader" : undefined
-        }));
+        return leaderboard.map((entry) => ({ ...entry, badge: entry.rank === 1 ? "👑 Leader" : undefined }));
     }
 }
 

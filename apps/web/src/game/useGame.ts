@@ -15,6 +15,9 @@ import {
   luceraPois,
   luceraCentreLoop,
   luceraContentById,
+  monthStartUtc,
+  quizState,
+  scoreSince,
   type Clock,
   type CompassSample,
   type GeofenceEvent,
@@ -28,6 +31,8 @@ import {
   type Progress,
   type ProgressFact,
   type Question,
+  type QuizState,
+  type Score,
 } from "@sapd/game-core";
 
 import { browserIds } from "../adapters/browserIds";
@@ -41,27 +46,6 @@ import { simulatedLocation } from "../adapters/simulatedLocation";
 const systemClock: Clock = { now: () => new Date() };
 
 const IDLE_SYNC: SyncState = { status: "idle", pending: 0, refused: 0, request: () => undefined };
-
-function mergeFacts(existing: readonly ProgressFact[], incoming: readonly ProgressFact[]): ProgressFact[] {
-  const map = new Map<string, ProgressFact>();
-
-  const getKey = (f: ProgressFact): string => {
-    if (f.type === "poi:visited") return `visit:${f.poiId}`;
-    return `answer:${f.poiId}:${f.questionId}`;
-  };
-
-  for (const f of existing) {
-    map.set(getKey(f), f);
-  }
-  for (const f of incoming) {
-    const key = getKey(f);
-    if (!map.has(key)) {
-      map.set(key, f);
-    }
-  }
-
-  return Array.from(map.values());
-}
 
 // 1. Cerca il VERO ID Utente dal sistema Auth
 function getRealPlayerId(): string {
@@ -111,6 +95,12 @@ export interface GameState {
   readonly heading: number;
   readonly inRange: Poi | undefined;
   readonly progress: Progress;
+  /** Points, stamps and right answers since the first game (the profile). */
+  readonly total: Score;
+  /** Points, stamps and right answers earned this calendar month (UTC), as the ranking counts them. */
+  readonly monthly: Score;
+  /** Whether the quiz of a place can be played now, and which questions (ADR 0010). */
+  readonly quizFor: (poiId: string) => QuizState;
   readonly next: { readonly poi: Poi; readonly meters: number } | undefined;
   readonly metersTo: (poiId: string) => number | undefined;
   readonly canStamp: (poiId: string) => boolean;
@@ -231,29 +221,14 @@ export function useGame(devOverridePosition?: Position): GameState {
 
   useEffect(() => {
     let cancelled = false;
-    // Svuota temporaneamente lo stato dei fatti quando cambia il database
     setFacts([]);
     setLoaded(false);
     setSaveError(false);
-
-    // Backup isolato per utente
-    const backupKey = `sapd_facts_backup_${storageId || "anonimo"}`;
-    let localBackupFacts: ProgressFact[] = [];
-
+    // Earlier builds kept a second copy of the facts in localStorage; IndexedDB is the only store now (ADR 0005).
     try {
-      const emergencyBackup = localStorage.getItem(backupKey);
-      if (emergencyBackup) {
-        const parsed = JSON.parse(emergencyBackup);
-        if (Array.isArray(parsed)) {
-          localBackupFacts = parsed;
-        }
-      }
-    } catch (e) {
-      console.error("Errore lettura backup offline", e);
-    }
-
-    if (localBackupFacts.length > 0) {
-      setFacts((prev) => mergeFacts(prev, localBackupFacts));
+      localStorage.removeItem(`sapd_facts_backup_${storageId || "anonimo"}`);
+    } catch {
+      // storage blocked: nothing to clean
     }
 
     if (!store) {
@@ -263,14 +238,7 @@ export function useGame(devOverridePosition?: Position): GameState {
 
     store
       .loadFacts()
-      .then((saved) => {
-        if (cancelled) return;
-        setFacts((prev) => {
-          const merged = mergeFacts(prev, saved || []);
-          localStorage.setItem(backupKey, JSON.stringify(merged));
-          return merged;
-        });
-      })
+      .then((saved) => !cancelled && setFacts(saved))
       .catch(() => !cancelled && setSaveError(true))
       .finally(() => !cancelled && setLoaded(true));
 
@@ -280,7 +248,8 @@ export function useGame(devOverridePosition?: Position): GameState {
     };
   }, [store, storageId]);
 
-  const reloadFacts = useCallback(() => void store?.loadFacts().then((loaded) => setFacts((prev) => mergeFacts(prev, loaded))), [store]);
+  // The server refused some facts: they were removed from the store, so load the facts again.
+  const reloadFacts = useCallback(() => void store?.loadFacts().then(setFacts), [store]);
 
   const syncStore = store;
   const realSync = useSync(source === "demo" ? undefined : syncStore, httpApiClient, playerId, loaded, reloadFacts);
@@ -290,35 +259,25 @@ export function useGame(devOverridePosition?: Position): GameState {
 
   const record = useCallback(
     (fact: ProgressFact) => {
-      const backupKey = `sapd_facts_backup_${storageId || "anonimo"}`;
-
-      setFacts((prevFacts) => {
-        const updated = mergeFacts(prevFacts, [fact]);
-        try {
-          localStorage.setItem(backupKey, JSON.stringify(updated));
-        } catch (e) {
-          console.error("Errore salvataggio backup offline", e);
-        }
-        return updated;
-      });
-
+      setFacts((f) => (f.some((x) => x.id === fact.id) ? f : [...f, fact]));
       store
         ?.appendFact(fact)
-        .then(() => {
-          requestSync();
-        })
+        .then(requestSync)
         .catch(() => setSaveError(true));
     },
-    [store, requestSync, storageId],
+    [store, requestSync],
   );
 
   const reset = useCallback(async () => {
     await store?.clearFacts();
-    localStorage.removeItem(`sapd_facts_backup_${storageId || "anonimo"}`);
     setFacts([]);
-  }, [store, storageId]);
+  }, [store]);
 
   const progress = useMemo(() => deriveProgress(facts, luceraContentById), [facts]);
+  // The ranking is monthly (ADR 0010): the same rule the server uses, on this device's facts.
+  const total = useMemo(() => scoreSince(facts, luceraContentById), [facts]);
+  const monthly = useMemo(() => scoreSince(facts, luceraContentById, monthStartUtc(systemClock.now())), [facts]);
+  const quizFor = useCallback((poiId: string) => quizState(facts, luceraContentById.get(poiId), poiId, systemClock.now()), [facts]);
   const position = useMemo<Position | undefined>(() => (fix ? { lat: fix.lat, lon: fix.lon } : undefined), [fix]);
   const uncertain = !!fix && !isUsableFix(fix);
 
@@ -406,12 +365,15 @@ export function useGame(devOverridePosition?: Position): GameState {
       heading,
       inRange: luceraPois.find((p) => p.id === inRangeId),
       progress,
+      total,
+      monthly,
+      quizFor,
       next,
       metersTo,
       canStamp,
       stamp,
       answer,
     }),
-    [source, loaded, saveError, reset, sync.status, sync.pending, sync.refused, startLocation, locationError, fix, position, uncertain, heading, inRangeId, progress, next, metersTo, canStamp, stamp, answer],
+    [source, loaded, saveError, reset, sync.status, sync.pending, sync.refused, startLocation, locationError, fix, position, uncertain, heading, inRangeId, progress, total, monthly, quizFor, next, metersTo, canStamp, stamp, answer],
   );
 }

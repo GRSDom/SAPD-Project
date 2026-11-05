@@ -27,6 +27,13 @@ interface Row {
   rules_version: number;
 }
 
+const toFact = (r: Row): ProgressFact => {
+  const base = { id: r.id, poiId: r.poi_id, at: r.at.toISOString(), rulesVersion: r.rules_version };
+  return r.type === "poi:visited"
+    ? { type: "poi:visited", ...base }
+    : { type: "quiz:answered", ...base, questionId: r.question_id ?? "", choice: r.choice ?? -1 };
+};
+
 /**
  * PostgreSQL adapter. No position is ever stored: a fact only says that a player visited a
  * place or answered a question (ADR 0005). \`ON CONFLICT DO NOTHING\` on (player, id) makes
@@ -55,12 +62,7 @@ export class PostgresFactRepository implements FactRepository {
       "SELECT id, type, poi_id, question_id, choice, at, rules_version FROM facts WHERE player_id = $1 ORDER BY received_at, seq",
       [playerId],
     );
-    return rows.map((r): ProgressFact => {
-      const base = { id: r.id, poiId: r.poi_id, at: r.at.toISOString(), rulesVersion: r.rules_version };
-      return r.type === "poi:visited"
-        ? { type: "poi:visited", ...base }
-        : { type: "quiz:answered", ...base, questionId: r.question_id ?? "", choice: r.choice ?? -1 };
-    });
+    return rows.map(toFact);
   }
 
   async save(playerId: string, entries: readonly OutboxEntry[]): Promise<void> {
@@ -95,20 +97,17 @@ export class PostgresFactRepository implements FactRepository {
     }
   }
 
-  /** Recupera le statistiche di tutti i giocatori a partire da una data specifica (es. inizio mese) */
-  async getMonthlyStats(startOfMonth: Date): Promise<{ player_id: string, stamped_count: number, quiz_count: number }[]> {
+  async loadActiveSince(since: Date): Promise<ReadonlyMap<string, readonly ProgressFact[]>> {
     await this.init();
-    const { rows } = await this.pool.query(
-      `SELECT 
-         player_id,
-         CAST(COUNT(*) FILTER (WHERE type = 'poi:visited') AS INTEGER) as stamped_count,
-         CAST(COUNT(*) FILTER (WHERE type = 'quiz:answered') AS INTEGER) as quiz_count
-       FROM facts 
-       WHERE at >= $1
-       GROUP BY player_id`,
-      [startOfMonth]
+    const { rows } = await this.pool.query<Row & { player_id: string }>(
+      `SELECT player_id, id, type, poi_id, question_id, choice, at, rules_version FROM facts
+       WHERE player_id IN (SELECT DISTINCT player_id FROM facts WHERE at >= $1)
+       ORDER BY player_id, received_at, seq`,
+      [since],
     );
-    return rows;
+    const byPlayer = new Map<string, ProgressFact[]>();
+    for (const r of rows) (byPlayer.get(r.player_id) ?? byPlayer.set(r.player_id, []).get(r.player_id)!).push(toFact(r));
+    return byPlayer;
   }
 
   async deleteAll(playerId: string): Promise<void> {
