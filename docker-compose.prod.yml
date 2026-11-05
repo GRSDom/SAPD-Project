@@ -15,6 +15,8 @@ services:
     restart: always
     ports: !reset []
     environment:
+      # Caddy and nginx stand in front of the API: the rate limits must see the player's address.
+      TRUST_PROXY_HOPS: 2
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set the JWT secrets in .env.prod}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set the JWT secrets in .env.prod}
 
