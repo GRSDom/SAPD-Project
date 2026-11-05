@@ -1,13 +1,11 @@
 # larsen2026radai
 
-> **DRAFT: not verified.** Delete this line once a team member has checked every quote and claim against the paper (remove it only if the note was written by hand from the full text).
-
 - **Reference:** Oliver Aleksander Larsen, Mahyar T. Moghaddam, "RAD-AI: Rethinking Architecture Documentation for AI-Augmented Ecosystems", 2026 IEEE 23rd International Conference on Software Architecture Companion (ICSA-C), June 2026, pp. 229-236 (Zotero item `SLPRZK9K`)
 - **DOI / URL:** 10.1109/ICSA-C68850.2026.00054 / https://ieeexplore.ieee.org/document/11641201/
 - **Stream:** S4
 - **Peer-reviewed:** unknown (Zotero itemType is conference paper, in the ICSA-C companion proceedings; the text does not describe a review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-27
-- **Verified by:**
+- **Verified by:** samupiras (verification date not known; recorded 2026-10-28 by the team)
 
 Page numbers below are PDF pages (1-8); the printed page number is the PDF page plus 228 (PDF p. 3 is printed p. 231, checked on the page image). Every quote was confirmed with `zotero-cli read SLPRZK9K --find`. Table I and Table II (p. 3) were read as an image; Table VI (p. 6) comes from the text layer. The paper's name for the framework is RAD-AI; the title in the Zotero record is "RAD-AI: Rethinking Architecture Documentation for AI-Augmented Ecosystems".
 

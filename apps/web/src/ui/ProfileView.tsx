@@ -3,6 +3,8 @@ import { AVATAR_LIST, AnimatedAvatar } from "./avatars";
 import { apiUpdateProfile, apiChangePassword, apiDeleteAccount, type Player } from "../auth/authClient";
 import { LoadingScreen } from "./LoadingScreen"; // <-- IMPORTAZIONE AGGIUNTA
 
+const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
 interface Props {
   readonly player: Player;
   readonly playerPoints: number;
@@ -66,9 +68,10 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
       onUpdatePlayer(tokens.player);
       setProfileSaved(true);
       setTimeout(() => setProfileSaved(false), 3000);
-    } catch (err: any) {
-      const errorText = (err.message || "").toLowerCase();
-      let friendlyMsg = err.message || "Errore durante il salvataggio.";
+    } catch (err) {
+      const message = errorMessage(err);
+      const errorText = message.toLowerCase();
+      let friendlyMsg = message || "Errore durante il salvataggio.";
 
       if (errorText.includes("nickname") || errorText.includes("username")) {
         friendlyMsg = "Nickname già presente, utilizzane un altro.";
@@ -93,8 +96,8 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
       onUpdatePlayer(tokens.player);
       setAvatarSaved(true);
       setTimeout(() => setAvatarSaved(false), 3000);
-    } catch (err: any) {
-      setAvatarError(err.message);
+    } catch (err) {
+      setAvatarError(errorMessage(err));
     } finally {
       setIsSaving(false); // <-- Ferma il caricamento
     }
@@ -117,8 +120,8 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
       setPasswordMsg({ type: "success", text: "Password aggiornata con successo!" });
       setOldPassword(""); setNewPassword(""); setConfirmPassword("");
       setTimeout(() => setPasswordMsg(null), 4000);
-    } catch (err: any) {
-      setPasswordMsg({ type: "error", text: err.message });
+    } catch (err) {
+      setPasswordMsg({ type: "error", text: errorMessage(err) });
     } finally {
       setIsSaving(false); // <-- Ferma il caricamento
     }
@@ -134,8 +137,8 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
       setDelMsg({ type: "success", text: "Account eliminato per sempre. Arrivederci!" });
       // Non togliamo isSaving qui, perché il redirect al logout interromperà tutto tra 2 secondi
       setTimeout(() => onLogout(), 2000);
-    } catch (err: any) {
-      setDelMsg({ type: "error", text: err.message });
+    } catch (err) {
+      setDelMsg({ type: "error", text: errorMessage(err) });
       setIsSaving(false);
     }
   };

@@ -1,13 +1,11 @@
 # shin2017narrative
 
-> **DRAFT: not verified.** Delete this line once a team member has checked every quote and claim against the paper (remove it only if the note was written by hand from the full text).
-
 - **Reference:** J. Shin, J. Kim, W. Woo. "Narrative design for Rediscovering Daereungwon: A location-based augmented reality game". 2017 IEEE International Conference on Consumer Electronics (ICCE), pp. 384-387, January 2017. (Zotero metadata, item `KV2NBNEK`.)
 - **DOI / URL:** 10.1109/ICCE.2017.7889364 / https://ieeexplore.ieee.org/document/7889364/
 - **Stream:** S1 (also touches S5, AR for heritage, but only as a design)
 - **Peer-reviewed:** unknown (IEEE conference proceedings per Zotero metadata; the paper itself does not state its review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-27
-- **Verified by:**
+- **Verified by:** samupiras (verification date not known; recorded 2026-10-28 by the team)
 
 Page convention: "p. N" is the page of the PDF file (1 to 4); the printed pages are 384 to 387. The text layer is readable for prose; Fig. 1 to 4 and Table 1 and 2 are garbled in the text and were not viewed as images: nothing in this note relies on them except the level table (Table 2), whose content is also described in prose on p. 4. All quotes below were confirmed on the stated page with `zotero-cli read KV2NBNEK --find`.
 

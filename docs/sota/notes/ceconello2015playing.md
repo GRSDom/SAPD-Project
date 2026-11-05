@@ -5,7 +5,7 @@
 - **Stream:** S1
 - **Peer-reviewed:** unknown (conference paper in the 2015 Digital Heritage proceedings, IEEE Xplore; neither the metadata nor the text says anything about a review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-20
-- **Verified by:**
+- **Verified by:** Domenico Grasso, Samuel Piras (verification date not known; recorded 2026-11-05 at Domenico Grasso's confirmation)
 
 Page numbers below are PDF pages (1-4). The PDF text layer is fine for prose; only Fig. 1 (D.Hunt screenshots) and Fig. 2 (game kit) are flagged as garbled and were not viewed as images: nothing in this note relies on them.
 

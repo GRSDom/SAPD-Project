@@ -1,249 +1,384 @@
-% State of the art -- DRAFT 2 (2026-10-28): round 2 notes added, all still AI drafts to verify.
-% Every claim comes from a reading note in docs/sota/notes/ and must stay traceable to it.
-% TODO markers = work still to do (round 2 reading, S5, verification by the team).
+% Not compiled on its own: main.tex \input's it. Compile (from docs/report/): latexmk -pdf main.tex
+% Stato dell'arte, in italiano (lingua di consegna).
+% Ogni affermazione proviene da una nota di lettura in docs/sota/notes/ e deve restare riconducibile ad essa.
 
-\section{State of the Art}
+\section{Stato dell'arte}
 \label{sec:sota}
 
-\subsection{Method}
+\subsection{Ambito}
+\label{sec:sota-scope}
+
+Il progetto è un gioco web per dispositivi mobili in cui i giocatori sbloccano storie,
+quiz e missioni raggiungendo fisicamente punti di interesse (POI) reali di una città,
+guadagnando punti, badge e posizioni nelle classifiche di squadra mentre imparano la
+storia di ciascun luogo. Due requisiti guidano l'architettura e, di conseguenza,
+questa rassegna: (i)~il gioco deve continuare a funzionare \emph{offline} e
+sincronizzare i progressi con il server al ritorno della connessione, gestendo i
+conflitti; (ii)~le posizioni dei giocatori devono essere confrontate con i
+\emph{geofence} attorno ai POI per attivare missioni, ricompense e sfide di squadra.
+Una terza esigenza, la separazione delle regole di gioco dalla piattaforma in modo che
+il client possa essere sostituito, motiva i pattern architetturali trattati nella
+Sezione~\ref{sec:sota-s4}. Per ogni area ci chiediamo che cosa è noto, con quale
+solidità è documentato e che cosa resta aperto.
+
+\subsection{Metodo}
 \label{sec:sota-method}
 
-We collected papers with Boolean search strings on IEEE Xplore, one per research
-stream, imported them into a shared Zotero library, and screened them on title and
-abstract. The survivors were read in full and summarised in one note each
-(claim, relevance to us, limitations). The limitations found in these notes are what
-positions our contribution (Section~\ref{sec:sota-gaps}).
+Abbiamo raccolto articoli con stringhe di ricerca booleane su IEEE Xplore, una per
+ciascun filone di ricerca, li abbiamo importati in una libreria Zotero condivisa e li
+abbiamo selezionati su titolo e abstract. Gli articoli rimasti sono stati letti per
+intero e riassunti in una nota ciascuno (tesi, rilevanza per noi, limiti). I limiti
+emersi da queste note posizionano il nostro contributo (Sezione~\ref{sec:sota-gaps}).
 
-The streams follow the architectural drivers of the project:
-\textbf{S1}~location-based and serious games for cultural heritage;
-\textbf{S2}~offline-first and local-first systems;
-\textbf{S3}~geofencing and location event processing;
-\textbf{S4}~architecture patterns and their documentation.
-Table~\ref{tab:sota-coverage} shows what the first round covers.
+I filoni seguono i requisiti architetturali del progetto:
+\textbf{S1}~giochi basati sulla posizione e serious game per i beni culturali;
+\textbf{S2}~sistemi offline-first e local-first;
+\textbf{S3}~geofencing ed elaborazione di eventi di posizione;
+\textbf{S4}~pattern architetturali e loro documentazione.
+La Tabella~\ref{tab:sota-coverage} riassume la copertura.
 
 \begin{table}[ht]
 \centering
-\caption{Search results (IEEE Xplore) and papers read; second-round papers were already in the shared library.}
+\caption{Risultati delle ricerche (IEEE Xplore) e articoli letti; parte degli articoli letti era già nella libreria condivisa.}
 \label{tab:sota-coverage}
 \begin{tabular}{llrr}
 \hline
-Stream & Topic & Results & Papers read \\
+Filone & Tema & Risultati & Articoli letti \\
 \hline
-S1 & Location-based heritage games & 7   & 5 \\
-S2 & Offline-first and local-first & 33  & 6 \\
-S3 & Geofencing and GPS noise      & 151 & 4 \\
-S4 & Hexagonal architecture, ADRs  & 39  & 10 \\
+S1 & Giochi sul territorio per i beni culturali & 7   & 7 \\
+S2 & Offline-first e local-first & 33  & 6 \\
+S3 & Geofencing, rumore GPS, barare, privacy & 151 & 7 \\
+S4 & Architettura esagonale, ADR  & 39  & 10 \\
 \hline
 \end{tabular}
 \end{table}
 
-\paragraph{Threats to validity.}
-The review rests on 25 papers; all searches so far used a single database (IEEE Xplore). ``No study found'' below always
-means none among the papers we found and read, never that none exists.
-% TODO: ACM DL and Google Scholar runs; update the table above with them.
+\paragraph{Minacce alla validità.}
+La rassegna si basa su 30 articoli e tutte le ricerche finora hanno usato un solo
+database (IEEE Xplore). «Non abbiamo trovato studi» significa sempre che nessuno degli
+articoli trovati e letti lo tratta, mai che non ne esistano.
 
-\subsection{Location-based serious games for cultural heritage}
+\subsection{Serious game basati sulla posizione per i beni culturali}
 \label{sec:sota-s1}
 
-Location-based games take players to real places. \citet{ceconello_playing_2015}
-describe two games set in downtown Milan to teach design culture to high-school
-students: a single-player GPS treasure hunt and a role-play game for teams of three
-that combines a smartphone with a paper map and a card deck. Both were built on an
-off-the-shelf mobile-learning platform. Players reported enjoyment and learning, and
-the physical tools helped social engagement in the team game, but the authors state
-that the data are not quantitatively significant.
-\citet{schneider_geogames_2017} compare a geogame that embeds a forest-management
-simulation with a digital treasure hunt in a field study with 264 secondary-school
-students: enjoyment did not differ significantly, and the simulation took only about
-3\% of the playing time, mostly spent walking. The study measures enjoyment and
-perceived autonomy, not learning gains.
-\citet{joson_manila_2022} present a 2D adventure on Manila landmarks as a substitute
-for school trips; the game is called ``offline'' only because it is a stand-alone
-mobile game, it does not use the player's real location, and the paper reports no
-evaluation. Two further papers are design proposals without evaluation.
-\citet{shin_narrative_2017} design the narrative of an AR game over three tombs at
-Daereungwon, with implementation and user evaluation ``left for future work''.
-\citet{goins_moving_2013} describe an indoor museum game on handheld devices whose
-content is preloaded (no network), whose teams are optional with no shared state,
-and where presence is proven by typing a code attached to a real object, not by a
-position.
+I giochi basati sulla posizione portano i giocatori in luoghi reali.
+\citet{ceconello_playing_2015} descrivono due giochi ambientati nel centro di Milano
+per insegnare la cultura del design a studenti di scuola superiore: una caccia al
+tesoro GPS per giocatore singolo e un gioco di ruolo per squadre da tre che combina
+smartphone, mappa cartacea e un mazzo di carte. Entrambi sono costruiti su una
+piattaforma di mobile learning già disponibile. I giocatori hanno riferito
+divertimento e apprendimento e gli strumenti fisici hanno favorito la socialità nel
+gioco di squadra, ma gli autori precisano che i dati non sono significativi dal punto
+di vista quantitativo.
+\citet{schneider_geogames_2017} confrontano un geogame che include una simulazione di
+gestione forestale con una caccia al tesoro digitale, in uno studio sul campo con 264
+studenti di scuola secondaria: il divertimento non differisce in modo significativo e
+la simulazione occupa circa il 3\% del tempo di gioco, per lo più speso camminando.
+Lo studio misura divertimento e autonomia percepita, non l'apprendimento.
+\citet{joson_manila_2022} presentano un'avventura 2D sui luoghi di Manila in
+sostituzione delle gite scolastiche; il gioco è detto «offline» solo perché è
+autonomo sul dispositivo, non usa la posizione reale del giocatore e l'articolo non
+riporta alcuna valutazione. Altri due articoli sono proposte di progettazione senza
+valutazione. \citet{shin_narrative_2017} progettano la narrazione di un gioco in
+realtà aumentata su tre tombe a Daereungwon, con implementazione e valutazione con gli
+utenti «lasciate a lavori futuri». \citet{goins_moving_2013} descrivono un gioco da
+museo al chiuso su dispositivi portatili, con contenuti precaricati (senza rete),
+squadre facoltative senza stato condiviso e presenza dimostrata digitando un codice
+associato a un oggetto reale, non da una posizione.
 
-\emph{Take-away.} These works describe design and education. None reports offline
-behaviour in the field, geofence radius or reliability, or synchronisation, and the
-evidence on learning is weak: self-reported feedback without a control group,
-enjoyment as the only measure, or no evaluation at all.
-% TODO: read Rubino 2015 and Jones 2019 (evaluated heritage games), see docs/sota/candidates-round2.md.
+Altri due articoli riportano una valutazione. \citet{rubino_integrating_2015} studiano
+un gioco narrativo per adolescenti in un palazzo storico, giocato su tablet con
+marcatori fisici da scansionare presso le opere (senza GPS). Con 37 volontari
+riportano un alto divertimento (media 5,68 su una scala a 7 punti) e, con un test di
+richiamo senza pre-test né gruppo di controllo, conoscenze per lo più superficiali;
+l'assenza di Wi-Fi nel museo ha portato gli autori a rinunciare alla condivisione
+sociale. \citet{jones_enthusiast_2019} valutano un gioco Android che sblocca una
+storia quando la posizione GPS del telefono cade entro un raggio di attivazione fissato
+dal curatore, con due prove sul campo informali e 30 questionari validi analizzati con
+codifica tematica e analisi del sentimento. I giocatori hanno segnalato, a parole,
+contenuti che comparivano e scomparivano al variare del segnale GPS e un primo
+rilevamento lento all'uscita da un edificio; l'articolo non indica il raggio in metri
+né dati d'errore e misura il valore percepito, non l'apprendimento.
 
-\subsection{Offline-first and local-first systems}
-\label{sec:sota-s2}
-
-\citet{kleppmann_local-first_2019} propose \emph{local-first} software: the primary
-copy of the data lives on the user's device and servers are secondary copies, so the
-application works offline. They state seven ideals, find that no existing approach
-(thin-client web apps, mobile apps with local storage, Firebase, CouchDB) meets all of
-them, and propose CRDTs as a foundation, with three prototypes built on Automerge.
-The target is collaborative documents.
-
-Eventual consistency alone does not protect application invariants.
-\citet{kohler_consistent_2025} present ConLoc, a Java system that, given invariants
-written as annotations and checked with an SMT solver, labels each method \emph{Weak}
-(safe to run locally and merge later) or \emph{Strong} (needs coordination across
-replicas). Mixed execution has lower latency and higher throughput than running
-everything as Strong while keeping the invariants. The setting is replicas of a Java
-program, not mobile clients with long disconnections.
-Application-specific conflict handling is older than CRDTs: in Bayou
-\citep{terry_managing_1995} every write carries a dependency check and a merge
-procedure, writes are tentative until a primary server commits them, and invariants
-such as exclusive slots or a minimum balance are enforced that way. The JSON CRDT of
-\citet{kleppmann_conflict-free_2017} merges nested maps and lists on the client but
-concedes that uniqueness constraints cannot be expressed with CRDTs.
-
-On the architectural side, \citet{turchyn_offline-first_2026} describe a three-layer
-offline-first PWA for teaching informatics in wartime Ukraine: a client with local
-persistence and an event queue, a service-worker cache layer, and an online layer for
-synchronisation. A pilot survey (33 pupils, 10 teachers, 5 experts) rates usability
-under unstable connectivity highly; the paper separates a core activity that works
-offline from extras that wait for the network, but does not describe how conflicts
-are handled. \citet{ramadevi_disaster_2026} add a conflict-aware synchronisation to
-an offline disaster-management app, resolving conflicts with a weighted score of
-freshness, timestamp consistency and verification; sync latency and success were
-measured on three phones with emulated networks, but the conflict mechanism itself
-was not evaluated and the records have no invariants.
-
-\emph{Take-away.} Domain-specific conflict handling is an established idea
-(Bayou); what we did not find is its adaptation to \emph{game progress}:
-local-first work targets documents, the invariant-preserving work targets
-replicated Java programs, and the offline PWAs have a queue or a heuristic score
-without a conflict policy tested against invariants. Evidence on offline PWAs is
-perception-based or measures latency, not conflict correctness or data loss.
-
-\subsection{Geofencing and location event processing}
-\label{sec:sota-s3}
-
-A geofence fires when a location fix falls inside a region, so GPS noise and gaps
-between fixes decide whether the event is correct.
-\citet{ozdemir_geofencing_2019} build a GPS tracker with polygon geofences and state
-that GPS error causes false alarms at the perimeter; on 100 measurements at each of
-three fixed outdoor points, a Kalman filter gives a lower mean square error than a
-moving average and a logistic regression. The setup uses a non-phone GPS module and
-fixed points, and the paper does not count false alarms at the boundary.
-\citet{nguyen_reliable_2022} show that a geofence evaluated only on arriving fixes
-misses crossings when the gaps between fixes are long: over half of the points in
-their sample of phone data are separated by five minutes or more. They predict the
-position a short time ahead and decide whether to act by comparing expected payoffs,
-running on the device and triggering no new measurements. Their baseline, which
-waits for a fix inside the region, appears to be what iOS and Android do; the
-prediction helps mostly when fixes are sporadic, and the geofences tested are
-500--2500\,m wide. \citet{nakagawa_variable_2013} schedule the next fix from the
-estimated arrival time to save power; the scheme is evaluated only in simulation at
-vehicle scale (1\,km radius, 40\,km/h), without a noise model or a real phone. \citet{aadhitya_deep_2026} evaluate on the device a 100\,m
-geofence with a 10\,m early-warning buffer plus an LSTM predictor, but report only
-simulated results and no comparison with the plain geofence.
-
-\emph{Take-away.} The evidence concerns safety and advertising scenarios, vehicles
-and fixed points. We found nothing on geofences of tens of metres, on walking
-players with a smartphone, or on a foreground web app, and nothing on hysteresis
-measured as a false-alarm rate. Location privacy and spoofing are not covered by the
-papers read.
-% TODO: round 2 -- GPS spoofing (2 papers), location privacy / geotracking ethics.
-
-\subsection{Architecture patterns and their documentation}
-\label{sec:sota-s4}
-
-The client must be replaceable (PWA today, native shell later), which motivates a
-pure game core behind ports and adapters.
-\citet{ferreira_reusability_2026} report on a maritime anomaly-detection system built
-from microservices that use Ports and Adapters in one monorepo, and list four
-trade-offs; the evidence is the authors' experience on one system, without
-measurements.
-\citet{macias_architecting_2023} structure each Digital Twin as a Domain-Driven
-Design bounded context with a hexagonal inside, and evaluate the proposal with five
-external practitioners who rated it above a reference approach.
-For documenting decisions, \citet{buchgeher_using_2023} mine all public GitHub
-repositories: 921 contain Architecture Decision Records, a very small but growing
-share, many with only a handful of records, and the Nygard template dominates where
-ADRs are used systematically. \citet{de_santana_architecture_2026} add correlations
-between ADR attributes and repository metrics: mostly significant but small, with
-ADR work concentrated among core developers; the study is exploratory and cannot
-tell AI agents from human authors. Two practitioner columns
-\citep{keeling_psychology_2022,keeling_love_2022} argue that ADRs change team
-culture and fit agile work; they are opinion, without data.
-Work on AI and ADRs is of three kinds. \citet{dhar_can_2024} test whether language
-models can generate the Decision of an ADR from its Context (95 ADRs, 18 models) and
-conclude they can assist but not act autonomously; the evaluation is text similarity
-to the original Decision, with no human rater, and a follow-up vision paper
-\citep{dhar_leveraging_2024} proposes a plan without implementation.
-\citet{karetnikov_semantic_2024} build a knowledge graph from 4{,}146 ADRs and report
-no extraction accuracy. \citet{larsen_rad-ai_2026} extend arc42 and C4 to document
-systems that contain ML components, evaluated with six practitioners: it concerns
-documenting AI systems, not AI-assisted authoring.
-
-\emph{Take-away.} Evidence for Ports and Adapters is one experience report and one
-small survey, in domains unrelated to games or location-based apps, and the cost of
-keeping a pure core in a monorepo is not evaluated. ADR studies count repositories or
-correlate metrics; AI-and-ADR studies test generation without humans in the loop.
-We found no study of teams that mix people and AI agents writing and reviewing ADRs.
-% TODO: serious-game architecture (a systematic review was seen in a search, not verified).
-
-\subsection{Research gaps}
-\label{sec:sota-gaps}
-
-Table~\ref{tab:sota-gaps} lists the gaps and how this project responds. The
-responses are claims about \emph{our design and tests}, not about field evidence.
+La Tabella~\ref{tab:sota-s1} confronta i sette giochi sugli aspetti rilevanti per i
+nostri requisiti.
 
 \begin{table}[ht]
 \centering
-\caption{Gaps found in the literature read and the project's response.}
-\label{tab:sota-gaps}
+\caption{Giochi sul territorio e per i beni culturali letti, per gli aspetti rilevanti per il progetto.}
+\label{tab:sota-s1}
 \small
-\begin{tabularx}{\linewidth}{lXX}
+\begin{tabularx}{\linewidth}{lYYYY}
 \hline
-Stream & Gap & Our response \\
+Articolo & Come si stabilisce la presenza & Offline / sync & Squadre & Valutazione \\
 \hline
-S1 & Heritage games described as design and education: no offline behaviour,
-geofence reliability or sync; weak learning evidence
-\citep{ceconello_playing_2015,schneider_geogames_2017,joson_manila_2022,shin_narrative_2017,goins_moving_2013}
-& Architecture documentation (ADRs) makes offline play, geofence matching and
-unlock validation explicit. No learning claim. \\
-S2 & Application-specific conflict handling exists (Bayou), but its adaptation to
-game progress with invariants is not covered
-\citep{kleppmann_local-first_2019,kohler_consistent_2025,turchyn_offline-first_2026,terry_managing_1995,kleppmann_conflict-free_2017,ramadevi_disaster_2026}
-& Classify each game operation as mergeable offline or needing the server as arbiter
-(Weak/Strong vocabulary of K\"ohler et al.\ adapted to a central server, our
-inference; the server-arbiter idea is close to Bayou's primary), and test with
-simulated partitions. \\
-S2 & Offline PWA evidence is perception-based or measures latency, not conflict
-correctness or data loss \citep{turchyn_offline-first_2026,ramadevi_disaster_2026}
-& Automated tests of outbox and sync with a fake network show correctness, not
-field performance. \\
-S3 & Crossings between two fixes are missed by fix-by-fix evaluation; nothing for
-small geofences, pedestrians, web apps
-\citep{nguyen_reliable_2022,nakagawa_variable_2013}
-& Document the limit, or check the segment between consecutive fixes, tested with a
-simulated location provider. \\
-S3 & Hysteresis and GPS noise for a walking smartphone player are not measured
-\citep{ozdemir_geofencing_2019,aadhitya_deep_2026}
-& Decide hysteresis with simulated noisy routes; field walk if time allows. \\
-S4 & Ports and Adapters evidence is anecdotal and outside games; ADR and AI studies
-do not cover human--AI teams
-\citep{ferreira_reusability_2026,macias_architecting_2023,buchgeher_using_2023,de_santana_architecture_2026,dhar_can_2024,karetnikov_semantic_2024}
-& Enforce the boundary with tooling and report what it caught: a case, not a
-comparison. \\
+\citet{ceconello_playing_2015} & Il posizionamento GPS avvia il gioco e fornisce il primo indizio
+& Non trattato & Squadre da tre; sfida a sottrazione di punti quando due squadre si incontrano
+& Valutazioni, interviste, osservazione; non significativo quantitativamente \\
+\citet{schneider_geogames_2017} & Compito svolto in un luogo, confermato scansionando un QR code; tracce GPS registrate
+& Non trattato & Squadre da 3--4 con un solo telefono & 264 studenti, divertimento, nessuna misura di apprendimento \\
+\citet{joson_manila_2022} & Nessuna: posizione reale non usata
+& «Offline» solo come gioco autonomo & Giocatore singolo & Nessuna \\
+\citet{shin_narrative_2017} & Marcatori «rilevati dal GPS all'aperto» (poco chiaro)
+& Non trattato & Giocatore singolo & Nessuna: lavoro futuro \\
+\citet{goins_moving_2013} & Codice digitato da un oggetto reale, al chiuso
+& Contenuti precaricati, senza rete & Facoltative, senza stato condiviso & Nessuna: «sarà testato» \\
+\citet{rubino_integrating_2015} & Scansione di marcatori fisici, al chiuso; nessun GPS
+& Senza Wi-Fi, condivisione sociale eliminata & Individuale & 37 volontari; test di richiamo, nessun gruppo di controllo \\
+\citet{jones_enthusiast_2019} & Posizione GPS entro un raggio fissato dal curatore
+& Non trattato & Asincrono, nessuno stato condiviso in tempo reale & 30 questionari; valore percepito, non apprendimento \\
 \hline
 \end{tabularx}
 \end{table}
 
-\subsection{Positioning}
+\emph{In sintesi.} Questi lavori descrivono progettazione e didattica. Nessuno riporta
+il comportamento offline sul campo né la sincronizzazione, e nessuno indica un raggio
+di geofence con la sua affidabilità; l'unica evidenza sul campo sul rumore GPS per
+giocatori a piedi è qualitativa \citep{jones_enthusiast_2019}. L'evidenza
+sull'apprendimento è debole: opinioni dei giocatori senza gruppo di controllo, il
+divertimento come unica misura, un test di richiamo che mostra conoscenze superficiali
+\citep{rubino_integrating_2015}, oppure nessuna valutazione.
+
+\emph{Cosa ne ricaviamo.} Lo sblocco «luogo, poi compito» di
+\citet{ceconello_playing_2015} e \citet{schneider_geogames_2017} corrisponde al nostro
+ciclo POI--storia--quiz; la sfida di squadra che richiede di sapere dove si trova
+un'altra squadra mostra che le meccaniche di squadra possono richiedere connettività,
+che trattiamo come funzione solo online. Come validare la presenza (GPS, QR code,
+codice digitato) è lasciato alla scelta del progettista in tutti i casi.
+
+\subsection{Sistemi offline-first e local-first}
+\label{sec:sota-s2}
+
+\citet{kleppmann_local-first_2019} propongono il software \emph{local-first}: la copia
+principale dei dati risiede sul dispositivo dell'utente e i server sono copie
+secondarie, così l'applicazione funziona offline. Enunciano sette ideali, rilevano che
+nessun approccio esistente (applicazioni web thin-client, app mobili con archiviazione
+locale, Firebase, CouchDB) li soddisfa tutti e propongono i CRDT come fondamento, con
+tre prototipi basati su Automerge. Il bersaglio sono i documenti collaborativi.
+
+La sola consistenza eventuale non protegge gli invarianti applicativi.
+\citet{kohler_consistent_2025} presentano ConLoc, un sistema per Java che, dati
+invarianti scritti come annotazioni e verificati con un solver SMT, etichetta ogni
+metodo come \emph{Weak} (eseguibile in locale e unibile dopo) o \emph{Strong}
+(richiede coordinamento tra le repliche). L'esecuzione mista ha latenza minore e
+throughput maggiore rispetto a eseguire tutto come Strong mantenendo gli invarianti.
+Il contesto sono repliche di un programma Java, non client mobili con lunghe
+disconnessioni. La gestione dei conflitti specifica per applicazione è più antica dei
+CRDT: in Bayou \citep{terry_managing_1995} ogni scrittura porta con sé un controllo di
+dipendenza e una procedura di merge, le scritture sono provvisorie finché un server
+primario non le conferma e invarianti come slot esclusivi o un saldo minimo sono
+imposti in questo modo. Il JSON CRDT di \citet{kleppmann_conflict-free_2017} unisce
+mappe e liste annidate sul client, ma ammette che i vincoli di unicità non si possono
+esprimere con i CRDT.
+
+Sul piano architetturale, \citet{turchyn_offline-first_2026} descrivono una PWA
+offline-first a tre livelli per insegnare informatica nell'Ucraina in guerra: un
+client con persistenza locale e coda di eventi, un livello di cache con service worker
+e un livello online per sincronizzazione. Un sondaggio pilota (33 studenti, 10
+insegnanti, 5 esperti) valuta molto bene l'usabilità con connettività instabile;
+l'articolo separa un'attività centrale che funziona offline da funzioni accessorie che
+attendono la rete, ma non descrive la gestione dei conflitti.
+\citet{ramadevi_disaster_2026} aggiungono una sincronizzazione consapevole dei
+conflitti a un'app offline per la gestione delle emergenze, risolvendo i conflitti con
+un punteggio pesato di freschezza, coerenza dei timestamp e verifica; latenza e
+successo della sincronizzazione sono misurati su tre telefoni con reti emulate, ma il
+meccanismo di risoluzione dei conflitti non è valutato e i dati non hanno invarianti.
+
+\emph{In sintesi.} La gestione dei conflitti specifica per dominio è un'idea
+consolidata (Bayou); quello che non abbiamo trovato è il suo adattamento al
+\emph{progresso di gioco}: il local-first riguarda i documenti, il lavoro sugli
+invarianti riguarda repliche di programmi Java e le PWA offline hanno una coda o un
+punteggio euristico senza una politica dei conflitti verificata rispetto a invarianti.
+L'evidenza sulle PWA offline è basata sulla percezione oppure misura la latenza, non
+la correttezza dei conflitti né la perdita di dati.
+
+\emph{Cosa ne ricaviamo.} La divisione di \citet{turchyn_offline-first_2026} tra
+attività centrale offline e funzioni accessorie che attendono la rete definisce il
+nostro perimetro offline; il vocabolario Weak/Strong di \citet{kohler_consistent_2025}
+e i controlli di dipendenza di Bayou danno il linguaggio per classificare ogni
+operazione di gioco come unibile offline oppure bisognosa del server come arbitro.
+
+\subsection{Geofencing ed elaborazione di eventi di posizione}
+\label{sec:sota-s3}
+
+Un geofence scatta quando un rilevamento di posizione cade dentro una regione, quindi
+il rumore GPS e gli intervalli tra i rilevamenti decidono se l'evento è corretto.
+\citet{ozdemir_geofencing_2019} costruiscono un tracker GPS con geofence poligonali e
+affermano che l'errore GPS causa falsi allarmi sul perimetro; su 100 misure in
+ciascuno di tre punti fissi all'aperto, un filtro di Kalman dà un errore quadratico
+medio inferiore a media mobile e regressione logistica. L'apparato usa un modulo GPS
+non da telefono e punti fissi, e l'articolo non conta i falsi allarmi al bordo.
+\citet{nguyen_reliable_2022} mostrano che un geofence valutato solo sui rilevamenti
+che arrivano perde gli attraversamenti quando gli intervalli sono lunghi: oltre metà
+dei punti del loro campione di dati da telefono è separata da cinque minuti o più.
+Prevedono la posizione a breve termine e decidono se agire confrontando i guadagni
+attesi, sul dispositivo e senza nuove misurazioni. La loro base di confronto, che
+attende un rilevamento dentro la regione, sembra essere ciò che fanno iOS e Android;
+la previsione aiuta soprattutto con rilevamenti sporadici e i geofence provati sono
+larghi 500--2500\,m. \citet{nakagawa_variable_2013} pianificano il rilevamento
+successivo dal tempo stimato di arrivo per risparmiare energia; lo schema è valutato
+solo in simulazione a scala di veicoli (raggio di 1\,km, 40\,km/h), senza modello di
+rumore né telefono reale. \citet{aadhitya_deep_2026} valutano sul dispositivo un
+geofence di 100\,m con un'area di preallarme di 10\,m più un predittore LSTM, ma
+riportano solo risultati simulati e nessun confronto con il geofence semplice.
+
+\emph{In sintesi.} L'evidenza riguarda scenari di sicurezza e pubblicità, veicoli e
+punti fissi. Non abbiamo trovato nulla su geofence di decine di metri, su giocatori a
+piedi con uno smartphone o su un'app web in primo piano, né sull'isteresi misurata
+come tasso di falsi allarmi.
+
+Barare e privacy sono coperti solo da studi sulla percezione e da un articolo su un
+attacco a livello radio. \citet{paay_motivations_2018} individuano dieci modi in cui i
+giocatori di Pokémon~GO aggirano le regole, tra cui lo spoofing GPS e lo sfruttamento
+di un GPS impreciso, e tre motivi: migliorare l'esperienza, compensare i limiti del
+gioco e stare al passo con altri che barano; i dati sono commenti online, osservazione
+sul campo e interviste in Danimarca, senza dati di diffusione.
+\citet{xu_understanding_2026} intervistano 26 giocatori di quattro giochi basati sulla
+posizione: 20 avevano visto chi viola le regole e le segnalazioni restavano senza
+risposta; il rischio per la privacy che i giocatori indicano è che altri giocatori
+deducano casa o abitudini dalle tracce, non l'archiviazione presso il gestore.
+\citet{liu_guardian_2025} (un preprint arXiv) mostrano che lo spoofing riesce sugli
+smartphone anche con più fonti di posizionamento e propongono un rilevatore che usa
+misure satellitari grezze, segnali radio e sensori di movimento su Android; un'app web
+non ha accesso a nessuno di questi (deduzione nostra dai requisiti dell'articolo).
+
+\emph{Cosa ne ricaviamo.} I giocatori giudicano il barare in base al danno che
+arreca agli altri, quindi un passaporto per giocatore singolo ha poca posta in gioco,
+mentre una classifica condivisa o una sfida di squadra esclusiva la alza (deduzione
+da \citealp{paay_motivations_2018}); un fatto respinto in sincronizzazione dovrebbe
+portare un motivo leggibile, perché i rifiuti non spiegati minano la fiducia
+\citep{xu_understanding_2026}. La valutazione locale sul dispositivo, senza far uscire
+la posizione grezza, come in \citet{nguyen_reliable_2022} e
+\citet{aadhitya_deep_2026}, è coerente sia con il requisito offline sia con il vincolo
+di privacy del progetto; il problema degli attraversamenti mancati di
+\citet{nguyen_reliable_2022} vale per una semplice valutazione rilevamento per
+rilevamento come la nostra ed è un limite da dichiarare e provare.
+
+\subsection{Pattern architetturali e loro documentazione}
+\label{sec:sota-s4}
+
+Il client deve essere sostituibile (oggi PWA, domani guscio nativo), cosa che motiva un
+nucleo di gioco puro dietro porte e adattatori.
+\citet{ferreira_reusability_2026} descrivono un sistema marittimo di rilevamento di
+anomalie costruito con microservizi che usano Ports and Adapters in un unico
+monorepo, ed elencano quattro compromessi; l'evidenza è l'esperienza degli autori su
+un solo sistema, senza misure.
+\citet{macias_architecting_2023} strutturano ogni Digital Twin come bounded context di
+Domain-Driven Design con un interno esagonale e valutano la proposta con cinque
+professionisti esterni che l'hanno giudicata migliore di un approccio di riferimento.
+Per documentare le decisioni, \citet{buchgeher_using_2023} analizzano tutti i
+repository pubblici di GitHub: 921 contengono Architecture Decision Record, una quota
+minima ma in crescita, molti con pochi record, e il template di Nygard prevale dove
+gli ADR sono usati in modo sistematico. \citet{de_santana_architecture_2026}
+aggiungono correlazioni tra attributi degli ADR e metriche dei repository: per lo più
+significative ma piccole, con il lavoro sugli ADR concentrato tra gli sviluppatori
+principali; lo studio è esplorativo e non distingue gli agenti AI dagli autori umani.
+Due articoli di taglio professionale \citep{keeling_psychology_2022,keeling_love_2022}
+sostengono che gli ADR cambiano la cultura del team e si adattano al lavoro agile; sono
+opinioni, senza dati.
+Il lavoro su AI e ADR è di tre tipi. \citet{dhar_can_2024} verificano se i modelli
+linguistici sanno generare la Decisione di un ADR a partire dal suo Contesto (95 ADR,
+18 modelli) e concludono che possono assistere ma non agire in autonomia; la
+valutazione è la similarità testuale con la Decisione originale, senza valutatori
+umani, e un successivo articolo di visione \citep{dhar_leveraging_2024} propone un
+piano senza implementazione. \citet{karetnikov_semantic_2024} costruiscono un grafo di
+conoscenza da 4.146 ADR e non riportano l'accuratezza dell'estrazione.
+\citet{larsen_rad-ai_2026} estendono arc42 e C4 per documentare sistemi che contengono
+componenti di ML, valutati con sei professionisti: riguarda la documentazione di
+sistemi AI, non la scrittura assistita dall'AI.
+
+\emph{In sintesi.} L'evidenza per Ports and Adapters è un resoconto di esperienza e
+una piccola indagine, in domini estranei ai giochi e alle app basate sulla posizione,
+e il costo di mantenere un nucleo puro in un monorepo non è valutato. Gli studi sugli
+ADR contano repository o correlano metriche; gli studi su AI e ADR provano la
+generazione senza umani nel ciclo. Non abbiamo trovato studi su team che mescolano
+persone e agenti AI nella scrittura e revisione degli ADR.
+
+\subsection{Che cosa la rassegna non copre}
+\label{sec:sota-limits}
+
+I temi seguenti sono rilevanti per il progetto ma sono sostenuti solo debolmente dagli
+articoli letti, quindi questo capitolo ne parla con cautela: (a)~\emph{anti-cheating e
+spoofing GPS}, dove abbiamo trovato studi sulla percezione e un solo rilevatore che
+richiede sensori non disponibili a un'app web, e nessun metodo di rilevamento
+applicabile a un browser; il progetto lo affronta solo con un passo di rafforzamento
+(fattibilità dello spostamento tra le visite) e lo lascia fuori dal perimetro della
+demo; (b)~\emph{privacy e etica della posizione}, dove l'evidenza sono interviste ai
+giocatori e la regola di progetto per cui le posizioni grezze non lasciano il
+dispositivo non è verificata rispetto ad essa; (c)~la \emph{realtà aumentata} per i
+beni culturali, che non è stata cercata; (d)~i \emph{risultati di apprendimento}, che
+il corso di architettura non valuta.
+
+\subsection{Lacune della ricerca}
+\label{sec:sota-gaps}
+
+La Tabella~\ref{tab:sota-gaps} elenca le lacune e la risposta del progetto. Le risposte
+sono affermazioni sul \emph{nostro progetto e sui nostri test}, non su evidenza sul
+campo.
+
+\begin{table}[ht]
+\centering
+\caption{Lacune trovate nella letteratura letta e risposta del progetto.}
+\label{tab:sota-gaps}
+\small
+\begin{tabularx}{\linewidth}{lYY}
+\hline
+Filone & Lacuna & Nostra risposta \\
+\hline
+S1 & Giochi sui beni culturali descritti come progettazione e didattica: nessun
+comportamento offline, affidabilità del geofence o sincronizzazione; evidenza debole
+sull'apprendimento
+\citep{ceconello_playing_2015,schneider_geogames_2017,joson_manila_2022,shin_narrative_2017,goins_moving_2013,rubino_integrating_2015,jones_enthusiast_2019}
+& La documentazione architetturale (ADR) rende espliciti gioco offline, confronto con i
+geofence e validazione degli sblocchi. Nessuna affermazione sull'apprendimento. \\
+S2 & Esiste una gestione dei conflitti specifica per applicazione (Bayou), ma il suo
+adattamento al progresso di gioco con invarianti non è trattato
+\citep{kleppmann_local-first_2019,kohler_consistent_2025,turchyn_offline-first_2026,terry_managing_1995,kleppmann_conflict-free_2017,ramadevi_disaster_2026}
+& Classificare ogni operazione di gioco come unibile offline oppure con il server come
+arbitro (vocabolario Weak/Strong di K\"ohler et al.\ adattato a un server centrale,
+nostra deduzione; l'idea del server arbitro è vicina al primario di Bayou) e verificare
+con partizioni simulate. \\
+S2 & L'evidenza sulle PWA offline è basata sulla percezione o misura la latenza, non
+la correttezza dei conflitti né la perdita di dati
+\citep{turchyn_offline-first_2026,ramadevi_disaster_2026}
+& Test automatici di outbox e sincronizzazione con rete finta mostrano la
+correttezza, non le prestazioni sul campo. \\
+S3 & Gli attraversamenti tra due rilevamenti sfuggono alla valutazione rilevamento per
+rilevamento; nulla per piccoli geofence, pedoni, app web
+\citep{nguyen_reliable_2022,nakagawa_variable_2013}
+& Documentare il limite, oppure controllare il segmento tra rilevamenti consecutivi,
+provato con un fornitore di posizione simulato. \\
+S3 & Isteresi e rumore GPS per un giocatore a piedi con smartphone non sono misurati
+\citep{ozdemir_geofencing_2019,aadhitya_deep_2026}
+& Decidere l'isteresi con percorsi rumorosi simulati; prova sul campo se c'è tempo. \\
+S3 & Nessun metodo di rilevamento dello spoofing applicabile a un'app web; l'evidenza su
+barare e privacy è basata sulla percezione
+\citep{paay_motivations_2018,xu_understanding_2026,liu_guardian_2025}
+& Fuori dal perimetro della demo; un passo di rafforzamento (fattibilità dello
+spostamento tra le visite) e un motivo associato a ogni fatto respinto. \\
+S4 & L'evidenza per Ports and Adapters è aneddotica e lontana dai giochi; gli studi su
+ADR e AI non trattano team uomo--AI
+\citep{ferreira_reusability_2026,macias_architecting_2023,buchgeher_using_2023,de_santana_architecture_2026,dhar_can_2024,karetnikov_semantic_2024}
+& Far rispettare il confine con strumenti e riportare ciò che ha intercettato: un caso,
+non un confronto. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Posizionamento}
 \label{sec:sota-positioning}
 
-The papers read describe location-based heritage games in terms of design and
-education, offline-first systems in terms of documents or learning platforms, and
-geofencing in terms of safety and advertising. We did not find work that treats, in
-one architecture, \textbf{offline progress and its conflicts for a location-based
-game} together with \textbf{geofence events that stay reliable on a phone with sparse
-and noisy fixes}. This project contributes a documented and tested architecture for
-that case: game logic isolated from the platform behind ports, a sync design that
-classifies each game operation by whether it can be merged offline (an adaptation to games of application-specific conflict handling, which is established), and a geofence
-event processor whose limits (missed crossings, boundary noise) are named and tested
-with simulated routes. It does not claim learning effects, measured field accuracy
-beyond what we test, or a comparative evaluation of the patterns used.
+Gli articoli letti descrivono i giochi sul territorio per i beni culturali in termini
+di progettazione e didattica, i sistemi offline-first in termini di documenti o
+piattaforme didattiche e il geofencing in termini di sicurezza e pubblicità. Non
+abbiamo trovato lavori che trattino, in un'unica architettura, \textbf{il progresso
+offline e i suoi conflitti per un gioco basato sulla posizione} insieme a
+\textbf{eventi di geofence che restano affidabili su un telefono con rilevamenti rari e
+rumorosi}. Questo progetto contribuisce con un'architettura documentata e verificata
+per quel caso: la logica di gioco isolata dalla piattaforma dietro porte, un progetto
+di sincronizzazione che classifica ogni operazione di gioco in base alla possibilità di
+unirla offline (un adattamento ai giochi della gestione dei conflitti specifica per
+applicazione, che è consolidata) e un elaboratore di eventi di geofence i cui limiti
+(attraversamenti mancati, rumore al bordo) sono dichiarati e provati con percorsi
+simulati. Non sostiene effetti sull'apprendimento, accuratezza sul campo oltre ciò che
+proviamo, né una valutazione comparativa dei pattern usati.

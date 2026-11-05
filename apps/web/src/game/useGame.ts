@@ -45,8 +45,7 @@ function mergeFacts(existing: readonly ProgressFact[], incoming: readonly Progre
 
   const getKey = (f: ProgressFact): string => {
     if (f.type === "poi:visited") return `visit:${f.poiId}`;
-    const anyF = f as any;
-    return `answer:${anyF.poiId}:${anyF.questionId || anyF.atMs}`;
+    return `answer:${f.poiId}:${f.questionId}`;
   };
 
   for (const f of existing) {
@@ -358,17 +357,7 @@ export function useGame(devOverridePosition?: Position): GameState {
 
       if (!here) return false;
 
-      let visit = visitFact(poi, here, systemClock, browserIds);
-
-      if (!visit && import.meta.env.DEV) {
-        visit = {
-          id: browserIds.next(),
-          type: "visit",
-          poiId: poi.id,
-          deviceId: playerId || browserIds.next(),
-          atMs: systemClock.now().getTime(),
-        } as any as ProgressFact;
-      }
+      const visit = visitFact(poi, here, systemClock, browserIds);
 
       if (!visit || !loaded) return false;
       record(visit);

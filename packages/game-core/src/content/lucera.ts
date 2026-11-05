@@ -35,7 +35,7 @@ export const luceraPois: readonly Poi[] = [
   poi("piazza-ruggero-bonghi", "Piazza Ruggero Bonghi", 41.507084, 15.332757),
 ];
 
-/** The compact centre loop, in walking order (about 2.1 km in a straight line). */
+/** Every POI of the game, in the order the demo walks them (about 8.4 km in a straight line). */
 export const luceraCentreLoop: readonly string[] = [
   "fasani",
   "cattedrale",

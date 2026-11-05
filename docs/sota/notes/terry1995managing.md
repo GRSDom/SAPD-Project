@@ -1,13 +1,11 @@
 # terry1995managing
 
-> **DRAFT: not verified.** Delete this line once a team member has checked every quote and claim against the paper (remove it only if the note was written by hand from the full text).
-
 - **Reference:** Douglas B. Terry, Marvin M. Theimer, Karin Petersen, Alan J. Demers, Mike J. Spreitzer, Carl H. Hauser. "Managing Update Conflicts in Bayou, a Weakly Connected Replicated Storage System". In *Proceedings of the Fifteenth ACM Symposium on Operating Systems Principles (SOSP '95)*, ACM, New York, NY, USA, pp. 172-182, December 1995. (Metadata from Zotero item YYQSGIUQ; author names as printed on p. 172.)
 - **DOI / URL:** 10.1145/224056.224070 / https://dl.acm.org/doi/10.1145/224056.224070
 - **Stream:** S2
 - **Peer-reviewed:** yes (ACM conference proceedings, SOSP '95, per Zotero metadata; the paper itself does not mention reviewers)
 - **Read by:** Claude (AI draft), full text, 2026-10-27
-- **Verified by:**
+- **Verified by:** samupiras (verification date not known; recorded 2026-10-28 by the team)
 
 Page numbers below are the printed pages (172-182) that appear at the foot of the page images; the PDF has 12 pages and page 12 is only references. The PDF is a scan: it has no usable text layer of its own, only an OCR layer without page boundaries, with missing spaces and recognition errors. All 12 pages were read as images; quotes were transcribed from the images and then searched with `--find`. The search reports every hit as "page 1" because of the missing page boundaries, so it confirms the wording, not the page; the page numbers come from the images. A few quotes (marked "image only" below) could not be matched by `--find` because of OCR errors and were checked on the image alone.
 

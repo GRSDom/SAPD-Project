@@ -1,13 +1,11 @@
 # kleppmann2017conflict
 
-> **DRAFT: not verified.** Delete this line once a team member has checked every quote and claim against the paper (remove it only if the note was written by hand from the full text).
-
 - **Reference:** Martin Kleppmann, Alastair R. Beresford. "A Conflict-Free Replicated JSON Datatype". *IEEE Transactions on Parallel and Distributed Systems*, vol. 28, no. 10, pp. 2733-2746, October 2017. (Metadata from Zotero item CLDC9QAP.)
 - **DOI / URL:** 10.1109/TPDS.2017.2697382 / https://ieeexplore.ieee.org/document/7909007/
 - **Stream:** S2
 - **Peer-reviewed:** yes (journal article in IEEE TPDS; the PDF gives "Manuscript received 12 Aug. 2016; revised 15 Feb. 2017; accepted 4 Apr. 2017" on p. 1 and thanks "the anonymous reviewers" on p. 13)
 - **Read by:** Claude (AI draft), full text, 2026-10-27
-- **Verified by:**
+- **Verified by:** samupiras (verification date not known; recorded 2026-10-28 by the team)
 
 Page numbers below are PDF pages (1-14), not the journal pages (2733-2746). The proof of the convergence theorem is in an online appendix that is not in the PDF (p. 2, p. 13); it was not read.
 

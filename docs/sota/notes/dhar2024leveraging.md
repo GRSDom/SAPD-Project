@@ -1,13 +1,11 @@
 # dhar2024leveraging
 
-> **DRAFT: not verified.** Delete this line once a team member has checked every quote and claim against the paper (remove it only if the note was written by hand from the full text).
-
 - **Reference:** Karthik Vaidhyanathan, Rudra Dhar, Vasudeva Varma, "Leveraging Generative AI for Architecture Knowledge Management", 2024 IEEE 21st International Conference on Software Architecture Companion (ICSA-C), pp. 163-166, 2024 (Zotero item `RCXRESPG`)
 - **DOI / URL:** 10.1109/ICSA-C63560.2024.00034 / https://ieeexplore.ieee.org/document/10628192/
 - **Stream:** S4
 - **Peer-reviewed:** unknown (conference paper in the ICSA companion proceedings; four pages; the text does not describe a review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-27
-- **Verified by:**
+- **Verified by:** samupiras (verification date not known; recorded 2026-10-28 by the team)
 
 Page numbers below are PDF pages (1-4); the printed page is the PDF page plus 162 (PDF page 1 is printed page 163). The paper is **very short** (four pages, the last half page being references): a vision paper with a proposed approach and a one-paragraph "initial validation", not a full study. Quotes were each confirmed with `zotero-cli read RCXRESPG --find`; pages 2 to 4 were also checked as images (Figures 1 to 4).
 

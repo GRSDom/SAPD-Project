@@ -1,13 +1,11 @@
 # goins2013moving
 
-> **DRAFT: not verified.** Delete this line once a team member has checked every quote and claim against the paper (remove it only if the note was written by hand from the full text).
-
 - **Reference:** Elizabeth Goins, Christopher Egert. "Moving beyond mobile tours: Creating hybrid spaces through narrative and gameplay in the museum collection". 2013 Digital Heritage International Congress (DigitalHeritage), vol. 1, pp. 425-428, October 2013. (Zotero metadata, item `NCVHGWWS`.)
 - **DOI / URL:** 10.1109/DigitalHeritage.2013.6743773 / https://ieeexplore.ieee.org/document/6743773/
 - **Stream:** S1
 - **Peer-reviewed:** unknown (IEEE conference proceedings per Zotero metadata; the paper itself does not state its review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-27
-- **Verified by:**
+- **Verified by:** samupiras (verification date not known; recorded 2026-10-28 by the team)
 
 Page convention: "p. N" is the page of the PDF file (1 to 4); the printed pages are 425 to 428. **The text layer of this PDF is unusable** (pages 1 and 4 are garbled by a font encoding problem, pages 2 and 3 have no text layer at all), so the paper was read from the four page images and every quote below was transcribed from the image by eye. `zotero-cli read --find` cannot confirm these quotes (it finds only the phrase "hybrid space" in the abstract), so each quote needs a human check against the PDF. The abstract and the figures were read; Fig. 1 to 3 show the game structure and screens and carry no data.
 

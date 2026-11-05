@@ -5,7 +5,7 @@
 - **Stream:** S1
 - **Peer-reviewed:** yes (conference paper in the VS-Games proceedings, IEEE; Zotero itemType conferencePaper). The paper itself does not describe the review process.
 - **Read by:** Claude (AI draft), full text, 2026-10-20
-- **Verified by:**
+- **Verified by:** Domenico Grasso, Samuel Piras (verification date not known; recorded 2026-11-05 at Domenico Grasso's confirmation)
 
 Reading note on the PDF: the text layer of this PDF is garbled (the body text of pages 1-8 comes out as shifted characters; only the abstract was readable and `zotero-cli read --find` matched only an abstract phrase). All pages were therefore read as page images and the quotes below were transcribed from the images. They could NOT be confirmed with `--find`, so the verifier should check each one by eye. Page numbers are PDF pages (1-8); the printed page number is the PDF page plus 78 (PDF p. 1 is printed p. 79).
 

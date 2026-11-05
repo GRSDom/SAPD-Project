@@ -1,13 +1,11 @@
 # keeling2022love
 
-> **DRAFT: not verified.** Delete this line once a team member has checked every quote and claim against the paper (remove it only if the note was written by hand from the full text).
-
 - **Reference:** Michael Keeling, "Love Unrequited: The Story of Architecture, Agile, and How Architecture Decision Records Brought Them Together", IEEE Software, vol. 39, no. 4, pp. 90-93, July/August 2022 (Zotero item `XKH6QKZP`)
 - **DOI / URL:** 10.1109/MS.2022.3166266 / https://ieeexplore.ieee.org/document/9801811/
 - **Stream:** S4
 - **Peer-reviewed:** unknown. It is a four-page column in the "The Pragmatic Designer" department of IEEE Software (the first page names an editor, George Fairbanks); the text describes no review process. **It is an opinion and history piece, not an empirical study:** no data, no method, no sample.
 - **Read by:** Claude (AI draft), full text, 2026-10-27
-- **Verified by:**
+- **Verified by:** samupiras (verification date not known; recorded 2026-10-28 by the team)
 
 Page numbers below are PDF pages (1-4); the printed page number is the PDF page plus 89 (PDF p. 1 is printed p. 90). Pages 1 to 4 were read as images because the text layer is fragmented (two columns, a pull quote and, on p. 1 to 3, text broken by footnote markers). `zotero-cli read XKH6QKZP --find` could confirm only some quotes as one phrase; the others are marked [image] and were checked on the page image.
 

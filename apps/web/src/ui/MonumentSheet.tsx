@@ -28,7 +28,7 @@ export function MonumentSheet({ poi, content, stamped, result, meters, canStamp,
   let daysLeft = 0;
 
   if (result && result.answered > 0) {
-    const lastAttemptMs = (result as any).atMs;
+    const lastAttemptMs = (result as QuizResult & { readonly atMs?: number }).atMs;
     if (lastAttemptMs) {
       const timeSince = Date.now() - lastAttemptMs;
       if (timeSince < ONE_WEEK_MS) {

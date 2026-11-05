@@ -5,7 +5,7 @@
 - **Stream:** S3
 - **Peer-reviewed:** unknown (conference paper in IEEE Xplore; neither the Zotero metadata nor the text read states the review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-20
-- **Verified by:**
+- **Verified by:** Domenico Grasso, Samuel Piras (verification date not known; recorded 2026-11-05 at Domenico Grasso's confirmation)
 
 ## Claim
 

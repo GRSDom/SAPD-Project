@@ -1,15 +1,18 @@
+% Compile (from docs/report/): latexmk -pdf main.tex   (runs BibTeX as needed; output: main.pdf)
 \documentclass[11pt,a4paper]{article}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
 \usepackage[margin=2.5cm]{geometry}
-\usepackage{tabularx}
+\usepackage{tabularx,array,ragged2e}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
 \usepackage[numbers]{natbib}
 \usepackage[hidelinks]{hyperref}
 
-\title{Location-Based Serious Game for Cultural Heritage\\
-\large State of the Art (draft)}
-\author{SAPD Project}
-\date{}
+\title{Serious Game basato sulla posizione per i beni culturali\\
+\large Stato dell'arte}
+\author{Domenico Grasso \and Samuel Piras}
+\date{\today}
 
 \begin{document}
 \maketitle

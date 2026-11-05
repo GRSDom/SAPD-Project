@@ -108,7 +108,7 @@ function isExpired(token: string): boolean {
   return payload["exp"] < Math.floor(Date.now() / 1000) + 30;
 }
 
-async function apiCall(path: string, body: unknown): Promise<any> {
+async function apiCall<T = unknown>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     method: "POST",
     headers: {
@@ -117,13 +117,13 @@ async function apiCall(path: string, body: unknown): Promise<any> {
     body: JSON.stringify(body)
   });
 
-  const data = await res.json();
+  const data = (await res.json()) as { message?: string };
 
   if (!res.ok) {
     throw new Error(data.message || "Errore del server");
   }
 
-  return data;
+  return data as T;
 }
 
 export async function apiRegister(

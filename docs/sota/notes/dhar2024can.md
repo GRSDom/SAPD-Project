@@ -1,13 +1,11 @@
 # dhar2024can
 
-> **DRAFT: not verified.** Delete this line once a team member has checked every quote and claim against the paper (remove it only if the note was written by hand from the full text).
-
 - **Reference:** Rudra Dhar, Karthik Vaidhyanathan, Vasudeva Varma, "Can LLMs Generate Architectural Design Decisions? - An Exploratory Empirical Study", 2024 IEEE 21st International Conference on Software Architecture (ICSA), pp. 79-89, 2024 (Zotero item `BDXAV22Y`)
 - **DOI / URL:** 10.1109/ICSA59870.2024.00016 / https://ieeexplore.ieee.org/document/10592785/ (text read: https://arxiv.org/abs/2403.01709)
 - **Stream:** S4
 - **Peer-reviewed:** unknown (Zotero metadata and DOI say ICSA 2024 proceedings, but the Zotero itemType is "journalArticle" and the text we read is the arXiv preprint, which states no review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-27
-- **Verified by:**
+- **Verified by:** samupiras (verification date not known; recorded 2026-10-28 by the team)
 
 **Source problem.** The Zotero item `BDXAV22Y` has no PDF attached (only a "Semantic Reader Link" and an automatic TLDR note), so `zotero-cli read` and `get fulltext` fail. The full text was read from the arXiv preprint `arXiv:2403.01709v1` (11 pages, first line of the PDF: "arXiv:2403.01709v1 [cs.SE] 4 Mar 2024"), downloaded to a temporary folder outside the repository. That arXiv ID is the one the authors' own ICSA-C paper gives for this study ([dhar2024leveraging](dhar2024leveraging.md), reference [4], p. 4). We did not compare the preprint with the published ICSA version, so numbers and wording could differ there: **check against the IEEE PDF before citing**. The abstract in Zotero (from the IEEE record) matches the abstract of the preprint as far as we compared them by eye.
 

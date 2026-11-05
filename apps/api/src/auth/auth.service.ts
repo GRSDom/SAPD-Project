@@ -13,6 +13,13 @@ import type { AuthTokens, JwtPayload } from "./auth.types.js";
 import { USER_REPOSITORY } from "./auth.tokens.js";
 import type { UserRepository } from "./userRepository.js";
 
+/** The fields of a PostgreSQL error that this service reads (unique-violation handling). */
+interface PgError {
+  code?: string;
+  constraint?: string;
+  detail?: string;
+}
+
 const BCRYPT_ROUNDS = 12;
 const ACCESS_TTL = "15m";
 const REFRESH_TTL = "7d";
@@ -116,11 +123,12 @@ export class AuthService {
         avatarId: player.avatar_id,
         introSeen: player.intro_seen
       });
-    } catch (error: any) {
-      if (error.code === "23505") {
+    } catch (error) {
+      const pgError = error as PgError;
+      if (pgError.code === "23505") {
         if (
-          error.constraint?.includes("email") ||
-          error.detail?.includes("email")
+          pgError.constraint?.includes("email") ||
+          pgError.detail?.includes("email")
         ) {
           throw new ConflictException("Email già registrata");
         }
@@ -202,11 +210,12 @@ export class AuthService {
         avatarId: player.avatar_id,
         introSeen: player.intro_seen
       });
-    } catch (error: any) {
-      if (error.code === "23505") {
+    } catch (error) {
+      const pgError = error as PgError;
+      if (pgError.code === "23505") {
         if (
-          error.constraint?.includes("email") ||
-          error.detail?.includes("email")
+          pgError.constraint?.includes("email") ||
+          pgError.detail?.includes("email")
         ) {
           throw new ConflictException(
             "Email già in uso da un altro account"
@@ -338,17 +347,21 @@ export class AuthService {
   }
 
   async refresh(token: string): Promise<AuthTokens> {
-    let payload: any;
+    let payload: { sub?: string };
 
     try {
       payload = jwt.verify(
         token,
         requireSecret("JWT_REFRESH_SECRET")
-      );
+      ) as { sub?: string };
     } catch {
       throw new UnauthorizedException(
         "Token non valido o scaduto"
       );
+    }
+
+    if (!payload.sub) {
+      throw new UnauthorizedException("Token non valido o scaduto");
     }
 
     const player = await this.users.findById(payload.sub);

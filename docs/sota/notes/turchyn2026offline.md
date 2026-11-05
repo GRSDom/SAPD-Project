@@ -5,7 +5,7 @@
 - **Stream:** S2
 - **Peer-reviewed:** unknown (conference paper in the MIPRO 2026 proceedings on IEEE Xplore; the PDF does not describe a review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-20. The PDF text layer is garbled (font encoding), so the pages were read from page images and each quote was cross-checked against the decoded text layer. Page numbers below are PDF pages 1-6 (printed pages 642-647).
-- **Verified by:**
+- **Verified by:** Domenico Grasso, Samuel Piras (verification date not known; recorded 2026-11-05 at Domenico Grasso's confirmation)
 
 ## Claim
 

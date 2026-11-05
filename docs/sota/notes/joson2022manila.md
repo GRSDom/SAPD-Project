@@ -5,7 +5,7 @@
 - **Stream:** S1
 - **Peer-reviewed:** unknown (IEEE conference proceedings; the PDF does not describe a review process)
 - **Read by:** Claude (AI draft), full text, 2026-10-20. The PDF is 6 pages with a two-column layout, so the text layer interleaves the columns. Pages 3-5 were also read as page images (Figures 2-7 are flagged as garbled in the text layer; Figures 2 and 3 were viewed on p. 4). Quotes below were confirmed with `--find` as phrases in the text layer, and by eye on the page images where a sentence crosses columns or pages.
-- **Verified by:**
+- **Verified by:** Domenico Grasso, Samuel Piras (verification date not known; recorded 2026-11-05 at Domenico Grasso's confirmation)
 
 ## Claim
 

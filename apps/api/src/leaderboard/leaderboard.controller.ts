@@ -1,6 +1,7 @@
 import { Controller, Get, Inject, Injectable } from "@nestjs/common";
-import { FACT_REPOSITORY } from "../sync/factRepository.js";
+import { FACT_REPOSITORY, type FactRepository } from "../sync/factRepository.js";
 import { USER_REPOSITORY } from "../auth/auth.tokens.js";
+import type { UserRepository } from "../auth/userRepository.js";
 
 export interface StatRow {
     player_id: string;
@@ -20,8 +21,8 @@ export interface LeaderboardEntry {
 @Injectable()
 export class LeaderboardService {
     constructor(
-        @Inject(FACT_REPOSITORY) private readonly factRepository: any,
-        @Inject(USER_REPOSITORY) private readonly userRepository: any
+        @Inject(FACT_REPOSITORY) private readonly factRepository: FactRepository,
+        @Inject(USER_REPOSITORY) private readonly userRepository: UserRepository
     ) { }
 
     async getMonthlyLeaderboard() {
@@ -39,16 +40,10 @@ export class LeaderboardService {
                 let avatarId = "esploratore";
 
                 try {
-                    const pool = this.userRepository["pool"] || this.userRepository.pool;
-                    if (pool) {
-                        const res = await pool.query(
-                            "SELECT nickname, avatar_id FROM players WHERE id = $1",
-                            [row.player_id]
-                        );
-                        if (res.rows && res.rows.length > 0) {
-                            nickname = res.rows[0].nickname || nickname;
-                            avatarId = res.rows[0].avatar_id || avatarId;
-                        }
+                    const player = await this.userRepository.findById(row.player_id);
+                    if (player) {
+                        nickname = player.nickname || nickname;
+                        avatarId = player.avatar_id || avatarId;
                     }
                 } catch (error) {
                     console.error(`Errore recupero utente per ID ${row.player_id}:`, error);
