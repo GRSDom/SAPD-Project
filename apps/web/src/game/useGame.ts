@@ -40,6 +40,8 @@ import { simulatedLocation } from "../adapters/simulatedLocation";
 
 const systemClock: Clock = { now: () => new Date() };
 
+const IDLE_SYNC: SyncState = { status: "idle", pending: 0, refused: 0, request: () => undefined };
+
 function mergeFacts(existing: readonly ProgressFact[], incoming: readonly ProgressFact[]): ProgressFact[] {
   const map = new Map<string, ProgressFact>();
 
@@ -134,7 +136,9 @@ export function useGame(devOverridePosition?: Position): GameState {
 
   // Ottieni l'ID utente PRIMA di caricare il database
   const playerId = useMemo(() => (source ? getRealPlayerId() : undefined), [source]);
-  const store = useMemo(() => storeFor(playerId), [playerId]);
+  // A demo walk has its own database, backup and no sync: it must never mix with real progress or reach the ranking.
+  const storageId = playerId ? (source === "demo" ? `${playerId}-demo` : playerId) : undefined;
+  const store = useMemo(() => storeFor(storageId), [storageId]);
 
   const fixRef = useRef<LocationFix | undefined>(undefined);
   const compassRef = useRef<CompassSample | undefined>(undefined);
@@ -233,7 +237,7 @@ export function useGame(devOverridePosition?: Position): GameState {
     setSaveError(false);
 
     // Backup isolato per utente
-    const backupKey = `sapd_facts_backup_${playerId || "anonimo"}`;
+    const backupKey = `sapd_facts_backup_${storageId || "anonimo"}`;
     let localBackupFacts: ProgressFact[] = [];
 
     try {
@@ -274,18 +278,19 @@ export function useGame(devOverridePosition?: Position): GameState {
     return () => {
       cancelled = true;
     };
-  }, [store, playerId]);
+  }, [store, storageId]);
 
   const reloadFacts = useCallback(() => void store?.loadFacts().then((loaded) => setFacts((prev) => mergeFacts(prev, loaded))), [store]);
 
   const syncStore = store;
-  const realSync = useSync(syncStore, httpApiClient, playerId, loaded, reloadFacts);
-  const sync = realSync;
+  const realSync = useSync(source === "demo" ? undefined : syncStore, httpApiClient, playerId, loaded, reloadFacts);
+  // A demo walk is never sent, so it never shows pending actions either.
+  const sync = source === "demo" ? IDLE_SYNC : realSync;
   const requestSync = sync.request;
 
   const record = useCallback(
     (fact: ProgressFact) => {
-      const backupKey = `sapd_facts_backup_${playerId || "anonimo"}`;
+      const backupKey = `sapd_facts_backup_${storageId || "anonimo"}`;
 
       setFacts((prevFacts) => {
         const updated = mergeFacts(prevFacts, [fact]);
@@ -304,14 +309,14 @@ export function useGame(devOverridePosition?: Position): GameState {
         })
         .catch(() => setSaveError(true));
     },
-    [store, requestSync, playerId],
+    [store, requestSync, storageId],
   );
 
   const reset = useCallback(async () => {
     await store?.clearFacts();
-    localStorage.removeItem(`sapd_facts_backup_${playerId || "anonimo"}`);
+    localStorage.removeItem(`sapd_facts_backup_${storageId || "anonimo"}`);
     setFacts([]);
-  }, [store, playerId]);
+  }, [store, storageId]);
 
   const progress = useMemo(() => deriveProgress(facts, luceraContentById), [facts]);
   const position = useMemo<Position | undefined>(() => (fix ? { lat: fix.lat, lon: fix.lon } : undefined), [fix]);
