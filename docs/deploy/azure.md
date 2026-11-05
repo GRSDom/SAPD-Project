@@ -85,7 +85,7 @@ exit                      # log in again so the docker group applies
 
 ## 7. Backups
 
-1. On the VM check that the first dump exists: `ls -l /var/backups/sapd`.
+1. On the VM check that the first dump exists and is not empty: `ls -l /var/backups/sapd`. **A dump of about 20 bytes is an empty archive** (a failed `pg_dump` that was stored anyway: this happened once, when the stack restarted while the dump ran; `backup.sh` now writes to a file first, checks that the dump is complete and retries). Delete such a file, and read `docker logs <project>-backup-1` for `backup FAILED` lines.
 2. Off-VM copy: in the portal create a **Storage account** (Standard, LRS, same region, 5 GB are free) with a **private** container `sapd-backups`. Create a **SAS token for that container with only "Create" and "Write"**, short expiry (renew it every few months), and keep the full URL (`https://<account>.blob.core.windows.net/sapd-backups?<token>`).
 3. On the VM: `crontab -e` and add
    ```
