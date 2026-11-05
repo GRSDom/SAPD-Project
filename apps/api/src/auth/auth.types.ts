@@ -1,13 +1,14 @@
-/** Shape of the JWT payload we sign and verify. */
+
 export interface JwtPayload {
-  sub: string;       // player id
+  sub: string;
   nickname: string;
   email: string;
+  avatarId: string;
+  introSeen: boolean;
   iat?: number;
   exp?: number;
 }
 
-/** Response body returned to the client on login/register. */
 export interface AuthTokens {
   accessToken: string;
   refreshToken: string;
@@ -15,5 +16,7 @@ export interface AuthTokens {
     id: string;
     nickname: string;
     email: string;
+    avatarId: string;
+    introSeen: boolean;
   };
 }

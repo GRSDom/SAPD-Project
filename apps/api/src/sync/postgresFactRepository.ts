@@ -29,7 +29,7 @@ interface Row {
 
 /**
  * PostgreSQL adapter. No position is ever stored: a fact only says that a player visited a
- * place or answered a question (ADR 0005). `ON CONFLICT DO NOTHING` on (player, id) makes
+ * place or answered a question (ADR 0005). \`ON CONFLICT DO NOTHING\` on (player, id) makes
  * a retry or two concurrent requests harmless.
  */
 export class PostgresFactRepository implements FactRepository {
@@ -93,5 +93,26 @@ export class PostgresFactRepository implements FactRepository {
     } finally {
       client.release();
     }
+  }
+
+  /** Recupera le statistiche di tutti i giocatori a partire da una data specifica (es. inizio mese) */
+  async getMonthlyStats(startOfMonth: Date): Promise<{ player_id: string, stamped_count: number, quiz_count: number }[]> {
+    await this.init();
+    const { rows } = await this.pool.query(
+      `SELECT 
+         player_id,
+         CAST(COUNT(*) FILTER (WHERE type = 'poi:visited') AS INTEGER) as stamped_count,
+         CAST(COUNT(*) FILTER (WHERE type = 'quiz:answered') AS INTEGER) as quiz_count
+       FROM facts 
+       WHERE at >= $1
+       GROUP BY player_id`,
+      [startOfMonth]
+    );
+    return rows;
+  }
+
+  async deleteAll(playerId: string): Promise<void> {
+    await this.init();
+    await this.pool.query("DELETE FROM facts WHERE player_id = $1", [playerId]);
   }
 }

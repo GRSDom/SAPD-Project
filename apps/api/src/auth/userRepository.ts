@@ -1,23 +1,44 @@
+
 import { Injectable } from "@nestjs/common";
 import pg from "pg";
 
-/** Minimal player record stored for authentication. The game progress lives in `facts`. */
 export interface PlayerRow {
   id: string;
   nickname: string;
   email: string;
   password_hash: string;
+  avatar_id: string;
+  intro_seen: boolean;
+  security_question: string | null;
+  security_answer_hash: string | null;
   created_at: Date;
 }
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS players (
-  id            text        PRIMARY KEY,
-  nickname      text        NOT NULL,
-  email         text        NOT NULL UNIQUE,
-  password_hash text        NOT NULL,
-  created_at    timestamptz NOT NULL DEFAULT now()
-)`;
+  id text PRIMARY KEY,
+  nickname text NOT NULL,
+  email text NOT NULL UNIQUE,
+  password_hash text NOT NULL,
+  avatar_id text NOT NULL DEFAULT 'esploratore',
+  intro_seen boolean NOT NULL DEFAULT false,
+  security_question text,
+  security_answer_hash text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE players
+ADD COLUMN IF NOT EXISTS avatar_id text NOT NULL DEFAULT 'esploratore';
+
+ALTER TABLE players
+ADD COLUMN IF NOT EXISTS intro_seen boolean NOT NULL DEFAULT false;
+
+ALTER TABLE players
+ADD COLUMN IF NOT EXISTS security_question text;
+
+ALTER TABLE players
+ADD COLUMN IF NOT EXISTS security_answer_hash text;
+`;
 
 @Injectable()
 export class UserRepository {
@@ -33,36 +54,139 @@ export class UserRepository {
       this.ready = undefined;
       throw error;
     });
+
     return this.ready;
   }
 
   async findByEmail(email: string): Promise<PlayerRow | null> {
     await this.init();
+
     const { rows } = await this.pool.query<PlayerRow>(
-      "SELECT id, nickname, email, password_hash, created_at FROM players WHERE email = $1",
-      [email],
+      `SELECT id, nickname, email, password_hash,
+              avatar_id, intro_seen, security_question,
+              security_answer_hash, created_at
+       FROM players
+       WHERE email = $1`,
+      [email]
     );
+
+    return rows[0] ?? null;
+  }
+
+  async findById(id: string): Promise<PlayerRow | null> {
+    await this.init();
+
+    const { rows } = await this.pool.query<PlayerRow>(
+      `SELECT id, nickname, email, password_hash,
+              avatar_id, intro_seen, security_question,
+              security_answer_hash, created_at
+       FROM players
+       WHERE id = $1`,
+      [id]
+    );
+
     return rows[0] ?? null;
   }
 
   async emailExists(email: string): Promise<boolean> {
     await this.init();
+
     const { rows } = await this.pool.query<{ exists: boolean }>(
       "SELECT EXISTS(SELECT 1 FROM players WHERE email = $1) AS exists",
-      [email],
+      [email]
     );
+
     return rows[0]?.exists ?? false;
   }
 
-  async create(id: string, nickname: string, email: string, passwordHash: string): Promise<PlayerRow> {
+  /** Whether another player already uses the nickname (case-insensitive). */
+  async nicknameTaken(nickname: string, exceptId?: string): Promise<boolean> {
     await this.init();
-    const { rows } = await this.pool.query<PlayerRow>(
-      `INSERT INTO players (id, nickname, email, password_hash)
-       VALUES ($1, $2, $3, $4)
-       RETURNING id, nickname, email, password_hash, created_at`,
-      [id, nickname, email, passwordHash],
+
+    const { rows } = await this.pool.query<{ exists: boolean }>(
+      "SELECT EXISTS(SELECT 1 FROM players WHERE LOWER(nickname) = LOWER($1) AND ($2::text IS NULL OR id <> $2)) AS exists",
+      [nickname, exceptId ?? null]
     );
-    // biome-ignore lint: row guaranteed by INSERT RETURNING
+
+    return rows[0]?.exists ?? false;
+  }
+
+  async create(
+    id: string,
+    nickname: string,
+    email: string,
+    passwordHash: string,
+    securityQuestion: string,
+    securityAnswerHash: string
+  ): Promise<PlayerRow> {
+    await this.init();
+
+    const { rows } = await this.pool.query<PlayerRow>(
+      `INSERT INTO players (
+        id, nickname, email, password_hash,
+        security_question, security_answer_hash
+      )
+      VALUES ($1, $2, $3, $4, $5, $6)
+      RETURNING id, nickname, email, password_hash,
+                avatar_id, intro_seen, security_question,
+                security_answer_hash, created_at`,
+      [
+        id,
+        nickname,
+        email,
+        passwordHash,
+        securityQuestion,
+        securityAnswerHash
+      ]
+    );
+
     return rows[0]!;
+  }
+
+  async updateProfile(
+    id: string,
+    nickname: string,
+    email: string,
+    avatarId: string,
+    introSeen?: boolean
+  ): Promise<PlayerRow> {
+    await this.init();
+
+    const { rows } = await this.pool.query<PlayerRow>(
+      `UPDATE players
+       SET nickname = $2,
+           email = $3,
+           avatar_id = $4,
+           intro_seen = COALESCE($5, intro_seen)
+       WHERE id = $1
+       RETURNING id, nickname, email, password_hash,
+                 avatar_id, intro_seen, security_question,
+                 security_answer_hash, created_at`,
+      [id, nickname, email, avatarId, introSeen ?? null]
+    );
+
+    if (!rows[0]) {
+      throw new Error("Utente non trovato");
+    }
+
+    return rows[0];
+  }
+
+  async updatePassword(id: string, newHash: string): Promise<void> {
+    await this.init();
+
+    await this.pool.query(
+      "UPDATE players SET password_hash = $2 WHERE id = $1",
+      [id, newHash]
+    );
+  }
+
+  async deleteAccount(id: string): Promise<void> {
+    await this.init();
+
+    await this.pool.query(
+      "DELETE FROM players WHERE id = $1",
+      [id]
+    );
   }
 }

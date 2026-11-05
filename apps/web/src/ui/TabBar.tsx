@@ -1,9 +1,10 @@
-export type Tab = "map" | "passport" | "quiz";
+export type Tab = "map" | "passport" | "leaderboard" | "profile";
 
 const TABS: readonly { readonly id: Tab; readonly label: string }[] = [
   { id: "map", label: "Mappa" },
   { id: "passport", label: "Passaporto" },
-  { id: "quiz", label: "Quiz" },
+  { id: "leaderboard", label: "Classifica" },
+  { id: "profile", label: "Profilo" },
 ];
 
 export function TabBar({ tab, onChange }: { readonly tab: Tab; readonly onChange: (t: Tab) => void }) {

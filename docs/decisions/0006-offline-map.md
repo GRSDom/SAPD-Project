@@ -55,3 +55,16 @@ The camera used to turn only with the direction of travel taken from two positio
 - **Verified:** unit tests of the maths; in headless Chrome against the dev build, with the sensor permission granted and absolute orientation events fed to the page, the map bearing followed upright, tilted and flat poses, took the short way across north, and held its direction when the sensor stopped. Chrome's own orientation emulation only produces relative events, so the absolute path was tested with synthetic events; with the permission denied the app keeps the direction of travel.
 - **Not verified, to test on real phones:** the iOS permission dialog and `webkitCompassHeading`, the accuracy and drift of real magnetometers (they need calibration near metal and in narrow streets), how the 10 readings per second weigh on a mid-range phone together with the 3D map, and landscape (not handled).
 
+## Amendment 2026-10-28: interactive exploration and Lucera spatial barrier
+
+The map was previously non-interactive (`interactive: false`), rigidly tethering the camera to the player's position or the demo walk. Players could not inspect monuments or look around freely.
+
+- **Interactive exploration with auto-follow decoupling:**
+  - Removed `interactive: false`: drag pan, pinch-to-zoom, pitch and rotate are enabled natively via MapLibre.
+  - Introduced a `following` state in `MapView.tsx`: user drag or gesture (`movestart` with `originalEvent`, `dragstart`) decouples the camera so players can pan freely without the location engine snapping the view back.
+  - Added a dedicated recenter button (under the compass, with a crosshair/target icon) allowing players to re-couple the camera and ease smoothly back to their location.
+- **Lucera spatial barrier (`maxBounds`):**
+  - Camera movement is strictly constrained to the Lucera area using MapLibre's `maxBounds` set to `[ [15.31, 41.495], [15.355, 41.52] ]` (approx. ~1.5 - 2 km around the historic center, matching the bounding box in `scripts/make-lucera-tiles.sh`).
+  - Constrained `minZoom` to `13.8` (so users cannot zoom out into void space where tiles do not exist) and `maxZoom` to `19.5`.
+  - The map camera hits an impenetrable boundary when attempting to drag outside Lucera.
+

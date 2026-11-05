@@ -2,7 +2,7 @@ import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { AuthScreen } from "./components/AuthScreen";
-import { clearTokens, restoreSession, type Player } from "./auth/authClient";
+import { clearTokens, restoreSession, saveCustomProfile, type Player } from "./auth/authClient";
 import "./styles.css";
 
 function Root() {
@@ -21,6 +21,11 @@ function Root() {
     setPlayer(undefined);
   };
 
+  const handleUpdatePlayer = (updated: Player) => {
+    saveCustomProfile(updated);
+    setPlayer(updated);
+  };
+
   // Still checking stored tokens – show nothing (avoids flash).
   if (player === null) return null;
 
@@ -28,7 +33,7 @@ function Root() {
     return <AuthScreen onContinue={(p) => setPlayer(p)} />;
   }
 
-  return <App player={player} onLogout={logout} />;
+  return <App player={player} onLogout={logout} onUpdatePlayer={handleUpdatePlayer} />;
 }
 
 createRoot(document.getElementById("root")!).render(

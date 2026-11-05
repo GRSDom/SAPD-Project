@@ -17,28 +17,42 @@ const poi = (id: string, name: string, lat: number, lon: number): Poi => ({
 
 export const luceraPois: readonly Poi[] = [
   poi("fasani", "Basilica di San Francesco Antonio Fasani", 41.5106103, 15.333683),
-  poi("san-domenico", "Chiesa di San Domenico", 41.508845, 15.3323577),
   poi("cattedrale", "Cattedrale di Santa Maria Assunta", 41.5080667, 15.3350518),
   poi("porta-troia", "Porta Troia", 41.5057421, 15.3341524),
-  poi("teatro-garibaldi", "Teatro Garibaldi", 41.5058823, 15.336525),
+  poi("teatro-garibaldi", "Teatro Garibaldi", 41.505967, 15.336633),
   poi("porta-foggia", "Porta Foggia", 41.5055605, 15.3382265),
-  poi("museo-fiorelli", "Museo civico Giuseppe Fiorelli", 41.50759, 15.33625),
-  poi("terme-romane", "Terme Romane", 41.5101825, 15.3381894),
+  poi("museo-fiorelli", "Museo civico Giuseppe Fiorelli", 41.507555, 15.336503),
+  poi("terme-romane", "Terme Romane", 41.510061, 15.338199),
   // Optional spurs, 600 to 1000 m outside the centre loop
-  poi("fortezza", "Fortezza svevo-angioina", 41.5092678, 15.3230753),
-  poi("anfiteatro", "Anfiteatro augusteo", 41.5082428, 15.3450353),
+  poi("fortezza", "Fortezza svevo-angioina", 41.509068, 15.323593),
+  poi("anfiteatro", "Anfiteatro augusteo", 41.508743, 15.343037),
+  poi("villa-comunale", "Villa Comunale", 41.510249, 15.330530),
+  poi("vico-ciacianella", "Vico Ciacianella", 41.507291, 15.334336),
+  poi("museo-diocesano", "Museo Diocesano", 41.508300, 15.335000),
+  poi("biblioteca-comunale", "Biblioteca Comunale", 41.513476, 15.330074),
+  poi("piazza-san-giacomo", "Piazza San Giacomo", 41.508245, 15.339162),
+  poi("piazza-del-carmine", "Piazza del Carmine", 41.509718, 15.335966),
+  poi("piazza-ruggero-bonghi", "Piazza Ruggero Bonghi", 41.507084, 15.332757),
 ];
 
-/** The compact centre loop, in walking order (about 2.1 km in a straight line). */
+/** Every POI of the game, in the order the demo walks them (about 8.4 km in a straight line). */
 export const luceraCentreLoop: readonly string[] = [
   "fasani",
-  "san-domenico",
   "cattedrale",
+  "museo-diocesano",
+  "vico-ciacianella",
   "porta-troia",
   "teatro-garibaldi",
+  "villa-comunale",
   "porta-foggia",
   "museo-fiorelli",
+  "biblioteca-comunale",
   "terme-romane",
+  "piazza-san-giacomo",
+  "piazza-del-carmine",
+  "piazza-ruggero-bonghi",
+  "fortezza",
+  "anfiteatro",
 ];
 
 const byId = new Map(luceraPois.map((p) => [p.id, p]));

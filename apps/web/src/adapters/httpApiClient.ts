@@ -1,14 +1,11 @@
 import type { ApiClient, SyncResponse } from "@sapd/game-core";
+import { authedPost } from "../auth/authClient";
 
-/** fetch adapter for the ApiClient port (ADR 0002, 0005). Rejects on a network failure or a non-2xx answer. */
+/**
+ * fetch adapter for the ApiClient port (ADR 0002, 0005). The server stores the facts for the
+ * player of the access token (ADR 0008); a network failure or a non-2xx answer rejects, and the
+ * outbox simply tries again later.
+ */
 export const httpApiClient: ApiClient = {
-  async sync(request) {
-    const response = await fetch("/api/sync", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(request),
-    });
-    if (!response.ok) throw new Error(`sync failed: ${response.status}`);
-    return (await response.json()) as SyncResponse;
-  },
+  sync: (request) => authedPost<SyncResponse>("/sync", request),
 };

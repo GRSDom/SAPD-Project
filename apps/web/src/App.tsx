@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+
+import { useEffect, useRef, useState } from "react";
 import { MapView } from "./map/MapView";
 import { useGame } from "./game/useGame";
 import { ConfirmReset } from "./ui/ConfirmReset";
@@ -6,66 +7,303 @@ import { LocationGate } from "./ui/LocationGate";
 import { MonumentSheet } from "./ui/MonumentSheet";
 import { PassportView } from "./ui/PassportView";
 import { QuizRunner } from "./ui/QuizRunner";
-import { QuizView } from "./ui/QuizView";
 import { StampMark } from "./ui/StampMark";
 import { TabBar, type Tab } from "./ui/TabBar";
+import { LeaderboardView } from "./ui/LeaderboardView";
+import { ProfileView } from "./ui/ProfileView";
+import { AnimatedAvatar } from "./ui/avatars";
+import { StoryDialog } from "./ui/StoryDialog";
+import { CityKeyAnimation } from "./ui/CityKeyAnimation";
 import type { Player } from "./auth/authClient";
+import { apiUpdateProfile } from "./auth/authClient";
+import { LoadingScreen } from "./ui/LoadingScreen";
 
-const formatDate = new Intl.DateTimeFormat("it-IT", { day: "2-digit", month: "short", year: "numeric" });
+const formatDate = new Intl.DateTimeFormat("it-IT", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric"
+});
 
 interface AppProps {
   player: Player;
   onLogout: () => void;
+  onUpdatePlayer?: (player: Player) => void;
 }
 
-export function App({ player, onLogout }: AppProps) {
+interface TutorialStep {
+  readonly tab: Tab;
+  readonly text: string;
+}
+
+const MAYOR_TUTORIAL: readonly TutorialStep[] = [
+  {
+    tab: "map",
+    text: "Ciao! Sono il Sindaco Giuseppe Pitta. Benvenuto a Lucera! Oggi diventerai un vero esploratore, pronto a scoprire la nostra meravigliosa città."
+  },
+  {
+    tab: "map",
+    text: "Questa è la MAPPA. Cammina per la città e avvicinati ai monumenti storici. Quando sei nel cerchio, potrai sbloccare il timbro!"
+  },
+  {
+    tab: "passport",
+    text: "Questo è il PASSAPORTO. Qui collezioni tutti i timbri conquistati, successivamente rispondi ai quiz culturali settimanali per dimostrare la tua preparazione!"
+  },
+  {
+    tab: "leaderboard",
+    text: "Nella CLASSIFICA sfiderai gli altri esploratori. 100 pt per i timbri, 50 pt per i quiz. I punti si azzerano ogni mese: punta al podio!"
+  },
+  {
+    tab: "profile",
+    text: "Dal PROFILO puoi cambiare il tuo avatar, il nickname e controllare i progressi. Ora vai, l'avventura ti aspetta. Buona fortuna!"
+  }
+];
+
+export function App({
+  player,
+  onLogout,
+  onUpdatePlayer
+}: AppProps) {
   const game = useGame();
-  const [tab, setTab] = useState<Tab>("map");
+
+  const [tab, setTab] = useState<Tab>(() => {
+    const savedTab = localStorage.getItem(
+      `sapd_current_tab_${player.id}`
+    );
+
+    return (savedTab as Tab) || "map";
+  });
+
+  useEffect(() => {
+    localStorage.setItem(
+      `sapd_current_tab_${player.id}`,
+      tab
+    );
+  }, [tab, player.id]);
+
   const [flat, setFlat] = useState(false);
   const [northUp, setNorthUp] = useState(false);
   const [openId, setOpenId] = useState<string>();
   const [quizId, setQuizId] = useState<string>();
-  const [fx, setFx] = useState<{ name: string; date: string }>();
-  const [confirmReset, setConfirmReset] = useState(false);
+  const [fx, setFx] = useState<{
+    name: string;
+    date: string;
+  }>();
 
-  // The ink mark stays for a moment, then goes away.
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [sheetCollapsed, setSheetCollapsed] = useState(false);
+  const touchStartY = useRef<number | null>(null);
+
+  const [tutorialActive, setTutorialActive] = useState(() => {
+    if (player.introSeen === true) return false;
+
+    return localStorage.getItem(
+      `sapd_intro_seen_${player.id}`
+    ) !== "true";
+  });
+
+  const [tutorialStep, setTutorialStep] = useState(0);
+  const [tutorialSaving, setTutorialSaving] = useState(false);
+
+  useEffect(() => {
+    if (player.introSeen === true) {
+      setTutorialActive(false);
+
+      try {
+        localStorage.setItem(
+          `sapd_intro_seen_${player.id}`,
+          "true"
+        );
+      } catch {
+        // Ignora errori locali
+      }
+    }
+  }, [player.id, player.introSeen]);
+
+  useEffect(() => {
+    const currentStep = MAYOR_TUTORIAL[tutorialStep];
+
+    if (tutorialActive && currentStep) {
+      setTab(currentStep.tab);
+    }
+  }, [tutorialActive, tutorialStep]);
+
+  const handleNextDialog = async () => {
+    if (tutorialSaving) return;
+
+    if (tutorialStep < MAYOR_TUTORIAL.length - 1) {
+      setTutorialStep((prev) => prev + 1);
+      return;
+    }
+
+    setTutorialSaving(true);
+
+    try {
+      const result = await apiUpdateProfile(
+        player.nickname,
+        player.email,
+        player.avatarId ?? "esploratore",
+        true
+      );
+
+      const updatedPlayer: Player = {
+        ...player,
+        ...result.player,
+        introSeen: true
+      };
+
+      try {
+        localStorage.setItem(
+          `sapd_intro_seen_${player.id}`,
+          "true"
+        );
+      } catch {
+        // Il database resta la fonte principale
+      }
+
+      onUpdatePlayer?.(updatedPlayer);
+      setTutorialActive(false);
+      setTab("map");
+    } catch (error) {
+      console.error(
+        "Errore nel salvataggio del tutorial:",
+        error
+      );
+
+      alert(
+        "Non riesco a salvare il completamento del tutorial. Controlla la connessione e riprova."
+      );
+    } finally {
+      setTutorialSaving(false);
+    }
+  };
+
+  const [showCityKeyDialog, setShowCityKeyDialog] =
+    useState(false);
+
+  const [showCityKeyAnimation, setShowCityKeyAnimation] =
+    useState(false);
+
+  const [keyAlreadyClaimed, setKeyAlreadyClaimed] =
+    useState(() => {
+      return localStorage.getItem(
+        `sapd_citykey_claimed_${player.id}`
+      ) === "true";
+    });
+
+  const { progress, content, inRange } = game;
+
+  const loopDone = game.loop.filter(
+    (id) => progress.stamped.has(id)
+  ).length;
+
+  const stampedCount = progress.stamped.size;
+
+  const correctQuizCount = Array.from(
+    progress.quiz.values()
+  ).filter((r) => r.correct).length;
+
+  const playerPoints =
+    stampedCount * 100 + correctQuizCount * 50;
+
+  const openPoi = game.pois.find((p) => p.id === openId);
+  const quizPoi = game.pois.find((p) => p.id === quizId);
+
+  const quizQuestions = quizId
+    ? content.get(quizId)?.quiz ?? []
+    : [];
+
+  useEffect(() => {
+    if (
+      game.loop.length > 0 &&
+      loopDone === game.loop.length &&
+      !keyAlreadyClaimed
+    ) {
+      setShowCityKeyDialog(true);
+      setKeyAlreadyClaimed(true);
+
+      localStorage.setItem(
+        `sapd_citykey_claimed_${player.id}`,
+        "true"
+      );
+    }
+  }, [
+    loopDone,
+    game.loop.length,
+    keyAlreadyClaimed,
+    player.id
+  ]);
+
+  useEffect(() => {
+    if (game.inRange) {
+      setSheetCollapsed(false);
+    }
+  }, [game.inRange?.id]);
+
   useEffect(() => {
     if (!fx) return;
+
     const t = setTimeout(() => setFx(undefined), 2400);
+
     return () => clearTimeout(t);
   }, [fx]);
 
-  const { progress, content, inRange } = game;
-  const loopDone = game.loop.filter((id) => progress.stamped.has(id)).length;
-  const openPoi = game.pois.find((p) => p.id === openId);
-  const quizPoi = game.pois.find((p) => p.id === quizId);
-  const quizQuestions = quizId ? content.get(quizId)?.quiz ?? [] : [];
-
   const stamp = (poiId: string) => {
     const poi = game.pois.find((p) => p.id === poiId);
-    if (poi && game.stamp(poiId)) {
-      setFx({ name: poi.name, date: formatDate.format(new Date()) });
+
+    if (!poi) return;
+
+    if (game.stamp(poiId)) {
+      setFx({
+        name: poi.name,
+        date: formatDate.format(new Date())
+      });
+
       setOpenId(poiId);
     }
   };
 
-  const modalOpen = !!openPoi || !!quizPoi;
-
-  const accuracy = game.accuracyMeters !== undefined ? Math.round(game.accuracyMeters) : undefined;
-  const gpsLabel =
-    game.locationError === "unavailable" || game.locationError === "timeout"
-      ? "Segnale GPS assente"
-      : !game.position
-        ? "Cerco il segnale GPS…"
-        : game.uncertain
-          ? `Posizione incerta ±${accuracy} m`
-          : accuracy !== undefined
-            ? `GPS ±${accuracy} m`
-            : "GPS";
-  const gpsWarn = game.locationError === "unavailable" || game.locationError === "timeout" || game.uncertain;
+  const modalOpen =
+    !!openPoi ||
+    !!quizPoi ||
+    tutorialActive ||
+    showCityKeyDialog ||
+    showCityKeyAnimation;
 
   return (
     <div className="app">
+      <LoadingScreen
+        isLoading={!game.ready}
+        message="Caricamento progressi..."
+      />
+
+      {tutorialActive &&
+        MAYOR_TUTORIAL[tutorialStep] && (
+          <StoryDialog
+            text={MAYOR_TUTORIAL[tutorialStep].text}
+            characterName="Sindaco Pitta"
+            characterImage="/photos/pitta.png"
+            onClose={handleNextDialog}
+          />
+        )}
+
+      {showCityKeyDialog && (
+        <StoryDialog
+          text="Straordinario! Hai visitato ogni angolo del giro e collezionato tutti i timbri di Lucera. In nome della città, ti conferisco le leggendarie Chiavi della Città! Portale con onore!"
+          characterName="Sindaco Pitta"
+          characterImage="/photos/pitta.png"
+          onClose={() => {
+            setShowCityKeyDialog(false);
+            setShowCityKeyAnimation(true);
+          }}
+        />
+      )}
+
+      {showCityKeyAnimation && (
+        <CityKeyAnimation
+          onFinish={() => setShowCityKeyAnimation(false)}
+        />
+      )}
+
       <MapView
         pois={game.pois}
         position={game.position}
@@ -82,91 +320,275 @@ export function App({ player, onLogout }: AppProps) {
       {tab === "map" && (
         <>
           <header className="hud">
-            <div className="chip chip--team"><i>👤</i>{player.nickname}</div>
-            <div className="chip chip--count" role="img" aria-label={`${loopDone} luoghi timbrati su ${game.loop.length}`}>
-              {game.loop.map((id) => (
-                <s key={id} className={progress.stamped.has(id) ? "dot dot--on" : "dot"} />
-              ))}
-              <span aria-hidden="true">{loopDone} su {game.loop.length}</span>
+            <div
+              className="chip chip--team"
+              role="button"
+              tabIndex={0}
+              onClick={() => setTab("profile")}
+              title="Profilo giocatore"
+              style={{ cursor: "pointer" }}
+            >
+              <AnimatedAvatar
+                avatarId={player.avatarId ?? "esploratore"}
+                size={30}
+              />
+              <span>{player.nickname}</span>
             </div>
-            <button className="chip chip--round" type="button" aria-pressed={flat} aria-label="Vista dall'alto" onClick={() => setFlat((v) => !v)}>
+
+            <button
+              className="chip chip--round"
+              type="button"
+              aria-label="Esci"
+              onClick={onLogout}
+              title="Logout"
+            >
+              ⎋
+            </button>
+
+            <button
+              className="chip chip--round btn-2d"
+              type="button"
+              aria-pressed={flat}
+              aria-label="Vista dall'alto"
+              onClick={() => setFlat((v) => !v)}
+            >
               2D
             </button>
+
             {game.sync.pending > 0 && (
               <div className="chip chip--sync" role="status">
                 <b className="sync-dot" />
                 {game.sync.status === "offline" ? "Offline · " : ""}
-                {game.sync.pending} {game.sync.pending === 1 ? "azione da inviare" : "azioni da inviare"}
+                {game.sync.pending}{" "}
+                {game.sync.pending === 1
+                  ? "azione da inviare"
+                  : "azioni da inviare"}
               </div>
             )}
+
             {game.saveError && (
               <div className="chip chip--warn" role="alert">
-                <span aria-hidden="true">⚠</span> Progressi non salvati: spazio o permessi del browser
+                <span aria-hidden="true">⚠</span>
+                {" "}Progressi non salvati: spazio o permessi del browser
               </div>
             )}
-            {game.source === "demo" && <span className="demo">Demo · percorso simulato</span>}
-            {game.source === "gps" && (
-              <span className={gpsWarn ? "gps gps--warn" : "gps"} role="status">
-                {gpsWarn && <span aria-hidden="true">⚠ </span>}
-                {gpsLabel}
+
+            {game.source === "demo" && (
+              <span className="demo">
+                Demo · percorso simulato
               </span>
             )}
-            <button className="chip chip--round" type="button" aria-label="Esci" onClick={onLogout} title="Logout">
-              ⎋
-            </button>
           </header>
 
           {!modalOpen && (
-            <section className="sheet" aria-live="polite">
-              <div className="sheet__grab" />
-              {game.source && !game.ready ? (
-                <>
-                  <h2>Carico i tuoi progressi…</h2>
+            <section
+              className={`sheet ${sheetCollapsed ? "sheet--collapsed" : ""
+                }`}
+              aria-live="polite"
+              onTouchStart={(e) => {
+                const touch = e.touches[0];
+
+                if (touch) {
+                  touchStartY.current = touch.clientY;
+                }
+              }}
+              onTouchEnd={(e) => {
+                const touch = e.changedTouches[0];
+
+                if (
+                  touchStartY.current !== null &&
+                  touch
+                ) {
+                  const delta =
+                    touch.clientY - touchStartY.current;
+
+                  if (delta > 35) {
+                    setSheetCollapsed(true);
+                  } else if (delta < -35) {
+                    setSheetCollapsed(false);
+                  }
+                }
+
+                touchStartY.current = null;
+              }}
+            >
+              <div
+                className="sheet__header"
+                onClick={
+                  sheetCollapsed
+                    ? () => setSheetCollapsed(false)
+                    : undefined
+                }
+                role={sheetCollapsed ? "button" : undefined}
+                tabIndex={sheetCollapsed ? 0 : undefined}
+                onKeyDown={
+                  sheetCollapsed
+                    ? (e) => {
+                      if (
+                        e.key === "Enter" ||
+                        e.key === " "
+                      ) {
+                        e.preventDefault();
+                        setSheetCollapsed(false);
+                      }
+                    }
+                    : undefined
+                }
+              >
+                <button
+                  type="button"
+                  className="sheet__handle"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSheetCollapsed((v) => !v);
+                  }}
+                  aria-expanded={!sheetCollapsed}
+                  aria-label={
+                    sheetCollapsed
+                      ? "Alza la scheda"
+                      : "Abbassa la scheda"
+                  }
+                  title={
+                    sheetCollapsed
+                      ? "Alza la scheda"
+                      : "Abbassa la scheda"
+                  }
+                >
+                  <span className="sheet__grab" />
+                </button>
+
+                <h2>
+                  {game.source && !game.ready
+                    ? "Carico i tuoi progressi…"
+                    : !game.position
+                      ? "Cerco la tua posizione…"
+                      : inRange
+                        ? inRange.name
+                        : game.next
+                          ? `Avvicinati a ${game.next.poi.name}`
+                          : "Giro completato"}
+                </h2>
+              </div>
+
+              <div className="sheet__content">
+                {game.source && !game.ready ? (
                   <p>Un momento.</p>
-                </>
-              ) : !game.position ? (
-                <>
-                  <h2>Cerco la tua posizione…</h2>
-                  <p>{game.source === "gps" ? "Serve il segnale GPS: meglio all'aperto, lontano dai palazzi alti." : "In demo parte un percorso simulato."}</p>
-                </>
-              ) : inRange ? (
-                <>
-                  <h2>{inRange.name}</h2>
-                  <p>{progress.stamped.has(inRange.id) ? "Timbro salvato sul telefono, in attesa di conferma." : "Sei dentro il cerchio: puoi timbrare il luogo."}</p>
-                  {progress.stamped.has(inRange.id) ? (
-                    <button className="btn" type="button" onClick={() => setOpenId(inRange.id)}>Apri la scheda</button>
-                  ) : (
-                    <button className="btn" type="button" onClick={() => stamp(inRange.id)}>Timbra il luogo</button>
-                  )}
-                </>
-              ) : game.next ? (
-                <>
-                  <h2>Avvicinati a {game.next.poi.name}</h2>
+                ) : !game.position ? (
                   <p>
-                    A {Math.round(game.next.meters)} m · il cerchio è di {game.next.poi.geofence.radiusMeters} m
-                    {game.uncertain && " · posizione incerta, aspetta un segnale migliore"}
+                    {game.source === "gps"
+                      ? "Serve il segnale GPS: meglio all'aperto, lontano dai palazzi alti."
+                      : "In demo parte un percorso simulato."}
                   </p>
-                  <button className="btn btn--ghost" type="button" onClick={() => setOpenId(game.next!.poi.id)}>Vedi la scheda</button>
-                </>
-              ) : (
-                <>
-                  <h2>Giro completato</h2>
-                  <p>Hai timbrato tutti i luoghi del giro: apri il Passaporto per i quiz e per i luoghi fuori dal giro.</p>
-                  <button className="btn" type="button" onClick={() => setTab("passport")}>Apri il Passaporto</button>
-                </>
-              )}
-              <p className="credit">
-                Mappa: <a href="https://openstreetmap.org/copyright">© contributori di OpenStreetMap</a> (ODbL) · <a href="https://protomaps.com">Protomaps</a>
-              </p>
+                ) : inRange ? (
+                  <>
+                    <p>
+                      {progress.stamped.has(inRange.id)
+                        ? "Timbro salvato sul telefono, in attesa di conferma."
+                        : "Sei dentro il cerchio: puoi timbrare il luogo."}
+                    </p>
+
+                    {progress.stamped.has(inRange.id) ? (
+                      <button
+                        className="btn"
+                        type="button"
+                        onClick={() => setOpenId(inRange.id)}
+                      >
+                        Apri la scheda
+                      </button>
+                    ) : (
+                      <button
+                        className="btn"
+                        type="button"
+                        onClick={() => stamp(inRange.id)}
+                      >
+                        Timbra il luogo
+                      </button>
+                    )}
+                  </>
+                ) : game.next ? (
+                  <>
+                    <p>
+                      A {Math.round(game.next.meters)} m ·
+                      il cerchio è di{" "}
+                      {game.next.poi.geofence.radiusMeters} m
+                      {game.uncertain &&
+                        " · posizione incerta, aspetta un segnale migliore"}
+                    </p>
+
+                    <button
+                      className="btn btn--ghost"
+                      type="button"
+                      onClick={() =>
+                        setOpenId(game.next!.poi.id)
+                      }
+                    >
+                      Vedi la scheda
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      Hai timbrato tutti i luoghi del giro:
+                      apri il Passaporto per i quiz e per i
+                      luoghi fuori dal giro.
+                    </p>
+
+                    <button
+                      className="btn"
+                      type="button"
+                      onClick={() => setTab("passport")}
+                    >
+                      Apri il Passaporto
+                    </button>
+                  </>
+                )}
+
+                <p className="credit">
+                  Mappa:{" "}
+                  <a href="https://openstreetmap.org/copyright">
+                    © contributori di OpenStreetMap
+                  </a>{" "}
+                  (ODbL) ·{" "}
+                  <a href="https://protomaps.com">
+                    Protomaps
+                  </a>
+                </p>
+              </div>
             </section>
           )}
         </>
       )}
 
       {tab === "passport" && (
-        <PassportView pois={game.pois} loop={game.loop} content={content} progress={progress} onOpen={setOpenId} onReset={() => setConfirmReset(true)} />
+        <PassportView
+          pois={game.pois}
+          loop={game.loop}
+          content={content}
+          progress={progress}
+          onOpen={setOpenId}
+          onReset={() => setConfirmReset(true)}
+        />
       )}
-      {tab === "quiz" && <QuizView pois={game.pois} content={content} progress={progress} onStart={setQuizId} />}
+
+      {tab === "leaderboard" && (
+        <LeaderboardView
+          player={player}
+          playerPoints={playerPoints}
+          stampedCount={stampedCount}
+          quizCount={correctQuizCount}
+        />
+      )}
+
+      {tab === "profile" && (
+        <ProfileView
+          player={player}
+          playerPoints={playerPoints}
+          stampedCount={stampedCount}
+          quizCount={correctQuizCount}
+          onUpdatePlayer={onUpdatePlayer ?? (() => { })}
+          onLogout={onLogout}
+        />
+      )}
 
       <TabBar tab={tab} onChange={setTab} />
 
@@ -190,10 +612,22 @@ export function App({ player, onLogout }: AppProps) {
       )}
 
       {quizPoi && quizQuestions.length > 0 && (
-        <QuizRunner key={quizPoi.id} poi={quizPoi} questions={quizQuestions} onAnswer={(q, c) => game.answer(quizPoi.id, q, c)} onClose={() => setQuizId(undefined)} />
+        <QuizRunner
+          key={quizPoi.id}
+          poi={quizPoi}
+          questions={quizQuestions}
+          onAnswer={(q, c) =>
+            game.answer(quizPoi.id, q, c)
+          }
+          onClose={() => setQuizId(undefined)}
+        />
       )}
 
-      <LocationGate source={game.source} error={game.locationError} onStart={game.startLocation} />
+      <LocationGate
+        source={game.source}
+        error={game.locationError}
+        onStart={game.startLocation}
+      />
 
       {confirmReset && (
         <ConfirmReset
@@ -205,7 +639,9 @@ export function App({ player, onLogout }: AppProps) {
         />
       )}
 
-      {fx && <StampMark name={fx.name} date={fx.date} />}
+      {fx && (
+        <StampMark name={fx.name} date={fx.date} />
+      )}
     </div>
   );
 }

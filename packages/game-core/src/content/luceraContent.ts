@@ -32,20 +32,10 @@ export const luceraContent: readonly PoiContent[] = [
     story:
       "La chiesa di San Francesco, del Trecento, fu la casa di frate Francesco Antonio Fasani, nato a Lucera il 6 agosto 1681 e chiamato dai lucerini «Padre Maestro». Predicò, aiutò i poveri e fece restaurare la chiesa dopo il terremoto del 20 marzo 1731; morì il 29 novembre 1742. Il suo corpo riposa sotto l'altare maggiore.",
     quiz: [
-      q("fasani", 1, "Con quale soprannome i lucerini chiamano Francesco Antonio Fasani?", ["Fra Diavolo", "Padre Maestro", "Padre Pio"], 1, "Il frate è ricordato a Lucera come «Padre Maestro»."),
+      q("fasani", 1, "Con quale soprannome i lucerini chiamano Francesco Antonio Fasani?", ["Fra Francesco", "Padre Maestro", "Padre Pio"], 1, "Il frate è ricordato a Lucera come «Padre Maestro»."),
       q("fasani", 2, "Per quanti anni l'amministrazione carceraria ha tenuto la sua cella prima di restituirla ai frati nel 2010?", ["44 anni", "99 anni", "144 anni"], 2, "La cella tornò ai frati il 16 novembre 2010, dopo 144 anni."),
     ],
     photo: commons("fasani", "Facciata del santuario di San Francesco Antonio Fasani a Lucera", "Sim85 (Wikipedia in italiano)", "Pubblico dominio", undefined, "Santuario_di_San_Francesco_Antonio_Fasani.JPG"),
-  }),
-  draft({
-    poiId: "san-domenico",
-    subtitle: "Fondazione domenicana del XIV secolo",
-    story:
-      "Roberto d'Angiò portò da Avignone a Lucera il vescovo domenicano Agostino Casotti, che morì il 3 agosto 1323. Fu sepolto a San Domenico, dove il corpo restò fino all'inizio dell'Ottocento, poi passò in cattedrale. Una cella dell'ex monastero, oggi caserma dei Carabinieri, secondo la tradizione fu il suo luogo di preghiera. (Una sola fonte: da ricontrollare.)",
-    quiz: [
-      q("san-domenico", 1, "Quale vescovo domenicano fu sepolto nella chiesa di San Domenico?", ["Agostino Casotti", "Francesco Basso", "Giovanni Pardo"], 0, "Il corpo di Agostino Casotti restò a San Domenico fino all'inizio dell'Ottocento."),
-      q("san-domenico", 2, "Da chi è usato oggi l'ex monastero della chiesa?", ["Dalla biblioteca comunale", "Dalla caserma dei Carabinieri", "Dal museo diocesano"], 1, "L'ex monastero ospita oggi una caserma dei Carabinieri."),
-    ],
   }),
   draft({
     poiId: "cattedrale",
@@ -57,6 +47,28 @@ export const luceraContent: readonly PoiContent[] = [
       q("cattedrale", 2, "Che cosa offrì Carlo II simbolicamente all'icona della Vergine nel 1304, secondo la tradizione?", ["Le chiavi della città", "La sua corona", "Il tesoro reale"], 0, "Secondo la tradizione consegnò alla Vergine le chiavi della città."),
     ],
     photo: commons("cattedrale", "Facciata della cattedrale di Santa Maria Assunta a Lucera", "Antonio Carbone (caricata da Rg2550 su Wikipedia in italiano)", "Pubblico dominio", undefined, "Façade_of_Lucera%27s_Cathedral.jpg"),
+  }),
+  draft({
+    poiId: "museo-diocesano",
+    subtitle: "Palazzo Vescovile · Piazza Duomo",
+    story:
+      "Ospitato all'interno del Palazzo Vescovile adiacente alla Cattedrale, il Museo Diocesano conserva preziose opere d'arte sacra provenienti dalle chiese della ex diocesi di Lucera-Troia. Tra le sue sale spiccano dipinti, reliquiari, paramenti sacri e statue lignee medievali.",
+    quiz: [
+      q("museo-diocesano", 1, "Dove si trova il Museo Diocesano di Lucera?", ["Nel Palazzo Vescovile", "Nel Castello Svevo", "Nella Fortezza"], 0, "Il Museo Diocesano ha sede all'interno del Palazzo Vescovile."),
+      q("museo-diocesano", 2, "Quale tipo di collezioni custodisce principalmente il museo?", ["Reperti romani", "Opere d'arte sacra e arredi liturgici", "Armi medievali"], 1, "Custodisce opere d'arte sacra, pittura, scultura e paramenti sacri della diocesi."),
+    ],
+    photo: commons("museo-diocesano", "Museo Diocesano di Lucera", "Autore locale", "Pubblico dominio", undefined, "Museo_Diocesano_Lucera.jpg"),
+  }),
+  draft({
+    poiId: "vico-ciacianella",
+    subtitle: "Centro Storico · Il vicolo più stretto",
+    story:
+      "Vico Ciacianella è famoso per essere il vicolo più stretto di Lucera e uno dei più stretti d'Europa, con una larghezza che nei punti più stretti misura solo circa 45 centimetri. Secondo la tradizione popolare, consentiva il passaggio di una sola persona alla volta ed era luogo di incontri e leggende cittadine.",
+    quiz: [
+      q("vico-ciacianella", 1, "Per quale caratteristica è famoso Vico Ciacianella?", ["È la strada più lunga di Lucera", "È il vicolo più stretto della città", "È una piazza coperta"], 1, "È famoso per essere il vicolo più stretto di Lucera e d'Europa (circa 45 cm)."),
+      q("vico-ciacianella", 2, "Quante persone alla volta possono passare nei punti più stretti del vicolo?", ["Una sola persona", "Due persone affiancate", "Gruppi turistici"], 0, "Nelle sezioni più strette può passare soltanto una persona alla volta."),
+    ],
+    photo: commons("vico-ciacianella", "Vico Ciacianella a Lucera", "Autore locale", "Pubblico dominio", undefined, "Vico_Ciacianella.jpg"),
   }),
   draft({
     poiId: "porta-troia",
@@ -78,6 +90,29 @@ export const luceraContent: readonly PoiContent[] = [
       q("teatro-garibaldi", 1, "Con quale opera di Donizetti aprì il teatro il 7 giugno 1838?", ["L'elisir d'amore", "Lucia di Lammermoor", "Don Pasquale"], 1, "Si aprì con «Lucia di Lammermoor» e «La sonnambula»."),
       q("teatro-garibaldi", 2, "Chi diede per primo il nome al teatro, prima di Garibaldi?", ["Maria Teresa Isabella di Borbone", "La regina Margherita", "Ruggiero Bonghi"], 0, "Fu intitolato a Maria Teresa Isabella di Borbone."),
     ],
+    photo: commons("teatro-garibaldi", "Teatro Garibaldi", "Autore locale", "Pubblico dominio", undefined, "Teatro_Garibaldi.jpg"),
+  }),
+  draft({
+    poiId: "biblioteca-comunale",
+    subtitle: "Ex Convento del SS. Salvatore",
+    story:
+      "La Biblioteca Comunale «Ruggiero Bonghi» è una delle più antiche e ricche istituzioni culturali della Daunia. Custodisce decine di migliaia di volumi, preziosi incunaboli, cinquecentine, manoscritti rari e un'ampia sezione dedicata alla storia locale di Lucera e della Capitanata.",
+    quiz: [
+      q("biblioteca-comunale", 1, "A chi è intitolata la Biblioteca Comunale di Lucera?", ["Ruggiero Bonghi", "Padre Maestro", "Federico II"], 0, "È intitolata allo statista e letterato Ruggiero Bonghi."),
+      q("biblioteca-comunale", 2, "Quali volumi rari sono conservati nella biblioteca?", ["Manoscritti e incunaboli", "Quotidiani sportivi", "Mappe militari moderne"], 0, "Ospita importanti incunaboli, cinquecentine e manoscritti di valore storico."),
+    ],
+    photo: commons("biblioteca-comunale", "Biblioteca Comunale di Lucera", "Autore locale", "Pubblico dominio", undefined, "Biblioteca_Comunale.jpg"),
+  }),
+  draft({
+    poiId: "villa-comunale",
+    subtitle: "Piazza Matteotti · Giardini Pubblici",
+    story:
+      "La Villa Comunale di Lucera, intitolata a Giuseppe Mazzini, è un parco pubblico realizzato nella seconda metà dell'Ottocento. Con i suoi alberi secolari e le sue passeggiate, offre un celebre panorama affacciato sull'ampia pianura del Tavoliere delle Puglie.",
+    quiz: [
+      q("villa-comunale", 1, "A chi è intitolata la Villa Comunale di Lucera?", ["Giuseppe Mazzini", "Giuseppe Garibaldi", "Camillo Benso di Cavour"], 0, "La Villa Comunale è intitolata a Giuseppe Mazzini."),
+      q("villa-comunale", 2, "Su quale paesaggio della Puglia si affaccia la vista panoramica della Villa?", ["Gargano", "Tavoliere delle Puglie", "Salento"], 1, "Offre uno scorcio panoramico sul Tavoliere delle Puglie."),
+    ],
+    photo: commons("villa-comunale", "Villa Comunale di Lucera", "Autore locale", "Pubblico dominio", undefined, "Villa_Comunale.jpg"),
   }),
   draft({
     poiId: "porta-foggia",
@@ -88,6 +123,40 @@ export const luceraContent: readonly PoiContent[] = [
       q("porta-foggia", 1, "Quale porta, insieme a Porta Troia, si conserva oggi dopo la demolizione ottocentesca delle mura?", ["Porta Croce", "Porta San Severo", "Porta Foggia"], 2, "Porta Foggia e Porta Troia sono le porte che restano."),
       q("porta-foggia", 2, "In quale secolo fu ricostruita l'attuale Porta Foggia?", ["Nel XIII secolo", "Nel XIX secolo", "Nel XVII secolo"], 1, "Fu demolita nel 1842 e ricostruita fino al 1844: Ottocento."),
     ],
+    photo: commons("porta-foggia", "Porta Foggia", "Autore locale", "Pubblico dominio", undefined, "Porta_Foggia.jpg"),
+  }),
+  draft({
+    poiId: "piazza-san-giacomo",
+    subtitle: "Centro Storico",
+    story:
+      "Piazza San Giacomo prende il nome dallo storico luogo di culto dedicato a San Giacomo Maggiore. Rappresenta uno degli scorci più caratteristici del centro antico di Lucera, contornata da vicoli storici e architetture tradizionali.",
+    quiz: [
+      q("piazza-san-giacomo", 1, "A quale santo è intitolata la piazza?", ["San Giacomo Maggiore", "San Francesco", "San Gennaro"], 0, "La piazza prende il nome dalla chiesa di San Giacomo Maggiore."),
+      q("piazza-san-giacomo", 2, "Quale atmosfera caratterizza questa zona di Lucera?", ["Centro antico e vicoli storici", "Zona industriale moderna", "Area portuale"], 0, "È un punto caratteristico del centro antico cittadino."),
+    ],
+    photo: commons("piazza-san-giacomo", "Piazza San Giacomo a Lucera", "Autore locale", "Pubblico dominio", undefined, "Piazza_San_Giacomo.jpg"),
+  }),
+  draft({
+    poiId: "piazza-del-carmine",
+    subtitle: "Chiesa di Santa Maria del Carmine",
+    story:
+      "Piazza del Carmine è dominata dalla presenza della Chiesa di Santa Maria del Carmine, edificata dai Padri Carmelitani. La piazza costituisce un importante punto di passaggio nel centro storico e un luogo legato a ricorrenze storiche e religiose lucerine.",
+    quiz: [
+      q("piazza-del-carmine", 1, "Quale ordine religioso ha fondato la chiesa che si affaccia sulla piazza?", ["Carmelitani", "Francescano", "Domenicano"], 0, "La chiesa fu edificata dai Carmelitani."),
+      q("piazza-del-carmine", 2, "Dove si trova Piazza del Carmine?", ["Nel centro storico di Lucera", "Fuori dalle mura esterne", "Presso la stazione"], 0, "Si trova nel cuore del centro storico cittadino."),
+    ],
+    photo: commons("piazza-del-carmine", "Piazza del Carmine a Lucera", "Autore locale", "Pubblico dominio", undefined, "Piazza_del_Carmine.jpg"),
+  }),
+  draft({
+    poiId: "piazza-ruggero-bonghi",
+    subtitle: "Centro cittadino",
+    story:
+      "Dedicata all'illustre uomo politico, accademico e saggista dell'Ottocento Ruggiero Bonghi (legato a Lucera dove fu eletto deputato), Piazza Bonghi è un punto nevralgico della vita sociale e commerciale del centro cittadino.",
+    quiz: [
+      q("piazza-ruggero-bonghi", 1, "Chi era Ruggiero Bonghi?", ["Un politico, saggista e accademico dell'Ottocento", "Un re di Napoli", "Un pittore medievale"], 0, "Ruggiero Bonghi fu un celebre politico e uomo di cultura."),
+      q("piazza-ruggero-bonghi", 2, "Quale legame politico ebbe Bonghi con la città di Lucera?", ["Fu eletto deputato nel suo collegio", "Fu il primo podestà", "Fu il progettista del Duomo"], 0, "Legò il suo nome a Lucera rappresentandola in Parlamento come deputato."),
+    ],
+    photo: commons("piazza-ruggero-bonghi", "Piazza Ruggero Bonghi a Lucera", "Autore locale", "Pubblico dominio", undefined, "Piazza_Ruggero_Bonghi.jpg"),
   }),
   draft({
     poiId: "museo-fiorelli",
@@ -98,12 +167,29 @@ export const luceraContent: readonly PoiContent[] = [
       q("museo-fiorelli", 1, "Dove si trovano oggi i bronzi originali del «carrello di Lucera»?", ["Al Louvre di Parigi", "All'Ashmolean Museum di Oxford", "Al Museo Nazionale di Napoli"], 1, "Gli originali sono all'Ashmolean Museum di Oxford."),
       q("museo-fiorelli", 2, "In quale anno fu inaugurato il museo civico di Lucera?", ["1905", "1860", "1936"], 0, "Fu inaugurato il 9 gennaio 1905; il 1936 è l'anno del trasferimento nel palazzo attuale."),
     ],
+    photo: commons("museo-fiorelli", "Museo Civico Fiorelli", "Autore locale", "Pubblico dominio", undefined, "Museo_Fiorelli.jpg"),
   }),
   draft({
     poiId: "terme-romane",
-    subtitle: "Contenuto in preparazione",
-    story: "Questo luogo non è ancora stato studiato: la storia e le domande vanno scritte e verificate dal team.",
-    quiz: [],
+    subtitle: "Resti romani",
+    story: "i resti di antichi impianti termali testimoniano l'importanza della città durante l'età imperiale romana, quando il centro fu elevato a colonia romana. Gli scavi portarono alla luce grandi vasche per bagni pubblici, resti di murature, pavimenti a mosaico, condutture idrauliche e un'iscrizione dedicatoria all'imperatore Divo Commodo.",
+    quiz: [q(
+      "terme-romane",
+      1,
+      "A quale epoca risale il complesso delle Terme Romane di Lucera?",
+      ["All'età angioina (XIV secolo)", "All'età imperiale romana (I-II sec. d.C.)", "Al periodo barocco (XVII secolo)"],
+      1,
+      "Le terme risalgono all'età imperiale romana, tra il I e il II secolo d.C."
+    ),
+    q(
+      "terme-romane",
+      2,
+      "Quale elemento decorativo caratteristico è stato rinvenuto nella pavimentazione delle terme?",
+      ["Mosaici romani", "Piastrelle in maiolica", "Affreschi rinascimentali"],
+      0,
+      "I pavimenti degli ambienti termali erano decorati con mosaici romani."
+    ),],
+    photo: commons("terme-romane", "Terme Romane", "Autore locale", "Pubblico dominio", undefined, "Terme_Romane.jpg"),
   }),
   draft({
     poiId: "fortezza",
@@ -125,6 +211,7 @@ export const luceraContent: readonly PoiContent[] = [
       q("anfiteatro", 1, "Chi pagò la costruzione dell'anfiteatro?", ["L'imperatore Augusto in persona", "Il magistrato locale Marco Vecilio Campo", "Il generale Pompeo"], 1, "Fu il magistrato lucerino Marco Vecilio Campo."),
       q("anfiteatro", 2, "Che cosa gli accadde dopo la conquista del 663?", ["Fu trasformato in un castello", "Fu abbandonato, usato come cava e interrato", "Fu trasformato in una chiesa"], 1, "Fu abbandonato, usato come cava di pietre e si interrò."),
     ],
+    photo: commons("anfiteatro", "Anfiteatro Romano", "Autore locale", "Pubblico dominio", undefined, "anfiteatro.jpg"),
   }),
 ];
 
