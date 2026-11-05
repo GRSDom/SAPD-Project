@@ -1,0 +1,17 @@
+# Caddy gets and renews the certificate by itself (Let's Encrypt) for the host name in SITE_ADDRESS,
+# so ports 80 and 443 must be reachable from the internet. ADR 0009.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# The web service (nginx) serves the PWA and forwards /api/ to the API.
+	reverse_proxy web:80
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# The game uses the position and the compass of this origin only.
+		Permissions-Policy "geolocation=(self), accelerometer=(self), gyroscope=(self), magnetometer=(self)"
+		-Server
+	}
+}

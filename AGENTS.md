@@ -58,6 +58,7 @@ Docker (see [ADR 0004](docs/decisions/0004-docker-topology.md)): copy `.env.exam
 - `docker compose up --build` – whole stack: web on :8080 (nginx proxies `/api/` to the API), API on :3000, PostgreSQL + PostGIS on :5432
 - `docker compose up db` – database only, for daily development with `npm run dev` (hot reload) running natively
 - `docker compose down` keeps the data volume; `docker compose down -v` deletes it
+- Production: `docker-compose.prod.yml` is an overlay (images from the registry, Caddy with HTTPS, nightly backups) described in [ADR 0009](docs/decisions/0009-deployment-on-azure.md) and the runbook [docs/deploy/azure.md](docs/deploy/azure.md); CI publishes the images from `main`
 
 On macOS the Docker CLI may need `export PATH="/Applications/Docker.app/Contents/Resources/bin:$PATH"` if Docker Desktop did not link it.
 

@@ -1,0 +1,65 @@
+# Production overlay (ADR 0009). On the server, from the repository folder:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d
+# It reuses docker-compose.yml (same services, same Dockerfiles, same volume) and changes only what
+# differs in production: images come from the registry instead of being built on the server,
+# nothing but Caddy is published, Caddy terminates TLS, and the database is dumped every night.
+# Needs Docker Compose 2.24.4 or later (the `!reset` tags).
+services:
+  db:
+    restart: always
+    ports: !reset []
+
+  api:
+    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER in .env.prod}/sapd-api:${IMAGE_TAG:-latest}
+    build: !reset null
+    restart: always
+    ports: !reset []
+    environment:
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set the JWT secrets in .env.prod}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set the JWT secrets in .env.prod}
+
+  web:
+    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER in .env.prod}/sapd-web:${IMAGE_TAG:-latest}
+    build: !reset null
+    restart: always
+    ports: !reset []
+
+  # The single entry point from the internet: automatic HTTPS, then the nginx of the web service.
+  caddy:
+    image: caddy:2-alpine
+    restart: always
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS (the public host name) in .env.prod}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+  # Nightly pg_dump kept for 14 days in /var/backups/sapd on the VM; deploy/azure-backup-upload.sh copies
+  # them to Azure Blob storage, so a lost VM does not lose the data.
+  backup:
+    image: ${POSTGIS_IMAGE:-imresamu/postgis:18-3.6}
+    restart: always
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./deploy/backup.sh:/backup.sh:ro
+      - /var/backups/sapd:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+  caddy_config:
