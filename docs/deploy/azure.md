@@ -11,7 +11,7 @@ Names used below are examples: `sapd-rg` (resource group), `sapd-vm`, `sapd-luce
 
 ## 1. Region and size (portal: Virtual machines > Create, or `az`)
 
-1. Find a region where the subscription is allowed to create `Standard_B2ats_v2` and a premium disk. With the Azure CLI (`brew install azure-cli`, `az login`):
+1. Find a region where the subscription is allowed to create `Standard_B2ts_v2` and a premium disk. With the Azure CLI (`brew install azure-cli`, `az login`):
    ```bash
    az vm list-skus --location italynorth --size Standard_B2ts_v2 --output table
    ```
