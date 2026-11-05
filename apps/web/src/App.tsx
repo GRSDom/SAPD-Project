@@ -139,7 +139,6 @@ export function App({
 
     try {
       const result = await apiUpdateProfile(
-        player.id,
         player.nickname,
         player.email,
         player.avatarId ?? "esploratore",

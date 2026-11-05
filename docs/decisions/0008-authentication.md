@@ -74,3 +74,17 @@ CREATE TABLE players (
 - Refresh token rotation is stateless: a stolen refresh token that is used before the legitimate
   client can refresh is undetectable. A server-side blocklist addresses this (future ADR).
 - The `players` table is created lazily on first request like `facts` (same pattern as ADR 0005).
+
+## Amendment 2026-11-05: the routes are now protected, and the identity comes from the token
+
+A review of PR #40 ([docs/review](../review/2026-11-05-pr40-review.md)) found that the token was issued but never checked: `POST /auth/update-profile` took the player id from the body and answered with fresh tokens for it, `POST /sync` stored facts for any `playerId`, and `GET /leaderboard` published every player id, so anyone could take over any account and set any score. Fixed as follows.
+
+- **`JwtAuthGuard`** (`apps/api/src/auth/jwt-auth.guard.ts`) verifies `Authorization: Bearer <access token>` with the access secret and HS256 only (a refresh token, an expired one, one signed with another key or with `alg: none` is refused), and puts the token's subject in the request. `@CurrentPlayer()` reads it. The guard protects `update-profile`, `change-password`, `delete-account`, `POST /sync` and `GET /leaderboard`; register, login, refresh and the password reset stay public.
+- **The player id is never read from a body.** `update-profile` and `change-password` act on the token's player; `delete-account` needs the token and the password; `/sync` refuses (403) a body whose `playerId` is not the token's, so facts are stored only for the signed-in player.
+- **Erasure.** Deleting an account also deletes every fact of that player (`FactRepository.deleteAll`), because the facts hold visit and answer dates and would otherwise stay in the leaderboard.
+- **The leaderboard no longer publishes ids:** each row has `isMe`; the endpoint needs a token. The fake players that the in-memory repository added to an empty ranking were removed.
+- **Client:** `authedPost` and `authedGet` in `authClient.ts` send the access token and, on a 401, exchange the refresh token once and retry; the sync adapter uses them.
+
+Tests: the guard (valid, missing, malformed, wrong key, refresh token, expired, no subject, `alg: none`, no secret configured), the sync controller (own player stored, another player's id refused and nothing stored), account deletion (own facts erased, others kept, wrong password changes nothing) and the leaderboard (no ids). Checked against the running API and PostgreSQL: 16 requests with and without tokens, and the web app stamping and syncing with the token.
+
+Still open: rate limiting and lockout on login and on the security-question reset (which also reveals whether an email exists), restricted CORS and `helmet`, the email inside the token payload (this ADR says only id and nickname), revocation of refresh tokens, and a decision on a password reset by email instead of the security question.

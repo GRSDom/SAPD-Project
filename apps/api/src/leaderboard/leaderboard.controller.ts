@@ -1,4 +1,5 @@
-import { Controller, Get, Inject, Injectable } from "@nestjs/common";
+import { Controller, Get, Inject, Injectable, UseGuards } from "@nestjs/common";
+import { CurrentPlayer, JwtAuthGuard, type AuthenticatedPlayer } from "../auth/jwt-auth.guard.js";
 import { FACT_REPOSITORY, type FactRepository } from "../sync/factRepository.js";
 import { USER_REPOSITORY } from "../auth/auth.tokens.js";
 import type { UserRepository } from "../auth/userRepository.js";
@@ -9,8 +10,9 @@ export interface StatRow {
     quiz_count: number;
 }
 
+/** One row of the ranking. The player id is never published: `isMe` tells the client which row is its own. */
 export interface LeaderboardEntry {
-    playerId: string;
+    isMe: boolean;
     points: number;
     stampedCount: number;
     quizCount: number;
@@ -25,7 +27,7 @@ export class LeaderboardService {
         @Inject(USER_REPOSITORY) private readonly userRepository: UserRepository
     ) { }
 
-    async getMonthlyLeaderboard() {
+    async getMonthlyLeaderboard(currentPlayerId: string) {
         const startOfMonth = new Date();
         startOfMonth.setDate(1);
         startOfMonth.setHours(0, 0, 0, 0);
@@ -46,11 +48,12 @@ export class LeaderboardService {
                         avatarId = player.avatar_id || avatarId;
                     }
                 } catch (error) {
-                    console.error(`Errore recupero utente per ID ${row.player_id}:`, error);
+                    // The row keeps its default nickname: one unreadable player must not fail the ranking.
+                    void error;
                 }
 
                 return {
-                    playerId: row.player_id,
+                    isMe: row.player_id === currentPlayerId,
                     points,
                     stampedCount: row.stamped_count,
                     quizCount: row.quiz_count,
@@ -77,7 +80,8 @@ export class LeaderboardController {
     constructor(private readonly leaderboardService: LeaderboardService) { }
 
     @Get()
-    getLeaderboard() {
-        return this.leaderboardService.getMonthlyLeaderboard();
+    @UseGuards(JwtAuthGuard)
+    getLeaderboard(@CurrentPlayer() player: AuthenticatedPlayer) {
+        return this.leaderboardService.getMonthlyLeaderboard(player.id);
     }
 }

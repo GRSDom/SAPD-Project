@@ -6,6 +6,8 @@ export interface FactRepository {
   load(playerId: string): Promise<readonly ProgressFact[]>;
   /** Stores facts; a fact already stored for the player (same id) is ignored. */
   save(playerId: string, entries: readonly OutboxEntry[]): Promise<void>;
+  /** Erases every fact of the player (the right to erasure when an account is deleted). */
+  deleteAll(playerId: string): Promise<void>;
   /** Recupera le statistiche mensili per la classifica */
   getMonthlyStats(startOfMonth: Date): Promise<{ player_id: string, stamped_count: number, quiz_count: number }[]>;
 }
@@ -27,7 +29,11 @@ export class InMemoryFactRepository implements FactRepository {
     return Promise.resolve();
   }
 
-  // --- NUOVO METODO AGGIUNTO ---
+  deleteAll(playerId: string): Promise<void> {
+    this.byPlayer.delete(playerId);
+    return Promise.resolve();
+  }
+
   getMonthlyStats(startOfMonth: Date): Promise<{ player_id: string, stamped_count: number, quiz_count: number }[]> {
     const stats: { player_id: string, stamped_count: number, quiz_count: number }[] = [];
 
@@ -44,13 +50,6 @@ export class InMemoryFactRepository implements FactRepository {
       if (stamped_count > 0 || quiz_count > 0) {
         stats.push({ player_id: playerId, stamped_count, quiz_count });
       }
-    }
-
-    // --- FORZATURA PER IL TEST UI ---
-    // Se l'array è vuoto (perché il server si è appena riavviato), aggiungiamo due giocatori finti
-    if (stats.length === 0) {
-      stats.push({ player_id: "GiocatoreTest1", stamped_count: 8, quiz_count: 5 });
-      stats.push({ player_id: "GiocatoreTest2", stamped_count: 3, quiz_count: 1 });
     }
 
     return Promise.resolve(stats);

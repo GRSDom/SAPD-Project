@@ -64,7 +64,6 @@ export class PostgresFactRepository implements FactRepository {
   }
 
   async save(playerId: string, entries: readonly OutboxEntry[]): Promise<void> {
-    console.log(`[SYNC] Ricevuti ${entries.length} dati dal giocatore ${playerId}`);
     if (entries.length === 0) return;
     await this.init();
     const client = await this.pool.connect();
@@ -110,5 +109,10 @@ export class PostgresFactRepository implements FactRepository {
       [startOfMonth]
     );
     return rows;
+  }
+
+  async deleteAll(playerId: string): Promise<void> {
+    await this.init();
+    await this.pool.query("DELETE FROM facts WHERE player_id = $1", [playerId]);
   }
 }

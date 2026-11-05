@@ -12,6 +12,7 @@ import jwt from "jsonwebtoken";
 import type { AuthTokens, JwtPayload } from "./auth.types.js";
 import { USER_REPOSITORY } from "./auth.tokens.js";
 import type { UserRepository } from "./userRepository.js";
+import { FACT_REPOSITORY, type FactRepository } from "../sync/factRepository.js";
 
 /** The fields of a PostgreSQL error that this service reads (unique-violation handling). */
 interface PgError {
@@ -69,7 +70,9 @@ function makeTokens(
 export class AuthService {
   constructor(
     @Inject(USER_REPOSITORY)
-    private readonly users: UserRepository
+    private readonly users: UserRepository,
+    @Inject(FACT_REPOSITORY)
+    private readonly facts: FactRepository
   ) { }
 
   async register(
@@ -85,12 +88,7 @@ export class AuthService {
       throw new ConflictException("Email già registrata");
     }
 
-    const nickCheck = await this.users["pool"].query(
-      "SELECT id FROM players WHERE LOWER(nickname) = LOWER($1)",
-      [nickname]
-    );
-
-    if (nickCheck.rows.length > 0) {
+    if (await this.users.nicknameTaken(nickname)) {
       throw new ConflictException("Nickname già presente");
     }
 
@@ -183,14 +181,7 @@ export class AuthService {
       );
     }
 
-    const nickCheck = await this.users["pool"].query(
-      `SELECT id FROM players
-       WHERE LOWER(nickname) = LOWER($1)
-       AND id != $2`,
-      [nickname, id]
-    );
-
-    if (nickCheck.rows.length > 0) {
+    if (await this.users.nicknameTaken(nickname, id)) {
       throw new ConflictException("Nickname già presente");
     }
 
@@ -234,23 +225,13 @@ export class AuthService {
     oldPass: string,
     newPass: string
   ): Promise<void> {
-    const res = await this.users["pool"].query(
-      "SELECT email FROM players WHERE id = $1",
-      [id]
-    );
+    const player = await this.users.findById(id);
 
-    const email = res.rows[0]?.email;
-
-    if (!email) {
+    if (!player) {
       throw new UnauthorizedException("Utente non trovato");
     }
 
-    const player = await this.users.findByEmail(email);
-
-    if (
-      !player ||
-      !(await bcrypt.compare(oldPass, player.password_hash))
-    ) {
+    if (!(await bcrypt.compare(oldPass, player.password_hash))) {
       throw new UnauthorizedException(
         "Password attuale non corretta"
       );
@@ -264,11 +245,16 @@ export class AuthService {
     await this.users.updatePassword(id, newHash);
   }
 
+  /**
+   * Deletes the account of the authenticated player after the password is confirmed, together
+   * with every fact of that player: erasing only the account would leave the personal data
+   * (visits and answers with dates) in the leaderboard.
+   */
   async deleteAccount(
-    email: string,
+    id: string,
     password: string
   ): Promise<void> {
-    const player = await this.users.findByEmail(email);
+    const player = await this.users.findById(id);
 
     if (
       !player ||
@@ -277,6 +263,7 @@ export class AuthService {
       throw new UnauthorizedException("Credenziali non valide");
     }
 
+    await this.facts.deleteAll(player.id);
     await this.users.deleteAccount(player.id);
   }
 

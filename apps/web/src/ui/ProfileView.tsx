@@ -63,7 +63,7 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
 
     try {
       const currentAvatar = player.avatarId || "esploratore";
-      const tokens = await apiUpdateProfile(player.id, nickname.trim(), email.trim(), currentAvatar);
+      const tokens = await apiUpdateProfile(nickname.trim(), email.trim(), currentAvatar);
 
       onUpdatePlayer(tokens.player);
       setProfileSaved(true);
@@ -91,7 +91,7 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
     setIsSaving(true); // <-- Inizia il caricamento
 
     try {
-      const tokens = await apiUpdateProfile(player.id, player.nickname, player.email, selectedAvatar);
+      const tokens = await apiUpdateProfile(player.nickname, player.email, selectedAvatar);
 
       onUpdatePlayer(tokens.player);
       setAvatarSaved(true);
@@ -116,7 +116,7 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
 
     setIsSaving(true); // <-- Inizia il caricamento per la password
     try {
-      await apiChangePassword(player.id, oldPassword, newPassword);
+      await apiChangePassword(oldPassword, newPassword);
       setPasswordMsg({ type: "success", text: "Password aggiornata con successo!" });
       setOldPassword(""); setNewPassword(""); setConfirmPassword("");
       setTimeout(() => setPasswordMsg(null), 4000);
@@ -133,7 +133,10 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
     setIsSaving(true); // <-- Inizia il caricamento per l'eliminazione
 
     try {
-      await apiDeleteAccount(delEmail, delPass);
+      if (delEmail.trim().toLowerCase() !== player.email.toLowerCase()) {
+        throw new Error("L'email non corrisponde a quella del tuo account.");
+      }
+      await apiDeleteAccount(delPass);
       setDelMsg({ type: "success", text: "Account eliminato per sempre. Arrivederci!" });
       // Non togliamo isSaving qui, perché il redirect al logout interromperà tutto tra 2 secondi
       setTimeout(() => onLogout(), 2000);

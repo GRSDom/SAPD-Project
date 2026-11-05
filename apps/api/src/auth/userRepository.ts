@@ -99,6 +99,18 @@ export class UserRepository {
     return rows[0]?.exists ?? false;
   }
 
+  /** Whether another player already uses the nickname (case-insensitive). */
+  async nicknameTaken(nickname: string, exceptId?: string): Promise<boolean> {
+    await this.init();
+
+    const { rows } = await this.pool.query<{ exists: boolean }>(
+      "SELECT EXISTS(SELECT 1 FROM players WHERE LOWER(nickname) = LOWER($1) AND ($2::text IS NULL OR id <> $2)) AS exists",
+      [nickname, exceptId ?? null]
+    );
+
+    return rows[0]?.exists ?? false;
+  }
+
   async create(
     id: string,
     nickname: string,

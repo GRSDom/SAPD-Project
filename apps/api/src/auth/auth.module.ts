@@ -3,6 +3,7 @@ import { AuthController } from "./auth.controller.js";
 import { AuthService } from "./auth.service.js";
 import { UserRepository } from "./userRepository.js";
 import { USER_REPOSITORY } from "./auth.tokens.js";
+import { FactsModule } from "../sync/facts.module.js";
 
 /**
  * Provides register / login / refresh endpoints.
@@ -12,6 +13,7 @@ import { USER_REPOSITORY } from "./auth.tokens.js";
  * The token lives in its own file to avoid circular imports with auth.service.ts.
  */
 @Module({
+  imports: [FactsModule],
   controllers: [AuthController],
   providers: [
     AuthService,

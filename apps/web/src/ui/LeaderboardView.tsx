@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { AnimatedAvatar } from "./avatars";
-import type { Player } from "../auth/authClient";
+import { authedGet, type Player } from "../auth/authClient";
 import { LoadingScreen } from "./LoadingScreen";
 
 interface LeaderboardEntry {
@@ -11,7 +11,7 @@ interface LeaderboardEntry {
   readonly stampedCount: number;
   readonly quizCount: number;
   readonly badge?: string;
-  readonly playerId: string;
+  readonly isMe: boolean;
 }
 
 interface Props {
@@ -28,11 +28,7 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
   useEffect(() => {
     async function fetchLeaderboard() {
       try {
-        const response = await fetch("/api/leaderboard");
-        if (response.ok) {
-          const data = await response.json();
-          setLeaderboardData(data);
-        }
+        setLeaderboardData(await authedGet<LeaderboardEntry[]>("/leaderboard"));
       } catch (error) {
         console.error("Errore nel caricamento della classifica:", error);
       } finally {
@@ -45,9 +41,8 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
 
   // Trova l'entry reale dell'utente loggato in tutta la classifica
   const myEntry = useMemo(() => {
-    if (!player.id) return null;
-    return leaderboardData.find((entry) => entry.playerId === player.id);
-  }, [leaderboardData, player.id]);
+    return leaderboardData.find((entry) => entry.isMe);
+  }, [leaderboardData]);
 
   // Posizione reale da mostrare (es. 9 o 11) oppure "-" se non ha ancora timbrato
   const myRankDisplay = myEntry ? `#${myEntry.rank}` : "-";

@@ -108,22 +108,57 @@ function isExpired(token: string): boolean {
   return payload["exp"] < Math.floor(Date.now() / 1000) + 30;
 }
 
-async function apiCall<T = unknown>(path: string, body: unknown): Promise<T> {
+/** A request the server refused; `status` lets the caller tell an expired session (401) from other errors. */
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+async function request<T>(method: "GET" | "POST", path: string, body?: unknown, accessToken?: string | null): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
+
   const res = await fetch(`${API}${path}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(body)
+    method,
+    headers,
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {})
   });
 
-  const data = (await res.json()) as { message?: string };
+  const data = (await res.json().catch(() => ({}))) as { message?: string };
 
   if (!res.ok) {
-    throw new Error(data.message || "Errore del server");
+    throw new ApiError(data.message || "Errore del server", res.status);
   }
 
   return data as T;
+}
+
+async function apiCall<T = unknown>(path: string, body: unknown): Promise<T> {
+  return request<T>("POST", path, body);
+}
+
+/**
+ * Calls a route that needs a signed-in player: sends the access token and, if the server answers
+ * 401 (the 15-minute token expired), exchanges the refresh token once and tries again.
+ */
+async function authed<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+  try {
+    return await request<T>(method, path, body, getAccessToken());
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401 || !getRefreshToken()) throw error;
+    await apiRefresh();
+    return request<T>(method, path, body, getAccessToken());
+  }
+}
+
+export function authedPost<T>(path: string, body: unknown): Promise<T> {
+  return authed<T>("POST", path, body);
+}
+
+export function authedGet<T>(path: string): Promise<T> {
+  return authed<T>("GET", path);
 }
 
 export async function apiRegister(
@@ -186,25 +221,23 @@ export async function apiResetPasswordWithQuestion(
   });
 }
 
+/** Updates the signed-in player's profile: the server knows who from the token, so no id is sent. */
 export async function apiUpdateProfile(
-  id: string,
   nickname: string,
   email: string,
   avatarId: string,
   introSeen?: boolean
 ): Promise<AuthTokens> {
-  const t = await apiCall("/auth/update-profile", {
-    id,
+  const t = await authedPost<AuthTokens>("/auth/update-profile", {
     nickname,
     email,
     avatarId,
     introSeen
-  }) as AuthTokens;
+  });
 
   if (t?.player) {
     t.player = {
       ...t.player,
-      id: t.player.id || id,
       nickname: t.player.nickname || nickname,
       email: t.player.email || email,
       avatarId: t.player.avatarId ?? avatarId,
@@ -217,23 +250,20 @@ export async function apiUpdateProfile(
 }
 
 export async function apiChangePassword(
-  id: string,
   oldPass: string,
   newPass: string
 ): Promise<{ success: boolean }> {
-  return apiCall("/auth/change-password", {
-    id,
+  return authedPost("/auth/change-password", {
     oldPass,
     newPass
   });
 }
 
+/** Deletes the account and all its data after the password is confirmed. */
 export async function apiDeleteAccount(
-  email: string,
   password: string
 ): Promise<{ success: boolean }> {
-  return apiCall("/auth/delete-account", {
-    email,
+  return authedPost("/auth/delete-account", {
     password
   });
 }

@@ -4,11 +4,13 @@ import {
   Body,
   Controller,
   HttpCode,
-  Post
+  Post,
+  UseGuards
 } from "@nestjs/common";
 
 import type { AuthTokens } from "./auth.types.js";
 import { AuthService } from "./auth.service.js";
+import { CurrentPlayer, JwtAuthGuard, type AuthenticatedPlayer } from "./jwt-auth.guard.js";
 
 interface RegisterBody {
   nickname: unknown;
@@ -28,7 +30,6 @@ interface RefreshBody {
 }
 
 interface UpdateProfileBody {
-  id: unknown;
   nickname: unknown;
   email: unknown;
   avatarId: unknown;
@@ -36,13 +37,11 @@ interface UpdateProfileBody {
 }
 
 interface ChangePassBody {
-  id: unknown;
   oldPass: unknown;
   newPass: unknown;
 }
 
 interface DeleteAccBody {
-  email: unknown;
   password: unknown;
 }
 
@@ -170,16 +169,18 @@ export class AuthController {
   }
 
   @Post("update-profile")
+  @UseGuards(JwtAuthGuard)
   @HttpCode(200)
   async updateProfile(
-    @Body() body: UpdateProfileBody
+    @Body() body: UpdateProfileBody,
+    @CurrentPlayer() player: AuthenticatedPlayer
   ): Promise<AuthTokens> {
     const email = requireString(body.email, "email");
 
     validateEmail(email);
 
     return this.auth.updateProfile(
-      requireString(body.id, "id"),
+      player.id,
       requireString(body.nickname, "nickname"),
       email.toLowerCase(),
       requireString(body.avatarId, "avatarId"),
@@ -190,16 +191,18 @@ export class AuthController {
   }
 
   @Post("change-password")
+  @UseGuards(JwtAuthGuard)
   @HttpCode(200)
   async changePassword(
-    @Body() body: ChangePassBody
+    @Body() body: ChangePassBody,
+    @CurrentPlayer() player: AuthenticatedPlayer
   ): Promise<{ success: boolean }> {
     const newPass = requireString(body.newPass, "newPass");
 
     validatePassword(newPass);
 
     await this.auth.changePassword(
-      requireString(body.id, "id"),
+      player.id,
       requireString(body.oldPass, "oldPass"),
       newPass
     );
@@ -208,12 +211,14 @@ export class AuthController {
   }
 
   @Post("delete-account")
+  @UseGuards(JwtAuthGuard)
   @HttpCode(200)
   async deleteAccount(
-    @Body() body: DeleteAccBody
+    @Body() body: DeleteAccBody,
+    @CurrentPlayer() player: AuthenticatedPlayer
   ): Promise<{ success: boolean }> {
     await this.auth.deleteAccount(
-      requireString(body.email, "email").toLowerCase(),
+      player.id,
       requireString(body.password, "password")
     );
 
