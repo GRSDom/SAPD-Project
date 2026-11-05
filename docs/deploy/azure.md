@@ -16,7 +16,12 @@ Names used below are examples: `sapd-rg` (resource group), `sapd-vm`, `sapd-luce
    az vm list-skus --location italynorth --size Standard_B2ats_v2 --output table
    ```
    An empty `Restrictions` column means it is available. Try `italynorth`, then `westeurope`, `germanywestcentral`, `swedencentral`. Student subscriptions often restrict regions: the portal's region list only shows the allowed ones.
-2. If no EU region offers it, stop and tell the team: the alternatives (B2pts v2 on Arm, another size) change the image architecture.
+2. **If `Standard_B2ats_v2` is not available for the subscription** (it happened on the first attempt), try in this order, one size at a time and in each allowed region:
+   1. `Standard_B2pts_v2` (Arm, same free grant, 1 GiB). The images are built for Arm as well as x86, so nothing else changes; pick the image "Ubuntu Server 24.04 LTS **Arm64**".
+   2. `Standard_B1s` (x86, 1 vCPU, 1 GiB), in the free grant according to Microsoft's pages (check it shows as free in the portal's cost estimate).
+   3. A paid size from the credit: `Standard_B1ms` (2 GiB) or `Standard_B2s` (4 GiB). More RAM is actually safer for the whole stack; look at the monthly price in the portal's size picker and in the Azure calculator before choosing, and remember the credit lasts 12 months or until it is spent.
+   Find what the subscription really allows: (a) portal > Virtual machines > Create > **Size** > "See all sizes", filter "B-series", and read the "Restrictions"/"Not available" note shown for each; (b) portal > Policy > Assignments > "Allowed resource deployment regions" lists the regions you may use; (c) CLI, per region: `az vm list-skus --location <region> --resource-type virtualMachines --query "[?starts_with(name,'Standard_B') && length(restrictions)==\`0\`].name" --output tsv` prints the B sizes without restrictions.
+   "Not available for the subscription" is a restriction of the subscription in that region, so changing region is usually the fix; if every EU region refuses all B sizes, tell the team before creating anything.
 
 ## 2. Resources (portal or CLI)
 
@@ -24,8 +29,8 @@ Portal: create a **Resource group** `sapd-rg` in `<REGION>`, then **Virtual mach
 
 | Setting | Value |
 |---|---|
-| Image | Ubuntu Server 24.04 LTS, x64 |
-| Size | `Standard_B2ats_v2` |
+| Image | Ubuntu Server 24.04 LTS, x64 (Arm64 if the size is `B2pts_v2`) |
+| Size | `Standard_B2ats_v2`, or the alternative from step 1 |
 | Authentication | SSH public key (create a new key pair and download it; keep the private key only on the operator's computer) |
 | Username | `sapd` |
 | OS disk | Premium SSD, 64 GiB (the free P6) |
@@ -33,7 +38,7 @@ Portal: create a **Resource group** `sapd-rg` in `<REGION>`, then **Virtual mach
 | Network security group | allow **80** and **443** from anywhere; allow **22** only from the operator's public IP (check it at https://ifconfig.me); no other inbound rule |
 | Auto-shutdown | off |
 
-The same with the CLI (review before running; it creates billable resources):
+The same with the CLI (review before running; it creates billable resources). For an Arm size use the image `Canonical:ubuntu-24_04-lts:server-arm64` and for another size change `--size`:
 ```bash
 az group create --name sapd-rg --location <REGION>
 az vm create --resource-group sapd-rg --name sapd-vm --image Canonical:ubuntu-24_04-lts:server:latest \
