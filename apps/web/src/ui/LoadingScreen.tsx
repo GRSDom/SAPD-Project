@@ -61,15 +61,14 @@ export function LoadingScreen({ isLoading = false, message = "Caricamento in cor
         `}
             </style>
 
-            <div className="loader-overlay">
+            <div className="loader-overlay" role="status" aria-live="polite">
                 <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100px', height: '100px' }}>
-                    <div className="spinner-outer"></div>
-                    <div className="spinner-inner"></div>
+                    <div className="spinner-outer" aria-hidden="true"></div>
+                    <div className="spinner-inner" aria-hidden="true"></div>
 
-                    {/* Qui abbiamo inserito il tuo logo al posto dell'emoji */}
-                    <img
+                                        <img
                         src="/favicon.ico"
-                        alt="Logo"
+                        alt=""
                         style={{
                             width: '32px',
                             height: '32px',
@@ -87,7 +86,7 @@ export function LoadingScreen({ isLoading = false, message = "Caricamento in cor
                 </div>
 
                 {fullScreen && (
-                    <p style={{ position: 'absolute', bottom: '30px', fontSize: '12px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '2px', fontWeight: 'bold' }}>
+                    <p style={{ position: 'absolute', bottom: '30px', fontSize: '12px', color: '#475569', textTransform: 'uppercase', letterSpacing: '2px', fontWeight: 'bold' }}>
                         Preparazione di Lucera...
                     </p>
                 )}

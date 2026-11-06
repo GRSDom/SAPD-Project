@@ -337,7 +337,9 @@ export function AuthScreen({ onContinue }: AuthScreenProps) {
                 color: "var(--alert)",
                 fontWeight: "700",
                 cursor: "pointer",
-                fontSize: "13px"
+                fontSize: "13px",
+                minHeight: "44px",
+                padding: "0 12px"
               }}
             >
               Hai dimenticato la password?

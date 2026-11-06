@@ -27,6 +27,7 @@
 }
 
 .auth-body-container .toggle-view button {
+    min-height: 44px;
     background: none;
     border: none;
     font: inherit;

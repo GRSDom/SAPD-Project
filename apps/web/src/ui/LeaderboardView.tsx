@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatedAvatar } from "./avatars";
 import { authedGet, type Player } from "../auth/authClient";
 import { LoadingScreen } from "./LoadingScreen";
@@ -24,20 +24,24 @@ interface Props {
 export function LeaderboardView({ player, playerPoints, stampedCount, quizCount }: Props) {
   const [leaderboardData, setLeaderboardData] = useState<LeaderboardEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  // The ranking needs the server (project brief): offline it says so instead of showing an empty podium.
+  const load = useCallback(async () => {
+    setIsLoading(true);
+    setFailed(false);
+    try {
+      setLeaderboardData(await authedGet<LeaderboardEntry[]>("/leaderboard"));
+    } catch {
+      setFailed(true);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    async function fetchLeaderboard() {
-      try {
-        setLeaderboardData(await authedGet<LeaderboardEntry[]>("/leaderboard"));
-      } catch (error) {
-        console.error("Errore nel caricamento della classifica:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
-    fetchLeaderboard();
-  }, []);
+    void load();
+  }, [load]);
 
   // Trova l'entry reale dell'utente loggato in tutta la classifica
   const myEntry = useMemo(() => {
@@ -54,13 +58,12 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
 
   if (isLoading) {
     return (
-      <div className="view leaderboard-view flex flex-col h-full min-h-[60vh] relative">
-        <header className="view__header shrink-0">
+      <div className="view leaderboard-view">
+        <header className="view__header">
           <h1>Classifica Esploratori</h1>
           <p>I migliori giocatori di Lucera per monumenti esplorati e quiz superati in questo mese.</p>
         </header>
-        {/* Il loader riempie lo spazio vuoto della classifica senza coprire l'header! */}
-        <div className="flex-1 relative">
+        <div className="leaderboard-loading">
           <LoadingScreen
             isLoading={true}
             message="Recupero i punteggi dal server..."
@@ -78,12 +81,27 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
         <p>I migliori giocatori di Lucera per monumenti esplorati e quiz superati in questo mese.</p>
       </header>
 
+      {failed && (
+        <section className="leaderboard-note" role="status">
+          <p>Non riesco a caricare la classifica: serve la connessione. I tuoi timbri e i quiz restano salvati sul telefono.</p>
+          <button className="btn btn--ghost" type="button" onClick={() => void load()}>
+            Riprova
+          </button>
+        </section>
+      )}
+
+      {!failed && leaderboardData.length === 0 && (
+        <section className="leaderboard-note" role="status">
+          <p>Questo mese nessuno ha ancora fatto punti. Timbra un luogo per entrare in classifica.</p>
+        </section>
+      )}
+
       {/* Top 3 Podium */}
       <section className="podium" aria-label="Podio dei migliori 3">
         {/* 2nd Place */}
         {top3[1] && (
           <div className="podium__item podium__item--2">
-            <div className="podium__crown">🥈 2°</div>
+            <div className="podium__crown"><span aria-hidden="true">🥈</span> 2°</div>
             <AnimatedAvatar avatarId={top3[1].avatarId} size={56} />
             <div className="podium__name">{top3[1].nickname}</div>
             <div className="podium__pts">{top3[1].points} pt</div>
@@ -94,7 +112,7 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
         {/* 1st Place */}
         {top3[0] && (
           <div className="podium__item podium__item--1">
-            <div className="podium__crown">👑 1°</div>
+            <div className="podium__crown"><span aria-hidden="true">👑</span> 1°</div>
             <AnimatedAvatar avatarId={top3[0].avatarId} size={68} />
             <div className="podium__name">{top3[0].nickname}</div>
             <div className="podium__pts">{top3[0].points} pt</div>
@@ -105,7 +123,7 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
         {/* 3rd Place */}
         {top3[2] && (
           <div className="podium__item podium__item--3">
-            <div className="podium__crown">🥉 3°</div>
+            <div className="podium__crown"><span aria-hidden="true">🥉</span> 3°</div>
             <AnimatedAvatar avatarId={top3[2].avatarId} size={56} />
             <div className="podium__name">{top3[2].nickname}</div>
             <div className="podium__pts">{top3[2].points} pt</div>
@@ -120,7 +138,7 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
           <h2 className="view__section">Top 10</h2>
           <ul className="rank-cards" role="list">
             {rest.map((entry) => (
-              <li key={entry.rank} className="rank-card">
+              <li key={entry.nickname} className="rank-card">
                 <span className="rank-card__num">{entry.rank}</span>
                 <AnimatedAvatar avatarId={entry.avatarId} size={42} />
                 <div className="rank-card__info">
