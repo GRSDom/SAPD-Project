@@ -15,7 +15,7 @@ const q = (poiId: string, n: number, text: string, options: readonly string[], a
 });
 
 const commons = (file: string, alt: string, author: string, licence: string, licenceUrl: string | undefined, page: string): PhotoCredit => ({
-  file: `photos/${file}.jpg`,
+  file: `photos/${file}.webp`,
   alt,
   author,
   licence,

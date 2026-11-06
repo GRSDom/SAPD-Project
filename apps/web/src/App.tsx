@@ -268,7 +268,7 @@ export function App({
           <StoryDialog
             text={MAYOR_TUTORIAL[tutorialStep].text}
             characterName="Sindaco Pitta"
-            characterImage="/photos/pitta.png"
+            characterImage="/photos/pitta.webp"
             onClose={handleNextDialog}
           />
         )}
@@ -277,7 +277,7 @@ export function App({
         <StoryDialog
           text="Straordinario! Hai visitato ogni angolo del giro e collezionato tutti i timbri di Lucera. In nome della città, ti conferisco le leggendarie Chiavi della Città! Portale con onore!"
           characterName="Sindaco Pitta"
-          characterImage="/photos/pitta.png"
+          characterImage="/photos/pitta.webp"
           onClose={() => {
             setShowCityKeyDialog(false);
             setShowCityKeyAnimation(true);

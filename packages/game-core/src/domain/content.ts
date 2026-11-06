@@ -10,7 +10,7 @@ export interface Question {
 
 /** Credit for a photo: the licence decides what has to be shown next to it. */
 export interface PhotoCredit {
-  /** Path relative to the app root, for example `photos/cattedrale.jpg`. */
+  /** Path relative to the app root, for example `photos/cattedrale.webp`. */
   readonly file: string;
   readonly alt: string;
   readonly author: string;
