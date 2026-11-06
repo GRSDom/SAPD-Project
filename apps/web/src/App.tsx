@@ -128,54 +128,34 @@ export function App({
     }
   }, [tutorialActive, tutorialStep]);
 
-  const handleNextDialog = async () => {
+  /**
+   * Ends the tutorial (last line, or "Salta"). The flag is saved on the account so the tutorial does
+   * not come back on another phone; if that fails (offline) it is kept on this device and the player
+   * is not stopped: the next login simply shows it as seen here.
+   */
+  const finishTutorial = async () => {
     if (tutorialSaving) return;
-
-    if (tutorialStep < MAYOR_TUTORIAL.length - 1) {
-      setTutorialStep((prev) => prev + 1);
-      return;
-    }
-
     setTutorialSaving(true);
-
     try {
-      const result = await apiUpdateProfile(
-        player.nickname,
-        player.email,
-        player.avatarId ?? "esploratore",
-        true
-      );
-
-      const updatedPlayer: Player = {
-        ...player,
-        ...result.player,
-        introSeen: true
-      };
-
-      try {
-        localStorage.setItem(
-          `sapd_intro_seen_${player.id}`,
-          "true"
-        );
-      } catch {
-        // Il database resta la fonte principale
-      }
-
-      onUpdatePlayer?.(updatedPlayer);
-      setTutorialActive(false);
-      setTab("map");
-    } catch (error) {
-      console.error(
-        "Errore nel salvataggio del tutorial:",
-        error
-      );
-
-      alert(
-        "Non riesco a salvare il completamento del tutorial. Controlla la connessione e riprova."
-      );
+      localStorage.setItem(`sapd_intro_seen_${player.id}`, "true");
+    } catch {
+      // storage blocked: the account flag below is the main record anyway
+    }
+    try {
+      const result = await apiUpdateProfile(player.nickname, player.email, player.avatarId ?? "esploratore", true);
+      onUpdatePlayer?.({ ...player, ...result.player, introSeen: true });
+    } catch {
+      onUpdatePlayer?.({ ...player, introSeen: true });
     } finally {
       setTutorialSaving(false);
+      setTutorialActive(false);
+      setTab("map");
     }
+  };
+
+  const handleNextDialog = () => {
+    if (tutorialStep < MAYOR_TUTORIAL.length - 1) setTutorialStep((prev) => prev + 1);
+    else void finishTutorial();
   };
 
   const [showCityKeyDialog, setShowCityKeyDialog] =
@@ -270,6 +250,10 @@ export function App({
             characterName="Sindaco Pitta"
             characterImage="/photos/pitta.png"
             onClose={handleNextDialog}
+
+            onSkip={() => void finishTutorial()}
+            nextLabel={tutorialStep === MAYOR_TUTORIAL.length - 1 ? "Inizia a giocare" : "Avanti"}
+            step={{ index: tutorialStep + 1, total: MAYOR_TUTORIAL.length }}
           />
         )}
 
@@ -307,20 +291,18 @@ export function App({
       {tab === "map" && (
         <>
           <header className="hud">
-            <div
+            <button
+              type="button"
               className="chip chip--team"
-              role="button"
-              tabIndex={0}
               onClick={() => setTab("profile")}
-              title="Profilo giocatore"
-              style={{ cursor: "pointer" }}
+              aria-label={`Profilo di ${player.nickname}`}
             >
               <AnimatedAvatar
                 avatarId={player.avatarId ?? "esploratore"}
                 size={30}
               />
               <span>{player.nickname}</span>
-            </div>
+            </button>
 
             <button
               className="chip chip--round"
@@ -611,11 +593,14 @@ export function App({
         />
       )}
 
-      <LocationGate
-        source={game.source}
-        error={game.locationError}
-        onStart={game.startLocation}
-      />
+      {/* One dialog at a time: the tutorial first, then the request for the position. */}
+      {!tutorialActive && (
+        <LocationGate
+          source={game.source}
+          error={game.locationError}
+          onStart={game.startLocation}
+        />
+      )}
 
       {confirmReset && (
         <ConfirmReset

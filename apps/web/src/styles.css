@@ -147,7 +147,7 @@ textarea {
   position: absolute;
   top: 172px;
   right: 12px;
-  font-size: 11px;
+  font-size: 12px;
   background: #fff;
   border: 1px solid #c7cbe8;
   padding: 1px 6px;
@@ -267,6 +267,7 @@ textarea {
 
 .sheet__handle {
   width: 100%;
+  min-height: 44px;
   padding: 6px 0 6px;
   background: none;
   border: 0;
@@ -322,7 +323,7 @@ textarea {
 
 .credit {
   margin-top: 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: #4b5563;
 }
 
@@ -702,7 +703,7 @@ textarea {
 
 .caption {
   margin-top: 6px;
-  font-size: 11px;
+  font-size: 12px;
   color: #4b5563;
 }
 
@@ -1126,7 +1127,7 @@ textarea {
   justify-content: center;
   font-size: 18px;
   font-weight: 900;
-  color: #fff;
+  color: #1e293b; /* dark on the gold, silver and bronze bars: white was under 3:1 */
 }
 
 .podium__bar--1 {
@@ -1203,7 +1204,7 @@ textarea {
 }
 
 .my-rank-banner__label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -1243,7 +1244,7 @@ textarea {
 }
 
 .my-rank-banner__tag {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   background: var(--ink);
   color: #fff;
@@ -1253,7 +1254,7 @@ textarea {
 }
 
 .my-rank-banner__stats {
-  font-size: 11px;
+  font-size: 12px;
   color: #4b5563;
 }
 
@@ -1263,7 +1264,7 @@ textarea {
 }
 
 .my-rank-banner__hint {
-  font-size: 11px;
+  font-size: 12px;
   color: #64748b;
   margin-top: 6px;
 }
@@ -1334,7 +1335,7 @@ textarea {
 .profile-hero__badge {
   position: absolute;
   bottom: -7px;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
   background: var(--ink);
   color: #fff;
@@ -1430,7 +1431,7 @@ textarea {
   border-radius: 50%;
   background: var(--ink);
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   display: flex;
   align-items: center;
@@ -1438,14 +1439,14 @@ textarea {
 }
 
 .avatar-tile__name {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   margin-top: 6px;
   line-height: 1.2;
 }
 
 .avatar-tile__role {
-  font-size: 9px;
+  font-size: 12px;
   color: #64748b;
   line-height: 1.1;
   margin-top: 2px;
@@ -1545,6 +1546,46 @@ textarea {
   z-index: 100000;
 }
 
+/* The portrait stands on the right edge of the dialog box, above it. */
+.story-character-wrapper-right {
+  position: absolute;
+  right: 8px;
+  bottom: calc(100% - 12px);
+  z-index: 100001;
+  pointer-events: none;
+}
+
+.story-character-wrapper-right .story-character__img-large {
+  width: min(52vw, 220px);
+}
+
+.story-dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.story-dialog-step {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.story-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.story-dialog-actions .btn {
+  width: auto;
+  min-width: 120px;
+  margin: 0;
+}
+
 .story-character-wrapper {
   position: absolute;
   top: -150px;
@@ -1569,7 +1610,6 @@ textarea {
   box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
   position: relative;
   z-index: 100000;
-  cursor: pointer;
   min-height: 140px;
 }
 
@@ -1726,4 +1766,34 @@ textarea {
   font-size: 14px;
   background: #f1f5f9;
   border-radius: 50%;
+}
+
+/* A device that asks for less motion gets it everywhere, including the animations added later
+   (avatars, loader, city key, stamp) and the inline ones. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.leaderboard-loading {
+  position: relative;
+  min-height: 40vh;
+}
+
+.leaderboard-note {
+  margin: 16px 0;
+  padding: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.leaderboard-note .btn {
+  margin-top: 12px;
 }

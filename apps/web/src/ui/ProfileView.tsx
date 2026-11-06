@@ -192,20 +192,20 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
       {/* SEZIONE 1: AVATAR */}
       <section className="profile-section">
         <h2 className="view__section">Foto Profilo</h2>
-        <div className="avatar-grid" role="radiogroup">
+        <div className="avatar-grid" role="radiogroup" aria-label="Foto profilo">
           {AVATAR_LIST.map((av) => (
-            <button key={av.id} type="button" className={`avatar-tile ${av.id === selectedAvatar ? "avatar-tile--selected" : ""}`} onClick={() => setSelectedAvatar(av.id)}>
+            <button key={av.id} type="button" role="radio" aria-checked={av.id === selectedAvatar} className={`avatar-tile ${av.id === selectedAvatar ? "avatar-tile--selected" : ""}`} onClick={() => setSelectedAvatar(av.id)}>
               <div className="avatar-tile__preview">
                 <AnimatedAvatar avatarId={av.id} size={50} />
-                {av.id === selectedAvatar && <span className="avatar-tile__check">✓</span>}
+                {av.id === selectedAvatar && <span className="avatar-tile__check" aria-hidden="true">✓</span>}
               </div>
               <span className="avatar-tile__name">{av.name}</span>
             </button>
           ))}
         </div>
 
-        {avatarSaved && <div className="feedback feedback--success" style={{ marginTop: 15 }}>✓ Avatar aggiornato con successo!</div>}
-        {avatarError && <div className="feedback feedback--error" style={{ marginTop: 15 }}>⚠ {avatarError}</div>}
+        {avatarSaved && <div className="feedback feedback--success" role="status" style={{ marginTop: 15 }}>✓ Avatar aggiornato con successo!</div>}
+        {avatarError && <div className="feedback feedback--error" role="alert" style={{ marginTop: 15 }}>⚠ {avatarError}</div>}
 
         <button type="button" className="btn btn--primary" style={{ marginTop: 15 }} onClick={handleSaveAvatar} disabled={isSaving}>
           Salva Avatar
@@ -216,11 +216,11 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
       <section className="profile-section">
         <h2 className="view__section">Dati Personali</h2>
         <form className="profile-form" onSubmit={handleSaveProfile}>
-          <div className="form-group"><label>Nickname</label><input type="text" className="input-text" value={nickname} onChange={(e) => setNickname(e.target.value)} required minLength={2} disabled={isSaving} /></div>
-          <div className="form-group"><label>Email</label><input type="email" className="input-text" value={email} onChange={(e) => setEmail(e.target.value)} required disabled={isSaving} /></div>
+          <div className="form-group"><label htmlFor="profile-nickname">Nickname</label><input id="profile-nickname" type="text" autoComplete="nickname" className="input-text" value={nickname} onChange={(e) => setNickname(e.target.value)} required minLength={2} disabled={isSaving} /></div>
+          <div className="form-group"><label htmlFor="profile-email">Email</label><input id="profile-email" type="email" autoComplete="email" className="input-text" value={email} onChange={(e) => setEmail(e.target.value)} required disabled={isSaving} /></div>
 
-          {profileSaved && <div className="feedback feedback--success">✓ Dati personali salvati con successo!</div>}
-          {profileError && <div className="feedback feedback--error">⚠ {profileError}</div>}
+          {profileSaved && <div className="feedback feedback--success" role="status">✓ Dati personali salvati con successo!</div>}
+          {profileError && <div className="feedback feedback--error" role="alert">⚠ {profileError}</div>}
 
           <button type="submit" className="btn btn--primary" disabled={isSaving}>Salva Dati Personali</button>
         </form>
@@ -230,11 +230,11 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
       <section className="profile-section">
         <h2 className="view__section">Sicurezza · Cambia Password</h2>
         <form className="profile-form" onSubmit={handleChangePassword}>
-          <div className="form-group"><input type="password" placeholder="Password Attuale" className="input-text" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} required disabled={isSaving} /></div>
-          <div className="form-group"><input type="password" placeholder="Nuova Password (min 8, lettere e numeri)" className="input-text" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required disabled={isSaving} /></div>
-          <div className="form-group"><input type="password" placeholder="Conferma Nuova Password" className="input-text" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required disabled={isSaving} /></div>
+          <div className="form-group"><label className="sr-only" htmlFor="profile-old-password">Password attuale</label><input id="profile-old-password" type="password" autoComplete="current-password" placeholder="Password Attuale" className="input-text" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} required disabled={isSaving} /></div>
+          <div className="form-group"><label className="sr-only" htmlFor="profile-new-password">Nuova password (almeno 8 caratteri, lettere e numeri)</label><input id="profile-new-password" type="password" autoComplete="new-password" placeholder="Nuova Password (min 8, lettere e numeri)" className="input-text" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required disabled={isSaving} /></div>
+          <div className="form-group"><label className="sr-only" htmlFor="profile-confirm-password">Conferma la nuova password</label><input id="profile-confirm-password" type="password" autoComplete="new-password" placeholder="Conferma Nuova Password" className="input-text" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required disabled={isSaving} /></div>
 
-          {passwordMsg && <div className={`feedback ${passwordMsg.type === "success" ? "feedback--success" : "feedback--error"}`}>{passwordMsg.text}</div>}
+          {passwordMsg && <div role={passwordMsg.type === "success" ? "status" : "alert"} className={`feedback ${passwordMsg.type === "success" ? "feedback--success" : "feedback--error"}`}>{passwordMsg.text}</div>}
 
           <button type="submit" className="btn btn--ghost" disabled={isSaving}>Aggiorna Password</button>
         </form>
@@ -250,8 +250,8 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
         ) : !delConfirmMode ? (
           <form className="profile-form" style={{ marginTop: 10, padding: 15, border: '1px solid #fee2e2', borderRadius: 8 }} onSubmit={(e) => { e.preventDefault(); setDelConfirmMode(true); }}>
             <p style={{ color: '#b91c1c', fontSize: 14, marginBottom: 10 }}>Inserisci le credenziali per confermare l'eliminazione:</p>
-            <div className="form-group"><input type="email" placeholder="Email" className="input-text" value={delEmail} onChange={(e) => setDelEmail(e.target.value)} required disabled={isSaving} /></div>
-            <div className="form-group"><input type="password" placeholder="Password" className="input-text" value={delPass} onChange={(e) => setDelPass(e.target.value)} required disabled={isSaving} /></div>
+            <div className="form-group"><label className="sr-only" htmlFor="profile-del-email">Email dell'account da eliminare</label><input id="profile-del-email" type="email" autoComplete="email" placeholder="Email" className="input-text" value={delEmail} onChange={(e) => setDelEmail(e.target.value)} required disabled={isSaving} /></div>
+            <div className="form-group"><label className="sr-only" htmlFor="profile-del-password">Password</label><input id="profile-del-password" type="password" autoComplete="current-password" placeholder="Password" className="input-text" value={delPass} onChange={(e) => setDelPass(e.target.value)} required disabled={isSaving} /></div>
             <button type="submit" className="btn btn--ghost" disabled={isSaving}>Verifica Credenziali</button>
             <button type="button" className="btn btn--ghost" style={{ marginTop: 5 }} onClick={() => { setShowDelModal(false); setDelEmail(""); setDelPass(""); }} disabled={isSaving}>Annulla</button>
           </form>
