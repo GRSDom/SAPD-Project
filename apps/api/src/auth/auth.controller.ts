@@ -11,6 +11,8 @@ import {
 import type { AuthTokens } from "./auth.types.js";
 import { AuthService } from "./auth.service.js";
 import { CurrentPlayer, JwtAuthGuard, type AuthenticatedPlayer } from "./jwt-auth.guard.js";
+import { Throttle } from "@nestjs/throttler";
+import { CREDENTIALS_LIMIT, SENSITIVE_LIMIT } from "../rate-limits.js";
 
 interface RegisterBody {
   nickname: unknown;
@@ -76,6 +78,7 @@ export class AuthController {
   constructor(private readonly auth: AuthService) { }
 
   @Post("register")
+  @Throttle(CREDENTIALS_LIMIT)
   async register(@Body() body: RegisterBody): Promise<AuthTokens> {
     const nickname = requireString(body.nickname, "nickname");
     const email = requireString(body.email, "email");
@@ -102,6 +105,7 @@ export class AuthController {
   }
 
   @Post("login")
+  @Throttle(CREDENTIALS_LIMIT)
   @HttpCode(200)
   async login(@Body() body: LoginBody): Promise<AuthTokens> {
     return this.auth.login(
@@ -111,6 +115,7 @@ export class AuthController {
   }
 
   @Post("security-question")
+  @Throttle(SENSITIVE_LIMIT)
   @HttpCode(200)
   async getSecurityQuestion(
     @Body() body: { email: unknown }
@@ -122,6 +127,7 @@ export class AuthController {
   }
 
   @Post("verify-security-answer")
+  @Throttle(SENSITIVE_LIMIT)
   @HttpCode(200)
   async verifySecurityAnswer(
     @Body() body: { email: unknown; securityAnswer: unknown }
@@ -141,6 +147,7 @@ export class AuthController {
   }
 
   @Post("reset-password-question")
+  @Throttle(SENSITIVE_LIMIT)
   @HttpCode(200)
   async resetPasswordWithQuestion(
     @Body() body: {
@@ -191,6 +198,7 @@ export class AuthController {
   }
 
   @Post("change-password")
+  @Throttle(SENSITIVE_LIMIT)
   @UseGuards(JwtAuthGuard)
   @HttpCode(200)
   async changePassword(
@@ -211,6 +219,7 @@ export class AuthController {
   }
 
   @Post("delete-account")
+  @Throttle(SENSITIVE_LIMIT)
   @UseGuards(JwtAuthGuard)
   @HttpCode(200)
   async deleteAccount(
@@ -226,6 +235,7 @@ export class AuthController {
   }
 
   @Post("refresh")
+  @Throttle(CREDENTIALS_LIMIT)
   @HttpCode(200)
   async refresh(
     @Body() body: RefreshBody

@@ -88,3 +88,16 @@ A review of PR #40 ([docs/review](../review/2026-11-05-pr40-review.md)) found th
 Tests: the guard (valid, missing, malformed, wrong key, refresh token, expired, no subject, `alg: none`, no secret configured), the sync controller (own player stored, another player's id refused and nothing stored), account deletion (own facts erased, others kept, wrong password changes nothing) and the leaderboard (no ids). Checked against the running API and PostgreSQL: 16 requests with and without tokens, and the web app stamping and syncing with the token.
 
 Still open: rate limiting and lockout on login and on the security-question reset (which also reveals whether an email exists), restricted CORS and `helmet`, the email inside the token payload (this ADR says only id and nickname), revocation of refresh tokens, and a decision on a password reset by email instead of the security question.
+
+## Amendment 2026-11-05 (later): rate limits, no CORS, and what the token really carries
+
+With the API public on Azure ([ADR 0009](0009-deployment-on-azure.md)), passwords and security answers could be guessed without limit.
+
+- **Rate limits per client address** with `@nestjs/throttler` (`apps/api/src/rate-limits.ts`): login, registration and token refresh at most **10 a minute**; the security question, the password reset with it, password change and account deletion at most **5 every 15 minutes**; every other route **120 a minute** (a player syncs far less); `GET /health` is exempt because the container health checks call it every few seconds. A refused request gets `429` with "Troppe richieste: riprova tra qualche minuto.", which the interface shows as it is.
+- **Client address behind the proxies:** Express is told how many proxies stand in front (`TRUST_PROXY_HOPS`, 1 behind nginx, 2 in production behind Caddy and nginx), so the limits count the player's address and not the proxy's. Caddy replaces any `X-Forwarded-For` sent by a client, so the header cannot be used to dodge the limits from the internet.
+- **No CORS:** the API is reached only through the same origin as the PWA (nginx proxies `/api/`), so it no longer sends `Access-Control-Allow-Origin: *`; a page on another site cannot call it from a browser.
+- **The token payload** carries `sub`, `nickname`, `email`, `avatarId` and `introSeen`, not only the id and nickname written above. The same data is cached by the client in `localStorage` (`sapd_player_info`), so removing it from the token alone would protect nothing; it is recorded here as it is.
+
+Checked against a local API and PostgreSQL: the 11th login a minute from one address gets 429 while another address still gets through; the 6th security-question request in 15 minutes gets 429; 150 health checks in a row are never limited; a cross-site preflight gets no CORS header.
+
+Still open: per-account lockout (the limits are per address, so many addresses could still try one account slowly), a password reset by email link instead of the security question (which also reveals whether an email is registered), revocation of refresh tokens.
