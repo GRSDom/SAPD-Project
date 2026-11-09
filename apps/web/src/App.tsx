@@ -341,12 +341,6 @@ export function App({
                 {" "}Progressi non salvati: spazio o permessi del browser
               </div>
             )}
-
-            {game.source === "demo" && (
-              <span className="demo">
-                Demo · percorso simulato
-              </span>
-            )}
           </header>
 
           {!modalOpen && (
@@ -444,9 +438,7 @@ export function App({
                   <p>Un momento.</p>
                 ) : !game.position ? (
                   <p>
-                    {game.source === "gps"
-                      ? "Serve il segnale GPS: meglio all'aperto, lontano dai palazzi alti."
-                      : "In demo parte un percorso simulato."}
+                    Serve il segnale GPS: meglio all'aperto, lontano dai palazzi alti.
                   </p>
                 ) : inRange ? (
                   <>

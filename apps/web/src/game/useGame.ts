@@ -9,7 +9,6 @@ import {
   distanceMeters,
   isInsideGeofence,
   isUsableFix,
-  luceraDemoRoute,
   visitFact,
   watchGeofences,
   luceraPois,
@@ -40,12 +39,9 @@ import { dexieLocalStore, requestPersistence } from "../adapters/dexieStore";
 import { browserHeading } from "../adapters/browserHeading";
 import { browserLocation } from "../adapters/browserLocation";
 import { httpApiClient } from "../adapters/httpApiClient";
-import { useSync, type SyncState } from "./useSync";
-import { simulatedLocation } from "../adapters/simulatedLocation";
+import { useSync } from "./useSync";
 
 const systemClock: Clock = { now: () => new Date() };
-
-const IDLE_SYNC: SyncState = { status: "idle", pending: 0, refused: 0, request: () => undefined };
 
 // 1. Cerca il VERO ID Utente dal sistema Auth
 function getRealPlayerId(): string {
@@ -76,15 +72,15 @@ function storeFor(playerId: string | undefined): LocalStore | undefined {
   return store;
 }
 
-export type LocationSource = "gps" | "demo";
+export type LocationSource = "gps";
 
 export interface GameState {
   readonly source: LocationSource | undefined;
   readonly ready: boolean;
   readonly saveError: boolean;
   readonly reset: () => Promise<void>;
-  readonly sync: Pick<SyncState, "status" | "pending" | "refused">;
-  readonly startLocation: (source: LocationSource) => void;
+  readonly sync: { readonly status: "idle" | "syncing" | "offline"; readonly pending: number; readonly refused: number };
+  readonly startLocation: (source?: LocationSource) => void;
   readonly locationError: LocationErrorReason | undefined;
   readonly accuracyMeters: number | undefined;
   readonly uncertain: boolean;
@@ -110,10 +106,8 @@ export interface GameState {
 
 const WATCH_OPTIONS = { maxAccuracyMeters: DEFAULT_MAX_ACCURACY_METERS, exitMarginMeters: DEFAULT_EXIT_MARGIN_METERS } as const;
 
-const initialSource = (): LocationSource | undefined => (new URLSearchParams(window.location.search).has("demo") ? "demo" : undefined);
-
-export function useGame(devOverridePosition?: Position): GameState {
-  const [source, setSource] = useState<LocationSource | undefined>(initialSource);
+export function useGame(): GameState {
+  const [source, setSource] = useState<LocationSource | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   const [fix, setFix] = useState<LocationFix>();
   const [locationError, setLocationError] = useState<LocationErrorReason>();
@@ -126,8 +120,7 @@ export function useGame(devOverridePosition?: Position): GameState {
 
   // Ottieni l'ID utente PRIMA di caricare il database
   const playerId = useMemo(() => (source ? getRealPlayerId() : undefined), [source]);
-  // A demo walk has its own database, backup and no sync: it must never mix with real progress or reach the ranking.
-  const storageId = playerId ? (source === "demo" ? `${playerId}-demo` : playerId) : undefined;
+  const storageId = playerId;
   const store = useMemo(() => storeFor(storageId), [storageId]);
 
   const fixRef = useRef<LocationFix | undefined>(undefined);
@@ -139,9 +132,8 @@ export function useGame(devOverridePosition?: Position): GameState {
     setHeading(degrees);
   }, []);
 
-  const startLocation = useCallback((next: LocationSource) => {
-    if (next === "gps") void browserHeading.enable().then(setCompassOn);
-    else setCompassOn(false);
+  const startLocation = useCallback((next: LocationSource = "gps") => {
+    void browserHeading.enable().then(setCompassOn);
     compassRef.current = undefined;
     movementRef.current = undefined;
     setFix(undefined);
@@ -154,7 +146,7 @@ export function useGame(devOverridePosition?: Position): GameState {
 
   useEffect(() => {
     if (!source) return;
-    const base: LocationProvider = source === "gps" ? browserLocation : simulatedLocation(luceraDemoRoute(10), 500);
+    const base: LocationProvider = browserLocation;
     const fixListeners = new Set<(f: LocationFix) => void>();
     const stopBase = base.watch(
       (f) => fixListeners.forEach((l) => l(f)),
@@ -167,7 +159,7 @@ export function useGame(devOverridePosition?: Position): GameState {
       },
     };
 
-    const minMove = source === "gps" ? 4 : 0.5;
+    const minMove = 4;
     let last: Position | undefined;
     const stopView = shared.watch((f) => {
       setLocationError(undefined);
@@ -205,21 +197,6 @@ export function useGame(devOverridePosition?: Position): GameState {
   }, [compassOn, source, showHeading]);
 
   useEffect(() => {
-    if (!devOverridePosition) return;
-    const fakeFix = {
-      lat: devOverridePosition.lat,
-      lon: devOverridePosition.lon,
-      accuracyMeters: 3,
-    } as LocationFix;
-
-    fixRef.current = fakeFix;
-    setFix(fakeFix);
-
-    const activePoi = luceraPois.find((poi) => isInsideGeofence(fakeFix, poi.geofence));
-    setInRangeId(activePoi?.id);
-  }, [devOverridePosition]);
-
-  useEffect(() => {
     let cancelled = false;
     setFacts([]);
     setLoaded(false);
@@ -251,10 +228,7 @@ export function useGame(devOverridePosition?: Position): GameState {
   // The server refused some facts: they were removed from the store, so load the facts again.
   const reloadFacts = useCallback(() => void store?.loadFacts().then(setFacts), [store]);
 
-  const syncStore = store;
-  const realSync = useSync(source === "demo" ? undefined : syncStore, httpApiClient, playerId, loaded, reloadFacts);
-  // A demo walk is never sent, so it never shows pending actions either.
-  const sync = source === "demo" ? IDLE_SYNC : realSync;
+  const sync = useSync(store, httpApiClient, playerId, loaded, reloadFacts);
   const requestSync = sync.request;
 
   const record = useCallback(
@@ -293,7 +267,6 @@ export function useGame(devOverridePosition?: Position): GameState {
     (poiId: string) => {
       const poi = luceraPois.find((p) => p.id === poiId);
       if (!poi || progress.stamped.has(poiId) || !loaded) return false;
-      if (import.meta.env.DEV) return true;
       return !!fix && isUsableFix(fix) && isInsideGeofence(fix, poi.geofence);
     },
     [loaded, fix, progress],
@@ -306,20 +279,8 @@ export function useGame(devOverridePosition?: Position): GameState {
       const poi = luceraPois.find((p) => p.id === poiId);
       if (!poi) return false;
 
-      let here = fixRef.current;
-
-      if (import.meta.env.DEV) {
-        here = {
-          lat: poi.geofence.center.lat,
-          lon: poi.geofence.center.lon,
-          accuracyMeters: 3,
-        } as LocationFix;
-        fixRef.current = here;
-        setFix(here);
-        setInRangeId(poi.id);
-      }
-
-      if (!here) return false;
+      const here = fixRef.current;
+      if (!here || !isUsableFix(here) || !isInsideGeofence(here, poi.geofence)) return false;
 
       const visit = visitFact(poi, here, systemClock, browserIds);
 
