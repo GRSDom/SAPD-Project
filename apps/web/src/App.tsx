@@ -324,14 +324,14 @@ export function App({
               2D
             </button>
 
-            {game.sync.pending > 0 && (
+            {(game.sync.pending > 0 || game.sync.status === "offline") && (
               <div className="chip chip--sync" role="status">
                 <b className="sync-dot" />
-                {game.sync.status === "offline" ? "Offline · " : ""}
-                {game.sync.pending}{" "}
-                {game.sync.pending === 1
-                  ? "azione da inviare"
-                  : "azioni da inviare"}
+                {game.sync.status === "offline"
+                  ? game.sync.pending > 0
+                    ? `Offline · ${game.sync.pending} ${game.sync.pending === 1 ? "azione da inviare" : "azioni da inviare"}`
+                    : "Offline · progressi salvati"
+                  : `${game.sync.pending} ${game.sync.pending === 1 ? "azione da inviare" : "azioni da inviare"}`}
               </div>
             )}
 
@@ -340,12 +340,6 @@ export function App({
                 <span aria-hidden="true">⚠</span>
                 {" "}Progressi non salvati: spazio o permessi del browser
               </div>
-            )}
-
-            {game.source === "demo" && (
-              <span className="demo">
-                Demo · percorso simulato
-              </span>
             )}
           </header>
 
@@ -444,9 +438,7 @@ export function App({
                   <p>Un momento.</p>
                 ) : !game.position ? (
                   <p>
-                    {game.source === "gps"
-                      ? "Serve il segnale GPS: meglio all'aperto, lontano dai palazzi alti."
-                      : "In demo parte un percorso simulato."}
+                    Serve il segnale GPS: meglio all'aperto, lontano dai palazzi alti.
                   </p>
                 ) : inRange ? (
                   <>

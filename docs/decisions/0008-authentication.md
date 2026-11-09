@@ -101,3 +101,26 @@ With the API public on Azure ([ADR 0009](0009-deployment-on-azure.md)), password
 Checked against a local API and PostgreSQL: the 11th login a minute from one address gets 429 while another address still gets through; the 6th security-question request in 15 minutes gets 429; 150 health checks in a row are never limited; a cross-site preflight gets no CORS header.
 
 Still open: per-account lockout (the limits are per address, so many addresses could still try one account slowly), a password reset by email link instead of the security question (which also reveals whether an email is registered), revocation of refresh tokens.
+
+## Amendment 2026-11-09: offline-safe session restore
+
+**Problem.** The first driver of the project (offline-first PWA) conflicted with the client flow in this ADR: when the access token had expired and the device was offline, `restoreSession()` called `apiRefresh()`, which threw a network error; the catch called `clearTokens()` and returned `null`; `main.tsx` then showed `AuthScreen` — a login wall for a player who had every right to keep playing with their locally-stored facts.
+
+**Fix.** `restoreSession()` now checks the `sapd_player_info` cache in `localStorage` before wiping the tokens. If a cached profile exists (`cached && cached.id`), it returns that profile immediately so the player stays in the game; `clearTokens()` is called only when there is genuinely nothing to restore:
+
+```ts
+try {
+  return (await apiRefresh()).player;
+} catch {
+  // Offline but profile is cached → keep playing; sync will retry later.
+  if (cached && cached.id) return cached as Player;
+  clearTokens();
+  return null;
+}
+```
+
+The tokens are intentionally left in `localStorage` in the offline case. When the device comes back online, `useSync` resumes the outbox and `authedPost`/`authedGet` will trigger a refresh at the next API call. If the refresh token has also expired by then, the next `authed*` call throws and the app can prompt re-login at that point — after the player's offline session, not before it.
+
+**UI.** The HUD chip `.chip--sync` now appears whenever `sync.status === "offline"` (not only when there are pending facts), with the text "Offline · progressi salvati" to reassure the player. `.chip--sync` and `.chip--warn` received `position: relative; z-index: 25` so they render above the absolute-positioned compass and recenter buttons (`z-index: 20`).
+
+**Leaderboard.** The leaderboard distinguishes a network error (offline) from other server errors and shows a dedicated "📡 Sei offline" banner instead of the generic retry message, consistent with the project brief note that leaderboards need connectivity.

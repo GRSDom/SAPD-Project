@@ -56,8 +56,8 @@ export function LocationGate({ source, error, onStart }: Props) {
       ? "Per timbrare i luoghi il gioco deve sapere dove sei. Abilita la posizione per questo sito nelle impostazioni del browser, poi riprova."
       : error === "unsupported"
         ? insecure
-          ? "La posizione funziona solo su connessioni sicure (HTTPS). Apri il gioco da un indirizzo https oppure prova la demo."
-          : "Questo browser non fornisce la posizione. Puoi provare la demo."
+          ? "La posizione funziona solo su connessioni sicure (HTTPS). Apri il gioco da un indirizzo https."
+          : "Questo browser non fornisce la posizione."
         : "Un luogo si timbra solo quando ci sei davvero. La tua posizione resta sul telefono: non viene salvata né inviata. All'aperto il segnale è migliore.";
 
   return (
@@ -67,9 +67,6 @@ export function LocationGate({ source, error, onStart }: Props) {
         <p id="gate-body">{body}</p>
         <button ref={primary} className="btn" type="button" onClick={() => onStart("gps")}>
           {error ? "Riprova" : "Usa la mia posizione"}
-        </button>
-        <button className="btn btn--ghost" type="button" onClick={() => onStart("demo")}>
-          Prova la demo (percorso simulato, non conta in classifica)
         </button>
         <button className="btn btn--ghost" type="button" onClick={() => setClosedFor(state)}>
           Più tardi

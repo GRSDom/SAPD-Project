@@ -25,14 +25,26 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
   const [leaderboardData, setLeaderboardData] = useState<LeaderboardEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
 
   // The ranking needs the server (project brief): offline it says so instead of showing an empty podium.
   const load = useCallback(async () => {
     setIsLoading(true);
     setFailed(false);
+    setIsOffline(false);
     try {
       setLeaderboardData(await authedGet<LeaderboardEntry[]>("/leaderboard"));
-    } catch {
+    } catch (err) {
+      // Distinguish network/offline errors from other failures (e.g. server 5xx).
+      const isNetworkError =
+        err instanceof TypeError ||
+        (err instanceof Error && (
+          err.message.toLowerCase().includes("network") ||
+          err.message.toLowerCase().includes("fetch") ||
+          err.message.toLowerCase().includes("failed to fetch") ||
+          !navigator.onLine
+        ));
+      setIsOffline(isNetworkError || !navigator.onLine);
       setFailed(true);
     } finally {
       setIsLoading(false);
@@ -83,7 +95,11 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
 
       {failed && (
         <section className="leaderboard-note" role="status">
-          <p>Non riesco a caricare la classifica: serve la connessione. I tuoi timbri e i quiz restano salvati sul telefono.</p>
+          {isOffline ? (
+            <p>📡 Sei offline – La classifica torna disponibile con la connessione</p>
+          ) : (
+            <p>Non riesco a caricare la classifica: serve la connessione. I tuoi timbri e i quiz restano salvati sul telefono.</p>
+          )}
           <button className="btn btn--ghost" type="button" onClick={() => void load()}>
             Riprova
           </button>

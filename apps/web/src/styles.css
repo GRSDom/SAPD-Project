@@ -134,6 +134,9 @@ textarea {
   border-radius: 17px;
   box-shadow: none;
   font-size: 13px;
+  /* Must sit above the absolute-positioned compass/recenter buttons (z-index 20) */
+  position: relative;
+  z-index: 25;
 }
 
 .sync-dot {
@@ -141,18 +144,6 @@ textarea {
   height: 10px;
   border-radius: 50%;
   border: 2px dashed var(--ink);
-}
-
-.demo {
-  position: absolute;
-  top: 172px;
-  right: 12px;
-  font-size: 12px;
-  background: #fff;
-  border: 1px solid #c7cbe8;
-  padding: 1px 6px;
-  z-index: 20;
-  display: none;
 }
 
 /* ========================================= */
@@ -943,6 +934,9 @@ textarea {
   background: #fff4ec;
   box-shadow: none;
   font-size: 12px;
+  /* Must sit above the absolute-positioned compass/recenter buttons (z-index 20) */
+  position: relative;
+  z-index: 25;
 }
 
 .danger-zone {
