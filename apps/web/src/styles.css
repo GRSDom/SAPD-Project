@@ -134,6 +134,9 @@ textarea {
   border-radius: 17px;
   box-shadow: none;
   font-size: 13px;
+  /* Must sit above the absolute-positioned compass/recenter buttons (z-index 20) */
+  position: relative;
+  z-index: 25;
 }
 
 .sync-dot {
@@ -943,6 +946,9 @@ textarea {
   background: #fff4ec;
   box-shadow: none;
   font-size: 12px;
+  /* Must sit above the absolute-positioned compass/recenter buttons (z-index 20) */
+  position: relative;
+  z-index: 25;
 }
 
 .danger-zone {

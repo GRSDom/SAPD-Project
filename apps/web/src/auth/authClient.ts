@@ -317,6 +317,11 @@ export async function restoreSession(): Promise<Player | null> {
   try {
     return (await apiRefresh()).player;
   } catch {
+    // If we are offline but have a cached profile, let the player keep playing.
+    // Only wipe tokens when there is genuinely nothing left to restore.
+    if (cached && cached.id) {
+      return cached as Player;
+    }
     clearTokens();
     return null;
   }

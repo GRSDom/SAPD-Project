@@ -324,14 +324,14 @@ export function App({
               2D
             </button>
 
-            {game.sync.pending > 0 && (
+            {(game.sync.pending > 0 || game.sync.status === "offline") && (
               <div className="chip chip--sync" role="status">
                 <b className="sync-dot" />
-                {game.sync.status === "offline" ? "Offline · " : ""}
-                {game.sync.pending}{" "}
-                {game.sync.pending === 1
-                  ? "azione da inviare"
-                  : "azioni da inviare"}
+                {game.sync.status === "offline"
+                  ? game.sync.pending > 0
+                    ? `Offline · ${game.sync.pending} ${game.sync.pending === 1 ? "azione da inviare" : "azioni da inviare"}`
+                    : "Offline · progressi salvati"
+                  : `${game.sync.pending} ${game.sync.pending === 1 ? "azione da inviare" : "azioni da inviare"}`}
               </div>
             )}
 
