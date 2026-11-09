@@ -10,7 +10,7 @@ An offline-first Progressive Web App in which players discover a city's cultural
 
 ## Getting started
 
-**Step-by-step guide: [docs/development.md](docs/development.md)** (tools, configuration, running, making a change, troubleshooting).
+**Step-by-step guide: [docs/development.md](docs/development.md)** (tools, configuration, running, making a change, troubleshooting). In italiano: [docs/development.it.md](docs/development.it.md).
 
 In short, with Node >= 24 and Docker Desktop running:
 

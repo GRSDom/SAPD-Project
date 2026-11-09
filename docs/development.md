@@ -1,6 +1,6 @@
 # Developing locally: step-by-step guide
 
-How to run the game on your Mac, change it, and get the change into production. Written for a teammate joining the code after working on other parts of the project; every command below was run on a clean checkout on an Apple Silicon Mac (2026-11-09).
+How to run the game on your Mac, change it, and get the change into production. *Versione italiana: [development.it.md](development.it.md); keep the two in step when you change one.* Written for a teammate joining the code after working on other parts of the project; every command below was run on a clean checkout on an Apple Silicon Mac (2026-11-09).
 
 Contents: [1. Install the tools](#1-install-the-tools-once) · [2. Get the code](#2-get-the-code) · [3. Configure](#3-configure-your-env) · [4. Run the game](#4-run-the-game) · [5. Where things live](#5-where-things-live) · [6. Make a change](#6-make-a-change-from-branch-to-production) · [7. Working with an AI assistant](#7-working-with-an-ai-assistant) · [8. Try it on a phone](#8-try-it-on-a-phone) · [9. Troubleshooting](#9-troubleshooting)
 
