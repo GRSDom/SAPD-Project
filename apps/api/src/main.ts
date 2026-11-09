@@ -1,7 +1,15 @@
 import "reflect-metadata";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { AppModule } from "./app.module.js";
+
+// Running natively (`npm run dev -w @sapd/api`), the API reads the repository's .env, so DATABASE_URL
+// and the JWT secrets need no export. Variables already set win, and the containers have no .env:
+// Compose and the production overlay give them their environment.
+const envFile = fileURLToPath(new URL("../../../.env", import.meta.url));
+if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);

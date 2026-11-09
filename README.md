@@ -10,21 +10,19 @@ An offline-first Progressive Web App in which players discover a city's cultural
 
 ## Getting started
 
-Requirements: Node >= 24 and Docker (Docker Desktop or OrbStack).
+**Step-by-step guide: [docs/development.md](docs/development.md)** (tools, configuration, running, making a change, troubleshooting).
+
+In short, with Node >= 24 and Docker Desktop running:
 
 ```bash
-cp .env.example .env          # local credentials, never committed
-docker compose up --build     # web on http://localhost:8080, API on http://localhost:3000
+cp .env.example .env          # then put two random JWT secrets in it (see the guide)
+npm ci
+docker compose up -d db       # PostgreSQL + PostGIS
+npm run dev -w @sapd/api      # terminal 1: API on http://localhost:3000, reads .env
+npm run dev -w @sapd/web      # terminal 2: the game on http://localhost:5173 (?demo for the simulated walk)
 ```
 
-Daily development with hot reload: run only the database in Docker and the apps natively.
-
-```bash
-docker compose up -d db
-npm install
-npm run dev -w @sapd/api      # terminal 1
-npm run dev -w @sapd/web      # terminal 2
-```
+The whole stack as in production: `docker compose up --build -d`, then http://localhost:8080.
 
 Checks: `npm run lint && npm run typecheck && npm test && npm run build`.
 
