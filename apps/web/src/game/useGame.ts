@@ -107,7 +107,7 @@ export interface GameState {
 const WATCH_OPTIONS = { maxAccuracyMeters: DEFAULT_MAX_ACCURACY_METERS, exitMarginMeters: DEFAULT_EXIT_MARGIN_METERS } as const;
 
 export function useGame(): GameState {
-  const [source, setSource] = useState<LocationSource | undefined>(undefined);
+  const [source, setSource] = useState<LocationSource>("gps");
   const [attempt, setAttempt] = useState(0);
   const [fix, setFix] = useState<LocationFix>();
   const [locationError, setLocationError] = useState<LocationErrorReason>();
@@ -117,6 +117,10 @@ export function useGame(): GameState {
   const [facts, setFacts] = useState<readonly ProgressFact[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [saveError, setSaveError] = useState(false);
+
+  useEffect(() => {
+    void browserHeading.enable().then(setCompassOn);
+  }, []);
 
   // Ottieni l'ID utente PRIMA di caricare il database
   const playerId = useMemo(() => (source ? getRealPlayerId() : undefined), [source]);
