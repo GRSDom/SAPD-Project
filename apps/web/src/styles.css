@@ -1551,24 +1551,33 @@ textarea {
   z-index: 100000;
 }
 
-/* The portrait stands on the right edge of the dialog box, above it. */
+/* The portrait stands on the right edge of the dialog box, cleanly emerging from behind it. */
 .story-character-wrapper-right {
   position: absolute;
-  right: 8px;
-  bottom: calc(100% - 12px);
-  z-index: 100001;
+  right: 20px;
+  bottom: calc(100% - 20px);
+  z-index: 99999;
   pointer-events: none;
 }
 
 .story-character-wrapper-right .story-character__img-large {
-  width: min(52vw, 220px);
+  width: min(48vw, 215px);
+  height: auto;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0px -4px 14px rgba(0, 0, 0, 0.45));
 }
 
 .story-dialog-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
+}
+
+.story-dialog-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .story-dialog-step {
