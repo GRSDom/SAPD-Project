@@ -1554,14 +1554,14 @@ textarea {
 /* The portrait stands on the right edge of the dialog box, cleanly emerging from behind it. */
 .story-character-wrapper-right {
   position: absolute;
-  right: 20px;
-  bottom: calc(100% - 20px);
+  right: 16px;
+  bottom: calc(100% - 24px);
   z-index: 99999;
   pointer-events: none;
 }
 
 .story-character-wrapper-right .story-character__img-large {
-  width: min(48vw, 215px);
+  width: min(56vw, 255px);
   height: auto;
   object-fit: contain;
   display: block;
