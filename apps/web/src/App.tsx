@@ -4,7 +4,7 @@ import { MapView } from "./map/MapView";
 import { cityKeyEarned } from "@sapd/game-core";
 import { useGame } from "./game/useGame";
 import { ConfirmReset } from "./ui/ConfirmReset";
-import { LocationGate } from "./ui/LocationGate";
+// import { LocationGate } from "./ui/LocationGate";
 import { MonumentSheet } from "./ui/MonumentSheet";
 import { PassportView } from "./ui/PassportView";
 import { QuizRunner } from "./ui/QuizRunner";
@@ -341,6 +341,11 @@ export function App({
                 {" "}Progressi non salvati: spazio o permessi del browser
               </div>
             )}
+
+            {/* Decommentare per mostrare il badge demo se si usa la modalità simulata:
+            {(game.source as string) === "demo" && (
+              <span className="demo">Demo · percorso simulato</span>
+            )} */}
           </header>
 
           {!modalOpen && (
@@ -585,14 +590,16 @@ export function App({
         />
       )}
 
-      {/* One dialog at a time: the tutorial first, then the request for the position. */}
-      {!tutorialActive && (
-        <LocationGate
-          source={game.source}
-          error={game.locationError}
-          onStart={game.startLocation}
-        />
-      )}
+      {/*
+        [DEVELOPMENT ONLY] Decommentare questo blocco se vuoi riattivare la tendina popup/demo in sviluppo:
+        {!tutorialActive && (
+          <LocationGate
+            source={game.source}
+            error={game.locationError}
+            onStart={game.startLocation}
+          />
+        )}
+      */}
 
       {confirmReset && (
         <ConfirmReset

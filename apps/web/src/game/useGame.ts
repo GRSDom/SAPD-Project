@@ -72,7 +72,7 @@ function storeFor(playerId: string | undefined): LocalStore | undefined {
   return store;
 }
 
-export type LocationSource = "gps";
+export type LocationSource = "gps" | "demo";
 
 export interface GameState {
   readonly source: LocationSource | undefined;
@@ -107,7 +107,7 @@ export interface GameState {
 const WATCH_OPTIONS = { maxAccuracyMeters: DEFAULT_MAX_ACCURACY_METERS, exitMarginMeters: DEFAULT_EXIT_MARGIN_METERS } as const;
 
 export function useGame(): GameState {
-  const [source, setSource] = useState<LocationSource | undefined>(undefined);
+  const [source, setSource] = useState<LocationSource>("gps");
   const [attempt, setAttempt] = useState(0);
   const [fix, setFix] = useState<LocationFix>();
   const [locationError, setLocationError] = useState<LocationErrorReason>();
@@ -117,6 +117,10 @@ export function useGame(): GameState {
   const [facts, setFacts] = useState<readonly ProgressFact[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [saveError, setSaveError] = useState(false);
+
+  useEffect(() => {
+    void browserHeading.enable().then(setCompassOn);
+  }, []);
 
   // Ottieni l'ID utente PRIMA di caricare il database
   const playerId = useMemo(() => (source ? getRealPlayerId() : undefined), [source]);
@@ -146,6 +150,9 @@ export function useGame(): GameState {
 
   useEffect(() => {
     if (!source) return;
+    // Di default usa esclusivamente la posizione GPS reale.
+    // In sviluppo, per riattivare il percorso demo simulato:
+    // const base: LocationProvider = source === "demo" ? simulatedLocation(luceraDemoRoute(10), 500) : browserLocation;
     const base: LocationProvider = browserLocation;
     const fixListeners = new Set<(f: LocationFix) => void>();
     const stopBase = base.watch(

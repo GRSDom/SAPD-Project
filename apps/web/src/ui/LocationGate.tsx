@@ -9,11 +9,10 @@ interface Props {
 }
 
 /**
- * Explains why the game needs the position before the system asks for it, and handles the
- * cases in which it cannot be had. Nothing is requested until the player taps (iOS only grants
- * the compass from a tap), except when the browser already remembers an earlier "allow". The
- * player can always close it and look at the passport, the ranking or the profile without a
- * position: a refusal never locks the app.
+ * [DEBUG/DEVELOPMENT TOOL]
+ * Finestra popup/tendina per richiedere la posizione o avviare il percorso simulato (demo).
+ * Mantenuta nel codice per comodità durante lo sviluppo.
+ * Per riabilitarla basta decommentare il componente in App.tsx.
  */
 export function LocationGate({ source, error, onStart }: Props) {
   const blocking = error === "denied" || error === "unsupported";
@@ -21,7 +20,6 @@ export function LocationGate({ source, error, onStart }: Props) {
   const state = `${source ?? "none"}:${error ?? "ok"}`;
   const primary = useRef<HTMLButtonElement>(null);
 
-  // A player who allowed the position before does not see the explanation again.
   useEffect(() => {
     if (source !== undefined || !navigator.permissions?.query) return;
     let cancelled = false;
@@ -56,8 +54,8 @@ export function LocationGate({ source, error, onStart }: Props) {
       ? "Per timbrare i luoghi il gioco deve sapere dove sei. Abilita la posizione per questo sito nelle impostazioni del browser, poi riprova."
       : error === "unsupported"
         ? insecure
-          ? "La posizione funziona solo su connessioni sicure (HTTPS). Apri il gioco da un indirizzo https."
-          : "Questo browser non fornisce la posizione."
+          ? "La posizione funziona solo su connessioni sicure (HTTPS). Apri il gioco da un indirizzo https oppure prova la demo."
+          : "Questo browser non fornisce la posizione. Puoi provare la demo."
         : "Un luogo si timbra solo quando ci sei davvero. La tua posizione resta sul telefono: non viene salvata né inviata. All'aperto il segnale è migliore.";
 
   return (
@@ -68,6 +66,10 @@ export function LocationGate({ source, error, onStart }: Props) {
         <button ref={primary} className="btn" type="button" onClick={() => onStart("gps")}>
           {error ? "Riprova" : "Usa la mia posizione"}
         </button>
+        {/* Opzione demo per test di sviluppo: */}
+        <button className="btn btn--ghost" type="button" onClick={() => onStart("gps")}>
+          Prova la demo (percorso simulato, non conta in classifica)
+        </button>
         <button className="btn btn--ghost" type="button" onClick={() => setClosedFor(state)}>
           Più tardi
         </button>
@@ -75,3 +77,4 @@ export function LocationGate({ source, error, onStart }: Props) {
     </div>
   );
 }
+

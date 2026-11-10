@@ -146,6 +146,17 @@ textarea {
   border: 2px dashed var(--ink);
 }
 
+.demo {
+  position: absolute;
+  top: 172px;
+  right: 12px;
+  font-size: 12px;
+  background: #fff;
+  border: 1px solid #c7cbe8;
+  padding: 1px 6px;
+  z-index: 20;
+}
+
 /* ========================================= */
 /* BLOCCO IN ALTO A DESTRA IN ORIZZONTALE    */
 /* Da sinistra a destra: [2D] [Mirino] [Bussola] */
@@ -1540,24 +1551,28 @@ textarea {
   z-index: 100000;
 }
 
-/* The portrait stands on the right edge of the dialog box, above it. */
+/* The portrait stands on the right edge of the dialog box, cleanly emerging from behind it. */
 .story-character-wrapper-right {
   position: absolute;
-  right: 8px;
-  bottom: calc(100% - 12px);
-  z-index: 100001;
+  right: 16px;
+  bottom: calc(100% - 24px);
+  z-index: 99999;
   pointer-events: none;
 }
 
 .story-character-wrapper-right .story-character__img-large {
-  width: min(52vw, 220px);
+  width: min(56vw, 255px);
+  height: auto;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0px -4px 14px rgba(0, 0, 0, 0.45));
 }
 
 .story-dialog-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
 }
 
 .story-dialog-step {

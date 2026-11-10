@@ -82,10 +82,12 @@ export function StoryDialog({ text, characterName = "Sindaco Pitta", characterIm
 
         <div className="story-dialog-box">
           <div className="story-dialog-header">
-            {step && (
+            {step ? (
               <span className="story-dialog-step">
                 {step.index} di {step.total}
               </span>
+            ) : (
+              <span />
             )}
             <span id={titleId} className="story-dialog-name">
               {characterName}
