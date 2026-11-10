@@ -79,7 +79,7 @@ npm run dev -w @sapd/web
 Open **http://localhost:5173**. The web app forwards `/api/...` to the API, so everything runs on one address.
 
 1. Register an account on the login screen (it lives only in your local database).
-2. The tutorial starts; then the game asks for your position. On a Mac the position comes from Wi-Fi and is approximate: to play without walking, add `?demo` to the address (**http://localhost:5173/?demo**) or choose "Prova la demo". Demo progress is kept apart and never reaches the ranking.
+2. The tutorial starts; then the game asks for your position. The game uses the real GPS only (there is no demo mode since PR #50). On a Mac the position comes from Wi-Fi and is far from Lucera, so to try a place **override the position in Chrome**: DevTools (`Cmd+Option+I`) > menu `⋮` > More tools > **Sensors** > Location > "Other…", enter the latitude and longitude of a place from `packages/game-core/src/content/lucera.ts` (for example the cathedral, `41.5080667`, `15.3350518`), then tap "Usa la mia posizione". Change the coordinates to walk to the next place.
 
 Stop: `Ctrl+C` in terminals 2 and 3. The database keeps running; `docker compose stop db` stops it, and your data stays.
 
@@ -186,5 +186,5 @@ The browser gives the position only over HTTPS or on `localhost`, so `http://<yo
 | `Failed to resolve entry for package "@sapd/game-core"` | dependencies not installed | `npm ci` in the project root |
 | "Troppe richieste: riprova tra qualche minuto." | the API limits login and password attempts per address (ADR 0008) | Wait a minute (15 for the password reset), or restart the API in terminal 2 |
 | The page shows an old version | a service worker cached it (preview, Docker or production; not the dev server) | Chrome DevTools > Application > Service workers > Unregister, then reload |
-| The position never arrives on the Mac | macOS has location off for the browser | System Settings > Privacy & Security > Location Services > allow your browser; or use `?demo` |
+| The position never arrives on the Mac | macOS has location off for the browser | System Settings > Privacy & Security > Location Services > allow your browser; or override it in DevTools > Sensors (section 4 A) |
 | A test fails only on the CI | it depends on something on your machine | Run the four checks after `rm -rf node_modules && npm ci` |

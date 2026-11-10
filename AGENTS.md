@@ -41,7 +41,7 @@ The client is a PWA today but must be replaceable by a native shell later, so **
 - `packages/game-core` must not import React, the DOM, Node APIs, NestJS or anything from `apps/*`. It talks to the outside only through ports (`LocationProvider`, `LocalStore`, `ApiClient`, `Clock`, `IdGenerator`).
 - Platform code (`navigator.geolocation`, IndexedDB/Dexie, `fetch`, service worker) lives in adapters inside `apps/web`; React components only call game-core use cases and render state.
 - A new rule or mechanic goes in `game-core` with unit tests that use fake adapters. Never add it to a component.
-- A simulated `LocationProvider` adapter exists for tests and for demos without walking around the city.
+- The game uses the real GPS only (PR #50): there is no in-app demo. Tests use fake `LocationProvider`s in `game-core`; to try a place locally, override the position in Chrome DevTools > Sensors (see `docs/development.md`).
 - Inside `game-core`, time comes from `Clock`, ids from `IdGenerator`, and there is no `Date.now()`, `new Date()`, `Math.random()` or `console.*`: ESLint enforces it, so rules stay deterministic and raw positions never reach a log.
 
 Commands (run from the repo root, Node >= 24):

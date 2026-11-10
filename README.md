@@ -19,7 +19,7 @@ cp .env.example .env          # then put two random JWT secrets in it (see the g
 npm ci
 docker compose up -d db       # PostgreSQL + PostGIS
 npm run dev -w @sapd/api      # terminal 1: API on http://localhost:3000, reads .env
-npm run dev -w @sapd/web      # terminal 2: the game on http://localhost:5173 (?demo for the simulated walk)
+npm run dev -w @sapd/web      # terminal 2: the game on http://localhost:5173
 ```
 
 The whole stack as in production: `docker compose up --build -d`, then http://localhost:8080.
@@ -28,7 +28,7 @@ Checks: `npm run lint && npm run typecheck && npm test && npm run build`.
 
 ### Trying the game with a real GPS
 
-The browser gives the position only on **HTTPS or `localhost`**, so a phone cannot use `http://<ip-of-the-mac>:5173`. Without the position the game still works in demo mode (`?demo` in the address starts the simulated walk).
+The browser gives the position only on **HTTPS or `localhost`**, so a phone cannot use `http://<ip-of-the-mac>:5173`. On a laptop, Chrome DevTools > Sensors > Location sets any position, for example a place of the game (see the guide).
 
 To test on a phone outdoors, serve the production build over HTTPS with a tunnel (not tested yet in this repository):
 
