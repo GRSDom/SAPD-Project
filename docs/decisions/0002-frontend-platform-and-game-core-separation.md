@@ -55,3 +55,13 @@ Patterns applied: Hexagonal architecture, Strategy (replaceable platform adapter
 - Extra up-front effort: ports must be designed deliberately and the boundary kept clean in every PR.
 - Geofence logic still exists twice (on the device for offline, PostGIS on the server); both must be tested against the same cases from `game-core`.
 - AR and background location are explicitly out of scope for the PWA.
+
+## Amendment 2026-11-10: no in-app demo
+
+The team removed the demo mode (PR #50, 2026-11-09): the game now runs on the real GPS only, so the consequence above ("the simulated `LocationProvider` is also the demo tool") no longer holds. What stays true:
+
+- the boundary is unchanged: positions still enter `game-core` only through the `LocationProvider` port, and the `game-core` tests drive it with fake providers (routes, noisy fixes), without a browser or GPS;
+- the game can still be shown without walking, by overriding the browser's position (Chrome DevTools > Sensors > Location, or the `Emulation.setGeolocationOverride` command for automated checks); the coordinates of each place are in `packages/game-core/src/content/lucera.ts`;
+- `apps/web/src/adapters/simulatedLocation.ts` is no longer used by the app and can be removed, or kept for development.
+
+Consequence for the exam: a live demonstration needs either the real place or the location override on a laptop; the override shows the geofence, the stamp and the sync end to end exactly as on a phone.

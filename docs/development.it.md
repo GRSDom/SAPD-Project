@@ -79,7 +79,7 @@ npm run dev -w @sapd/web
 Apri **http://localhost:5173**. L'app web inoltra `/api/...` all'API, quindi tutto risponde allo stesso indirizzo.
 
 1. Registra un account dalla schermata di login (esiste solo nel tuo database locale).
-2. Parte il tutorial, poi il gioco chiede la posizione. Su un Mac la posizione arriva dal Wi-Fi ed è approssimativa: per giocare senza camminare aggiungi `?demo` all'indirizzo (**http://localhost:5173/?demo**) oppure scegli «Prova la demo». I progressi della demo restano separati e non arrivano mai in classifica.
+2. Parte il tutorial, poi il gioco chiede la posizione. Il gioco usa solo il GPS reale (dalla PR #50 non c'è più la modalità demo). Su un Mac la posizione arriva dal Wi-Fi ed è lontana da Lucera, quindi per provare un luogo **imposta la posizione in Chrome**: Strumenti per sviluppatori (`Cmd+Option+I`) > menu `⋮` > More tools > **Sensors** > Location > «Other…», inserisci latitudine e longitudine di un luogo preso da `packages/game-core/src/content/lucera.ts` (per esempio la cattedrale, `41.5080667`, `15.3350518`), poi tocca «Usa la mia posizione». Cambia le coordinate per «camminare» fino al luogo successivo.
 
 Per fermare: `Ctrl+C` nei terminali 2 e 3. Il database resta acceso; `docker compose stop db` lo ferma e i dati restano.
 
@@ -186,5 +186,5 @@ Il browser dà la posizione solo su HTTPS o su `localhost`, quindi `http://<ip-d
 | `Failed to resolve entry for package "@sapd/game-core"` | dipendenze non installate | `npm ci` nella cartella principale del progetto |
 | «Troppe richieste: riprova tra qualche minuto.» | l'API limita i tentativi di login e password per indirizzo (ADR 0008) | Aspetta un minuto (15 per il recupero della password), oppure riavvia l'API nel terminale 2 |
 | La pagina mostra una versione vecchia | un service worker l'ha messa in cache (anteprima, Docker o produzione; non il server di sviluppo) | Chrome, Strumenti per sviluppatori > Application > Service workers > Unregister, poi ricarica |
-| La posizione non arriva mai sul Mac | macOS ha la localizzazione spenta per il browser | Impostazioni di Sistema > Privacy e sicurezza > Servizi di localizzazione > consenti il browser; oppure usa `?demo` |
+| La posizione non arriva mai sul Mac | macOS ha la localizzazione spenta per il browser | Impostazioni di Sistema > Privacy e sicurezza > Servizi di localizzazione > consenti il browser; oppure impostala in Strumenti per sviluppatori > Sensors (sezione 4 A) |
 | Un test fallisce solo nella CI | dipende da qualcosa sul tuo computer | Esegui i quattro controlli dopo `rm -rf node_modules && npm ci` |

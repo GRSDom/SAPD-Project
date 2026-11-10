@@ -33,7 +33,7 @@ Play happens by being at the place, and the game keeps working when the network 
 
 - Players walk between points of interest in a city; the position comes from the phone's GPS through the browser, which is noisy and sometimes sparse.
 - Connectivity varies: gameplay must continue offline and progress is synchronised when the connection returns. The client shows provisional state and the server has the final word on points, badges and missions (ADR 0005).
-- A demo without walking is part of the product: a simulated route replaces real GPS (ADR 0002).
+- Real GPS only (team decision, PR #50, 2026-11-09): the in-app demo with a simulated route was removed, so the game is shown on site or with the browser's location override (ADR 0002 amendment).
 - Product vocabulary (from `AGENTS.md`): POI (a real place with coordinates and content), geofence, story, quiz, mission, badge, team, sync.
 
 ## Capabilities and Constraints
