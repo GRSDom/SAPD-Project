@@ -72,7 +72,7 @@ function storeFor(playerId: string | undefined): LocalStore | undefined {
   return store;
 }
 
-export type LocationSource = "gps";
+export type LocationSource = "gps" | "demo";
 
 export interface GameState {
   readonly source: LocationSource | undefined;
@@ -150,6 +150,9 @@ export function useGame(): GameState {
 
   useEffect(() => {
     if (!source) return;
+    // Di default usa esclusivamente la posizione GPS reale.
+    // In sviluppo, per riattivare il percorso demo simulato:
+    // const base: LocationProvider = source === "demo" ? simulatedLocation(luceraDemoRoute(10), 500) : browserLocation;
     const base: LocationProvider = browserLocation;
     const fixListeners = new Set<(f: LocationFix) => void>();
     const stopBase = base.watch(

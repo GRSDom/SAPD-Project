@@ -146,6 +146,17 @@ textarea {
   border: 2px dashed var(--ink);
 }
 
+.demo {
+  position: absolute;
+  top: 172px;
+  right: 12px;
+  font-size: 12px;
+  background: #fff;
+  border: 1px solid #c7cbe8;
+  padding: 1px 6px;
+  z-index: 20;
+}
+
 /* ========================================= */
 /* BLOCCO IN ALTO A DESTRA IN ORIZZONTALE    */
 /* Da sinistra a destra: [2D] [Mirino] [Bussola] */
