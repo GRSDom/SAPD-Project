@@ -109,7 +109,9 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: "GET" | "POST", path: string, body?: unknown, accessToken?: string | null): Promise<T> {
+type Method = "GET" | "POST" | "DELETE";
+
+async function request<T>(method: Method, path: string, body?: unknown, accessToken?: string | null): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
@@ -137,7 +139,7 @@ async function apiCall<T = unknown>(path: string, body: unknown): Promise<T> {
  * Calls a route that needs a signed-in player: sends the access token and, if the server answers
  * 401 (the 15-minute token expired), exchanges the refresh token once and tries again.
  */
-async function authed<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+async function authed<T>(method: Method, path: string, body?: unknown): Promise<T> {
   try {
     return await request<T>(method, path, body, getAccessToken());
   } catch (error) {
@@ -153,6 +155,10 @@ export function authedPost<T>(path: string, body: unknown): Promise<T> {
 
 export function authedGet<T>(path: string): Promise<T> {
   return authed<T>("GET", path);
+}
+
+export function authedDelete(path: string): Promise<void> {
+  return authed<void>("DELETE", path);
 }
 
 export async function apiRegister(nickname: string, email: string, password: string, securityQuestion?: string, securityAnswer?: string): Promise<AuthTokens> {

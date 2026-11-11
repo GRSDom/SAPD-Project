@@ -119,6 +119,12 @@
   color: #4b5563;
 }
 
+/* A help line that reports a failure: same place, but it must not read as a hint. */
+.help--alert {
+  color: #7c2d12;
+  font-weight: 600;
+}
+
 .eyebrow {
   font-size: 12px;
   letter-spacing: 0.1em;

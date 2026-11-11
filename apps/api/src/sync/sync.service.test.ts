@@ -45,6 +45,17 @@ describe("SyncService", () => {
     expect(other.snapshot.points).toBe(STAMP_POINTS);
   });
 
+  it("returns the player's accepted facts for a restore, and the reset erases them", async () => {
+    const service = new SyncService(new InMemoryFactRepository());
+    const visit = visitFact(poi, poi.geofence.center, clock, ids)!;
+    await service.sync(request("p1", visit));
+    await service.sync(request("p2", { ...visit, id: "other" }));
+    expect(await service.facts("p1")).toEqual([visit]);
+    await service.clear("p1");
+    expect(await service.facts("p1")).toEqual([]);
+    expect(await service.facts("p2")).toHaveLength(1);
+  });
+
   it("works on what came through the JSON body parser", async () => {
     const service = new SyncService(new InMemoryFactRepository());
     const visit = visitFact(poi, poi.geofence.center, clock, ids)!;

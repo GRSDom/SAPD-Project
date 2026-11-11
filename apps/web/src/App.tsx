@@ -182,15 +182,7 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
         />
       )}
 
-      {confirmReset && (
-        <ConfirmReset
-          onCancel={() => setConfirmReset(false)}
-          onConfirm={() => {
-            setConfirmReset(false);
-            void game.reset();
-          }}
-        />
-      )}
+      {confirmReset && <ConfirmReset onCancel={() => setConfirmReset(false)} onConfirm={() => game.reset().then(() => setConfirmReset(false))} />}
 
       {stampMark && <StampMark name={stampMark.name} date={stampMark.date} />}
     </div>
