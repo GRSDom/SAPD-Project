@@ -87,3 +87,8 @@
 .credit a {
   color: inherit;
 }
+
+/* .sheet sets its own display, so the hidden attribute needs saying again. */
+.sheet[hidden] {
+  display: none;
+}

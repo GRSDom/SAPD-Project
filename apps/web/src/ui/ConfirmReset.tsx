@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useDialog } from "./useDialog";
 
 interface Props {
   /** Erases the progress; rejects when the server cannot be reached. */
@@ -15,13 +16,10 @@ export function ConfirmReset({ onConfirm, onCancel }: Props) {
   const cancel = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    cancel.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCancel();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel]);
+  const panel = useRef<HTMLDivElement>(null);
+  useDialog(panel, onCancel);
+  // Cancel is the default: it takes the focus after the dialog does.
+  useEffect(() => cancel.current?.focus(), []);
 
   const confirm = () => {
     setBusy(true);
@@ -35,7 +33,9 @@ export function ConfirmReset({ onConfirm, onCancel }: Props) {
   return (
     <div className="backdrop" onClick={onCancel}>
       <div
+        ref={panel}
         className="detail confirm"
+        tabIndex={-1}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-title"

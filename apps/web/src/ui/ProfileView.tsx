@@ -301,14 +301,11 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
         <h2 className="view__section">Sicurezza · Cambia Password</h2>
         <form className="profile-form" onSubmit={handleChangePassword}>
           <div className="form-group">
-            <label className="sr-only" htmlFor="profile-old-password">
-              Password attuale
-            </label>
+            <label htmlFor="profile-old-password">Password attuale</label>
             <input
               id="profile-old-password"
               type="password"
               autoComplete="current-password"
-              placeholder="Password Attuale"
               className="input-text"
               value={oldPassword}
               onChange={(e) => setOldPassword(e.target.value)}
@@ -317,30 +314,28 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
             />
           </div>
           <div className="form-group">
-            <label className="sr-only" htmlFor="profile-new-password">
-              Nuova password (almeno 8 caratteri, lettere e numeri)
-            </label>
+            <label htmlFor="profile-new-password">Nuova password</label>
             <input
               id="profile-new-password"
               type="password"
               autoComplete="new-password"
-              placeholder="Nuova Password (min 8, lettere e numeri)"
+              aria-describedby="profile-new-password-help"
               className="input-text"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               required
               disabled={isSaving}
             />
+            <p className="help" id="profile-new-password-help">
+              Almeno 8 caratteri, con almeno una lettera e un numero.
+            </p>
           </div>
           <div className="form-group">
-            <label className="sr-only" htmlFor="profile-confirm-password">
-              Conferma la nuova password
-            </label>
+            <label htmlFor="profile-confirm-password">Conferma la nuova password</label>
             <input
               id="profile-confirm-password"
               type="password"
               autoComplete="new-password"
-              placeholder="Conferma Nuova Password"
               className="input-text"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
@@ -404,14 +399,11 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
           >
             <p style={{ color: "#b91c1c", fontSize: 14, marginBottom: 10 }}>Inserisci le credenziali per confermare l'eliminazione:</p>
             <div className="form-group">
-              <label className="sr-only" htmlFor="profile-del-email">
-                Email dell'account da eliminare
-              </label>
+              <label htmlFor="profile-del-email">Email dell'account da eliminare</label>
               <input
                 id="profile-del-email"
                 type="email"
                 autoComplete="email"
-                placeholder="Email"
                 className="input-text"
                 value={delEmail}
                 onChange={(e) => setDelEmail(e.target.value)}
@@ -420,14 +412,11 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
               />
             </div>
             <div className="form-group">
-              <label className="sr-only" htmlFor="profile-del-password">
-                Password
-              </label>
+              <label htmlFor="profile-del-password">Password</label>
               <input
                 id="profile-del-password"
                 type="password"
                 autoComplete="current-password"
-                placeholder="Password"
                 className="input-text"
                 value={delPass}
                 onChange={(e) => setDelPass(e.target.value)}

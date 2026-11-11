@@ -2,7 +2,10 @@ import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from
 import type { LocationErrorReason, Poi } from "@sapd/game-core";
 
 interface Props {
-  /** Not shown (another tab or a dialog is open); it stays mounted so it keeps its collapsed state. */
+  /**
+   * Not shown (another tab or a dialog is open). It stays in the page, hidden, so it keeps its collapsed
+   * state and a dialog opened from it can give the focus back to the button that opened it.
+   */
   readonly hidden: boolean;
   readonly loading: boolean;
   /** Whether the position is being watched (the player may have chosen "later"). */
@@ -55,8 +58,6 @@ export function NearbySheet({
     if (inRangeId) setCollapsed(false);
   }, [inRangeId]);
 
-  if (hidden) return null;
-
   const onTouchStart = (e: TouchEvent) => {
     const touch = e.touches[0];
     if (touch) touchStartY.current = touch.clientY;
@@ -91,7 +92,7 @@ export function NearbySheet({
           : "Giro completato";
 
   return (
-    <section className={`sheet ${collapsed ? "sheet--collapsed" : ""}`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+    <section className={`sheet ${collapsed ? "sheet--collapsed" : ""}`} hidden={hidden} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <div
         className="sheet__header"
         onClick={collapsed ? () => setCollapsed(false) : undefined}

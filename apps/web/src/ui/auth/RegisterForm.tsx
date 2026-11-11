@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { apiRegister, type Player } from "../../auth/authClient";
-import { Feedback, Field, SubmitButton, useSubmission } from "./formParts";
-import { passwordProblem } from "./passwordRules";
+import { Feedback, Field, FieldError, SubmitButton, useSubmission } from "./formParts";
+import { PASSWORD_HELP, passwordProblem } from "./passwordRules";
 
 interface Props {
   readonly email: string;
@@ -15,11 +15,11 @@ export function RegisterForm({ email, onEmail, onRegistered }: Props) {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [password, setPassword] = useState("");
-  const { state, loading, handle } = useSubmission();
+  const { state, loading, handle, errorFor } = useSubmission();
 
   const submit = handle(async () => {
     const problem = passwordProblem(password);
-    if (problem) throw new Error(problem);
+    if (problem) throw new FieldError("password", problem);
     if (!question.trim() || !answer.trim()) throw new Error("Inserisci una domanda e una risposta segreta valide");
     const tokens = await apiRegister(nickname, email, password, question, answer);
     onRegistered(tokens.player);
@@ -30,7 +30,7 @@ export function RegisterForm({ email, onEmail, onRegistered }: Props) {
       <Field
         label="Nickname"
         type="text"
-        placeholder="Scegli un nickname"
+        placeholder="Il nome che vedranno in classifica"
         autoComplete="nickname"
         required
         minLength={2}
@@ -38,21 +38,22 @@ export function RegisterForm({ email, onEmail, onRegistered }: Props) {
         value={nickname}
         onValue={setNickname}
       />
-      <Field label="Email" type="email" placeholder="Email" autoComplete="email" required disabled={loading} value={email} onValue={onEmail} />
+      <Field label="Email" type="email" placeholder="nome@esempio.it" autoComplete="email" required disabled={loading} value={email} onValue={onEmail} />
+      <Field label="Domanda segreta" type="text" placeholder="es. In che città sei nato?" required disabled={loading} value={question} onValue={setQuestion} />
       <Field
-        label="Domanda segreta"
+        label="Risposta segreta"
+        help="Serve per recuperare la password. Maiuscole e spazi all'inizio o alla fine non contano."
         type="text"
-        placeholder="La tua domanda segreta (es. Città natale?)"
         required
         disabled={loading}
-        value={question}
-        onValue={setQuestion}
+        value={answer}
+        onValue={setAnswer}
       />
-      <Field label="Risposta segreta" type="text" placeholder="La risposta segreta" required disabled={loading} value={answer} onValue={setAnswer} />
       <Field
         label="Password"
         type="password"
-        placeholder="Password (min 8 car., 1 lett., 1 num.)"
+        help={PASSWORD_HELP}
+        error={errorFor("password")}
         autoComplete="new-password"
         required
         minLength={8}

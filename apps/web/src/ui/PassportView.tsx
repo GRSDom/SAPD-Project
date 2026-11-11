@@ -31,9 +31,9 @@ function Card({ poi, content, progress, onOpen }: { poi: Poi; content: PoiConten
           )}
         </span>
 
-        {stamped && result && result.total > 0 && (
+        {stamped && result && result.answered > 0 && (
           <span className="card__quiz">
-            Quiz: {result.correct} su {result.total} esatte
+            Quiz: {result.correct} {result.correct === 1 ? "esatta" : "esatte"} su {result.answered} {result.answered === 1 ? "domanda" : "domande"}
           </span>
         )}
       </button>

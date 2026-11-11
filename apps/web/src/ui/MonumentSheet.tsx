@@ -1,6 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { QUIZ_QUESTIONS_PER_WEEK, type Poi, type PoiContent, type QuizResult, type QuizState } from "@sapd/game-core";
-import { PoiPhoto } from "./PoiPhoto";
+import { PhotoCaption, PoiPhoto } from "./PoiPhoto";
+import { useDialog } from "./useDialog";
 
 interface Props {
   readonly poi: Poi;
@@ -41,16 +42,12 @@ export function MonumentSheet({
 
   const canTakeQuiz = quiz.status === "open";
   const perWeek = Math.min(QUIZ_QUESTIONS_PER_WEEK, content?.quiz.length ?? 0);
-  const soFar = result && result.correct > 0 ? ` · esatte finora ${result.correct} su ${result.total}` : "";
+  // Counted on the questions answered so far, like the quiz itself, not on the whole pool of the place.
+  const soFar = result && result.answered > 0 ? ` · esatte finora ${result.correct} su ${result.answered}` : "";
   // Display only: the date itself comes from game-core.
   const daysLeft = quiz.status === "locked" ? Math.max(1, Math.ceil((quiz.nextAt.getTime() - Date.now()) / 86_400_000)) : 0;
 
-  useEffect(() => {
-    panel.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useDialog(panel, onClose);
 
   return (
     <div className="backdrop" onClick={onClose}>
@@ -111,6 +108,9 @@ export function MonumentSheet({
           ) : (
             <p className="help">Per questo luogo non c'è ancora un quiz.</p>
           )}
+
+          {/* Credit required by the photo's licence (Wikimedia Commons). */}
+          <PhotoCaption photo={content?.photo} />
         </div>
       </div>
     </div>

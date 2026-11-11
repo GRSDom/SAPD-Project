@@ -1,10 +1,24 @@
 import { useId, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 
-type Submission = { readonly status: "idle" | "loading" } | { readonly status: "error" | "success"; readonly message: string };
+/** A problem with one field, shown under that field instead of under the form. */
+export class FieldError extends Error {
+  constructor(
+    readonly field: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+type Submission =
+  | { readonly status: "idle" | "loading" }
+  | { readonly status: "error"; readonly message: string; readonly field?: string }
+  | { readonly status: "success"; readonly message: string };
 
 /**
  * The state of one form submission. `handle(work)` gives the form's submit handler: it shows the
- * loading state, then the error thrown by `work`, or the success message it returns.
+ * loading state, then the error thrown by `work` (under a field when it is a FieldError), or the
+ * success message it returns.
  */
 export function useSubmission() {
   const [state, setState] = useState<Submission>({ status: "idle" });
@@ -13,35 +27,55 @@ export function useSubmission() {
     setState({ status: "loading" });
     work()
       .then((message) => setState(message ? { status: "success", message } : { status: "idle" }))
-      .catch((err: unknown) => setState({ status: "error", message: err instanceof Error ? err.message : "Errore sconosciuto" }));
+      .catch((err: unknown) => {
+        const message = err instanceof Error ? err.message : "Errore sconosciuto";
+        setState(err instanceof FieldError ? { status: "error", message, field: err.field } : { status: "error", message });
+      });
   };
-  return { state, loading: state.status === "loading", handle };
+  /** The error to show under `field`, if the last submission failed there. */
+  const errorFor = (field: string) => (state.status === "error" && state.field === field ? state.message : undefined);
+  return { state, loading: state.status === "loading", handle, errorFor };
 }
 
 interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "onChange"> {
-  /** Read by screen readers; the placeholder is the visible label. */
+  /** The visible label of the field. */
   readonly label: string;
   readonly onValue: (value: string) => void;
-  /** Shown above the input, for example the security question being answered. */
+  /** Shown between the label and the input, for example the security question being answered. */
   readonly hint?: ReactNode;
+  /** Shown under the input all the time, for example the password rule (a placeholder would vanish while typing). */
+  readonly help?: string;
+  /** The problem with this field, from the last submission. */
+  readonly error?: string | undefined;
 }
 
-export function Field({ label, onValue, hint, ...input }: FieldProps) {
+export function Field({ label, onValue, hint, help, error, ...input }: FieldProps) {
   const id = useId();
+  const described = [help && `${id}-help`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
   return (
     <div className="input-group active">
-      {hint}
-      <label className="sr-only" htmlFor={id}>
+      <label className="field-label" htmlFor={id}>
         {label}
       </label>
-      <input id={id} {...input} onChange={(e) => onValue(e.target.value)} />
+      {hint}
+      <input id={id} {...input} aria-invalid={error ? true : undefined} aria-describedby={described} onChange={(e) => onValue(e.target.value)} />
+      {help && (
+        <p className="field-help" id={`${id}-help`}>
+          {help}
+        </p>
+      )}
+      {error && (
+        <p className="field-error" id={`${id}-error`} role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
 
-/** The error or success line under the fields. */
+/** The error or success line under the fields, for what is not about one field. */
 export function Feedback({ state }: { readonly state: Submission }) {
-  if (state.status === "error")
+  if (state.status === "error" && !state.field)
     return (
       <p className="auth-error" role="alert">
         {state.message}
