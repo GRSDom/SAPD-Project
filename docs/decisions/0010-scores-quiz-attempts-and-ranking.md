@@ -1,7 +1,7 @@
 # 0010 – Scores, quiz attempts and the monthly ranking
 
 - **Status:** proposed
-- **Date:** 2026-11-05
+- **Date:** 2026-11-05 (amended 2026-11-11)
 - **Deciders:** project team
 
 ## Context
@@ -44,3 +44,25 @@ Patterns applied: **derive state from facts** (one fold, many views), **shared k
 - **Cost of the ranking:** it reads all the facts of the players active in the month on each request. For a beta (tens of players) this is negligible; with many players a cache or a materialised table updated at sync would be needed.
 - **A changed rule needs a new rules version.** `RULES_VERSION` stays 1: the facts are unchanged, only the arbitration is new. Facts already accepted are not re-judged.
 - **Quiz sittings:** answers given more than 60 minutes after the first one of a sitting start the cooldown; a player who leaves the quiz half-way can finish it within the hour, and the interface says "Continua il quiz".
+
+## Amendment 2026-11-11: two questions per place each week
+
+PR #53 grew the pool to ten questions per place and asked for a different rule: "two questions a week, reset on Monday". It replaces the attempt and cooldown rule above (`QUIZ_ATTEMPT_MINUTES`, `QUIZ_COOLDOWN_DAYS` and `quizAttempts` are gone).
+
+**Rule** (`quiz.ts`):
+
+- **Weekly draw.** Every week each player gets `QUIZ_QUESTIONS_PER_WEEK` (2) questions per place: `weeklyQuestions(playerId, content, weekStart)`. The draw is a Fisher-Yates shuffle driven by a seeded generator (FNV-1a hash of player, place and week, then Mulberry32). So it is the same on the phone and on the server, it differs between players, and it changes every week without storing anything.
+- **Answers.** Each drawn question can be answered once in its week. A question still scores once, the first time it is right, so points grow over the weeks as new questions come up.
+- **Week boundary.** The week starts on **Monday 00:00 UTC** (`quizWeekStart`), like the month of the ranking. An earlier draft used the device's local time; the server runs in UTC, so between Sunday night and Monday 01:00–02:00 in Italy the two would have disagreed, and the server would have refused answers the phone had accepted.
+- **Server arbiter.** `canAnswer(playerId, content, accepted, at, questionId)` checks that the question was drawn for **that player in that week** and was not answered yet in that week. `reconcile` now takes the player id for this check. A modified client therefore cannot choose its questions, nor answer more than two.
+- **Option order.** `optionOrder(playerId, question)` shuffles the options per player and question, because the content often lists the right answer first. The fact still records the index into `question.options`, so stored facts do not depend on what was shown.
+- **Device.** `useGame(playerId)` takes the id of the logged-in account, the same id the server stores the facts under, so both draw the same questions. The draft also kept a counter in `localStorage` to "remember" answers the server had refused. It was removed: the server is the arbiter (ADR 0005), and a refused answer must stop counting on the device too.
+- **Content.** The 32 questions already in production keep their ids, text, options and answer index, so the answers players already stored keep their meaning. The new questions take new ids. Every question is still `verified: false`.
+
+**Consequences:**
+
+- **Facts are unchanged, so `RULES_VERSION` stays 1.** Only the arbitration changed. Answers accepted under the old rule are not re-judged.
+- **Week boundary in Italy.** The week rolls over at 01:00 (winter) or 02:00 (summer) on Monday in Italy, not at midnight. The interface says "lunedì".
+- **Quiz open across midnight.** An answer sent after the Monday rollover for a question of the previous week is refused (`quiz-locked`) and disappears from the device at the next sync. The window is a few minutes a week, so this is accepted.
+- **Repeats.** The draw does not avoid questions the player already got right, so a player may meet a question again. Choosing from the unanswered questions would make the draw depend on facts the device may not have synced yet, and the two sides could disagree.
+- Patterns: **shared kernel** and **specification** as before; the deterministic draw is a **pure function of the inputs** (no stored state to synchronise).
