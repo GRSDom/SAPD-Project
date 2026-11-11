@@ -2,7 +2,10 @@ import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from
 import type { Poi } from "@sapd/game-core";
 
 interface Props {
-  /** Not shown (another tab or a dialog is open); it stays mounted so it keeps its collapsed state. */
+  /**
+   * Not shown (another tab or a dialog is open). It stays in the page, hidden, so it keeps its collapsed
+   * state and a dialog opened from it can give the focus back to the button that opened it.
+   */
   readonly hidden: boolean;
   readonly loading: boolean;
   readonly located: boolean;
@@ -32,8 +35,6 @@ export function NearbySheet({ hidden, loading, located, inRange, stamped, next, 
   useEffect(() => {
     if (inRangeId) setCollapsed(false);
   }, [inRangeId]);
-
-  if (hidden) return null;
 
   const onTouchStart = (e: TouchEvent) => {
     const touch = e.touches[0];
@@ -67,7 +68,7 @@ export function NearbySheet({ hidden, loading, located, inRange, stamped, next, 
           : "Giro completato";
 
   return (
-    <section className={`sheet ${collapsed ? "sheet--collapsed" : ""}`} aria-live="polite" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+    <section className={`sheet ${collapsed ? "sheet--collapsed" : ""}`} hidden={hidden} aria-live="polite" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <div
         className="sheet__header"
         onClick={collapsed ? () => setCollapsed(false) : undefined}

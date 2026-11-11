@@ -4,3 +4,6 @@ export function passwordProblem(password: string, label = "La password"): string
   if (!/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) return "La password deve contenere almeno una lettera e un numero";
   return undefined;
 }
+
+/** The rule as the player reads it under the password field. */
+export const PASSWORD_HELP = "Almeno 8 caratteri, con almeno una lettera e un numero.";

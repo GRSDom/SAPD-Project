@@ -113,11 +113,15 @@
   bottom: 0;
   left: 0;
   width: 100%;
-  height: 60%;
   background: #ffffff;
   border-radius: 32px 32px 0 0;
   box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.08);
   padding: 24px 20px 20px 20px;
+  /* With visible labels the registration form is taller than the sheet on small phones: it grows and scrolls. */
+  height: auto;
+  min-height: 60%;
+  max-height: 92%;
+  overflow-y: auto;
   transform: translateY(100%);
   transition: transform 1s cubic-bezier(0.8, 0, 0.2, 1);
   z-index: 20;
@@ -306,4 +310,37 @@
 .auth-body-container .toggle-view .toggle-view__back {
   width: 100%;
   text-align: center;
+}
+
+/* =========================================
+   FIELD LABELS, HELP AND ERRORS
+   ========================================= */
+.auth-body-container .field-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.auth-body-container .input-group input::placeholder {
+  /* 4.7:1 on the #f8fafc field. */
+  color: #64748b;
+}
+
+.auth-body-container .field-help {
+  margin: 4px 2px 0;
+  font-size: 13px;
+  color: #475569;
+}
+
+.auth-body-container .field-error {
+  margin: 4px 2px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #b91c1c;
+}
+
+.auth-body-container .input-group input[aria-invalid="true"] {
+  border-color: #b91c1c;
 }

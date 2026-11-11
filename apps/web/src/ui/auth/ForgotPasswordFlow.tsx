@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiGetSecurityQuestion, apiResetPasswordWithQuestion, apiVerifySecurityAnswer } from "../../auth/authClient";
-import { Feedback, Field, SubmitButton, useSubmission } from "./formParts";
-import { passwordProblem } from "./passwordRules";
+import { Feedback, Field, FieldError, SubmitButton, useSubmission } from "./formParts";
+import { PASSWORD_HELP, passwordProblem } from "./passwordRules";
 
 interface Props {
   readonly email: string;
@@ -20,7 +20,7 @@ export function ForgotPasswordFlow({ email, onEmail, onDone }: Props) {
   const [answer, setAnswer] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const { state, loading, handle } = useSubmission();
+  const { state, loading, handle, errorFor } = useSubmission();
 
   useEffect(() => {
     if (state.status !== "success") return;
@@ -36,9 +36,9 @@ export function ForgotPasswordFlow({ email, onEmail, onDone }: Props) {
       await apiVerifySecurityAnswer(email, answer);
       setStep(3);
     } else {
-      if (password !== confirm) throw new Error("Le password non coincidono");
+      if (password !== confirm) throw new FieldError("confirm", "Le password non coincidono");
       const problem = passwordProblem(password, "La nuova password");
-      if (problem) throw new Error(problem);
+      if (problem) throw new FieldError("password", problem);
       await apiResetPasswordWithQuestion(email, answer, password);
       return "Password modificata con successo! Accedi ora.";
     }
@@ -46,18 +46,19 @@ export function ForgotPasswordFlow({ email, onEmail, onDone }: Props) {
 
   return (
     <form onSubmit={submit}>
-      {step === 1 && <Field label="Email" type="email" placeholder="Email" autoComplete="email" required disabled={loading} value={email} onValue={onEmail} />}
+      {step === 1 && (
+        <Field label="Email" type="email" placeholder="nome@esempio.it" autoComplete="email" required disabled={loading} value={email} onValue={onEmail} />
+      )}
 
       {step === 2 && (
         <Field
-          label="Risposta"
+          label="La tua risposta"
           hint={
             <p className="auth-question">
               Domanda: <em>{question}</em>
             </p>
           }
           type="text"
-          placeholder="Scrivi la tua risposta"
           required
           disabled={loading}
           value={answer}
@@ -68,9 +69,11 @@ export function ForgotPasswordFlow({ email, onEmail, onDone }: Props) {
       {step === 3 && (
         <>
           <Field
-            label="Nuova Password"
+            label="Nuova password"
             type="password"
-            placeholder="Nuova password (min 8 caratteri)"
+            help={PASSWORD_HELP}
+            error={errorFor("password")}
+            autoComplete="new-password"
             required
             minLength={8}
             disabled={loading}
@@ -78,9 +81,10 @@ export function ForgotPasswordFlow({ email, onEmail, onDone }: Props) {
             onValue={setPassword}
           />
           <Field
-            label="Ripeti Password"
+            label="Ripeti la nuova password"
             type="password"
-            placeholder="Ripeti nuova password"
+            error={errorFor("confirm")}
+            autoComplete="new-password"
             required
             minLength={8}
             disabled={loading}

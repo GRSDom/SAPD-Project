@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { optionOrder, QUIZ_POINTS, type Poi, type Question } from "@sapd/game-core";
+import { useDialog } from "./useDialog";
 
 interface Props {
   readonly poi: Poi;
@@ -22,12 +23,7 @@ export function QuizRunner({ poi, playerId, questions: offered, onAnswer, onClos
   const question = questions[index];
   const finished = index >= questions.length;
 
-  useEffect(() => {
-    panel.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useDialog(panel, onClose);
 
   const pick = (i: number) => {
     if (!question || choice !== undefined) return;

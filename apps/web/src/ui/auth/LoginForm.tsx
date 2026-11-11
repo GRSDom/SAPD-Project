@@ -20,11 +20,10 @@ export function LoginForm({ email, onEmail, onLoggedIn }: Props) {
 
   return (
     <form onSubmit={submit}>
-      <Field label="Email" type="email" placeholder="Email" autoComplete="email" required disabled={loading} value={email} onValue={onEmail} />
+      <Field label="Email" type="email" placeholder="nome@esempio.it" autoComplete="email" required disabled={loading} value={email} onValue={onEmail} />
       <Field
         label="Password"
         type="password"
-        placeholder="Password"
         autoComplete="current-password"
         required
         minLength={1}
