@@ -8,6 +8,8 @@ import { RegisterForm } from "./RegisterForm";
 
 interface AuthScreenProps {
   readonly onContinue: (player: Player) => void;
+  /** Why the player is here again, for example an expired session. */
+  readonly notice?: string | undefined;
 }
 
 type Mode = "login" | "register" | "forgot";
@@ -21,7 +23,7 @@ const SPLASH_MS = 1200;
  * The first screen: the logo, then a sheet with the login, registration or password reset form.
  * Each form keeps its own fields; only the email is shared, so switching form does not lose it.
  */
-export function AuthScreen({ onContinue }: AuthScreenProps) {
+export function AuthScreen({ onContinue, notice }: AuthScreenProps) {
   const [showForm, setShowForm] = useState(false);
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
@@ -45,6 +47,11 @@ export function AuthScreen({ onContinue }: AuthScreenProps) {
 
       <div className="bottom-sheet" aria-hidden={!showForm}>
         <h2 className="sheet-title">{TITLES[mode]}</h2>
+        {notice && mode === "login" && (
+          <p className="auth-notice" role="status">
+            {notice}
+          </p>
+        )}
 
         {mode === "login" && <LoginForm email={email} onEmail={setEmail} onLoggedIn={onContinue} />}
         {mode === "register" && <RegisterForm email={email} onEmail={setEmail} onRegistered={onContinue} />}
