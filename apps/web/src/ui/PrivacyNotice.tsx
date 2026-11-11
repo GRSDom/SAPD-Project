@@ -7,10 +7,10 @@ import { useDialog } from "./useDialog";
  */
 export const PRIVACY_VERSION = "2026-11-11";
 
+/** The address testers write to about their data. */
 const CONTACT = "d.grasso4@studenti.poliba.it";
-const KEEP_UNTIL = "30/02/2027";
-
-const TO_DEFINE = "[da definire prima della beta]";
+/** The latest date the beta data are deleted. */
+const KEEP_UNTIL = "28/02/2027";
 
 /** The privacy notice of the beta, in a dialog: from the registration form and from the profile. */
 export function PrivacyNotice({ onClose }: { readonly onClose: () => void }) {
@@ -38,7 +38,7 @@ export function PrivacyNotice({ onClose }: { readonly onClose: () => void }) {
           <h3>Chi tratta i tuoi dati</h3>
           <p>
             Domenico Grasso e Samuel Piras, studenti del Politecnico di Bari, per il progetto del corso <em>Software Architecture and Pattern Design</em> (A.A.
-            2026/2027). Per qualsiasi richiesta sui tuoi dati: {CONTACT || TO_DEFINE}.
+            2026/2027). Per qualsiasi richiesta sui tuoi dati: {CONTACT}.
           </p>
 
           <h3>Quali dati e perché</h3>
@@ -73,7 +73,7 @@ export function PrivacyNotice({ onClose }: { readonly onClose: () => void }) {
           <h3>Base giuridica e durata</h3>
           <p>
             Trattiamo i dati con il tuo consenso (art. 6.1.a del GDPR), che puoi ritirare in qualsiasi momento eliminando l'account. I dati restano finché non
-            elimini l'account e comunque non oltre {KEEP_UNTIL || TO_DEFINE}. Le copie di sicurezza notturne del server si cancellano da sole dopo 14 giorni.
+            elimini l'account e comunque non oltre {KEEP_UNTIL}. Le copie di sicurezza notturne del server si cancellano da sole dopo 14 giorni.
           </p>
 
           <h3>I tuoi diritti</h3>
