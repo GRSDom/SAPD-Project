@@ -50,7 +50,9 @@ textarea {
 .hud {
   position: absolute;
   inset: 0 0 auto 0;
-  padding: max(12px, env(safe-area-inset-top)) 12px 0;
+  /* The right side is kept for the 2D, recenter and compass buttons, which are positioned absolutely
+     (12 margin + 3 x 44 buttons + 2 x 8 gaps + 8): the other chips wrap instead of covering them. */
+  padding: max(12px, env(safe-area-inset-top)) 168px 0 12px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -77,6 +79,14 @@ textarea {
 
 .chip--team {
   padding-left: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.chip--team span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .chip--team i {
