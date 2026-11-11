@@ -28,5 +28,15 @@ export function memoryLocalStore(initial: readonly ProgressFact[] = []): LocalSt
       rows = rows.filter((r) => !ids.includes(r.fact.id));
       return Promise.resolve();
     },
+    replaceConfirmed(facts) {
+      const onServer = new Set(facts.map((f) => f.id));
+      rows = rows.filter((r) => !r.synced || onServer.has(r.fact.id));
+      for (const fact of facts) {
+        const row = rows.find((r) => r.fact.id === fact.id);
+        if (row) row.synced = true;
+        else rows.push({ seq: nextSeq++, fact, synced: true });
+      }
+      return Promise.resolve();
+    },
   };
 }

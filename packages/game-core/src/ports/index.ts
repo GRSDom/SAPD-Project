@@ -50,11 +50,22 @@ export interface LocalStore {
   markSynced(ids: readonly string[]): Promise<void>;
   /** Removes facts the server refused, so they no longer count in the progress. */
   discard(ids: readonly string[]): Promise<void>;
+  /**
+   * Makes the confirmed facts on this device a copy of the facts the server holds (ADR 0005): new
+   * ones are added as confirmed, confirmed ones the server no longer has (a reset made on another
+   * device) are removed, and a fact still in the outbox leaves it if the server already has it.
+   * The other facts in the outbox are kept: they are proposals the server has not judged yet.
+   */
+  replaceConfirmed(facts: readonly ProgressFact[]): Promise<void>;
 }
 
 /** The server, as seen from the game (ADR 0005). Rejects when it cannot be reached or answers with an error. */
 export interface ApiClient {
   sync(request: SyncRequest): Promise<SyncResponse>;
+  /** Every fact the server accepted for the player, to restore the progress on this device. */
+  facts(playerId: string): Promise<readonly ProgressFact[]>;
+  /** Erases every fact the server holds for the player (the player's own reset). */
+  clearFacts(playerId: string): Promise<void>;
 }
 
 export interface Clock {

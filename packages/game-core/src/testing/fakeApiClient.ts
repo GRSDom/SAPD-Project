@@ -43,5 +43,22 @@ export function fakeApiClient(content: ReadonlyMap<string, PoiContent>): ApiClie
       }
       return Promise.resolve({ results, snapshot: snapshotOf(all, content) });
     },
+    facts(playerId) {
+      calls++;
+      if (faults.failBeforeServer > 0) {
+        faults.failBeforeServer--;
+        return Promise.reject(new Error("offline"));
+      }
+      return Promise.resolve([...(heldByPlayer.get(playerId) ?? [])]);
+    },
+    clearFacts(playerId) {
+      calls++;
+      if (faults.failBeforeServer > 0) {
+        faults.failBeforeServer--;
+        return Promise.reject(new Error("offline"));
+      }
+      heldByPlayer.delete(playerId);
+      return Promise.resolve();
+    },
   };
 }

@@ -3,7 +3,18 @@ import type { Clock, IdGenerator } from "../ports/index.js";
 import type { PoiContent, Question } from "./content.js";
 import { answerFact, deriveProgress, QUIZ_POINTS, RULES_VERSION, STAMP_POINTS, visitFact, type ProgressFact } from "./progress.js";
 import type { Poi } from "./poi.js";
-import { MAX_EVENTS_PER_REQUEST, parseSyncRequest, reconcile, retryDelayMs, snapshotOf, syncOutbox, type OutboxEntry } from "./sync.js";
+import {
+  MAX_EVENTS_PER_REQUEST,
+  parseFactList,
+  parseSyncRequest,
+  reconcile,
+  resetProgress,
+  restoreProgress,
+  retryDelayMs,
+  snapshotOf,
+  syncOutbox,
+  type OutboxEntry,
+} from "./sync.js";
 import { quizWeekStart, weeklyQuestions } from "./quiz.js";
 import { fakeApiClient } from "../testing/fakeApiClient.js";
 import { memoryLocalStore } from "../testing/memoryLocalStore.js";
@@ -207,6 +218,107 @@ describe("syncOutbox", () => {
     expect(first).toMatchObject({ sent: MAX_EVENTS_PER_REQUEST, remaining: 21 });
     await syncOutbox(store, api, "p1");
     expect(await store.loadPending()).toEqual([]);
+  });
+});
+
+describe("restoreProgress (ADR 0005)", () => {
+  /** A player who played on another phone: the server holds a visit and a right answer. */
+  const playedElsewhere = async () => {
+    const api = fakeApiClient(content);
+    const other = memoryLocalStore();
+    await other.appendFact(visit());
+    await other.appendFact(answer(1));
+    await syncOutbox(other, api, "p1");
+    return api;
+  };
+
+  it("brings the server's facts to a new device, confirmed, so the progress matches the server", async () => {
+    const api = await playedElsewhere();
+    const phone = memoryLocalStore();
+    expect(await restoreProgress(phone, api, "p1")).toBe(2);
+    expect(await phone.loadPending()).toEqual([]);
+    expect(deriveProgress(await phone.loadFacts(), content).points).toBe(snapshotOf(api.held("p1"), content).points);
+  });
+
+  it("keeps the facts still in the outbox, which are sent afterwards", async () => {
+    const api = await playedElsewhere();
+    const phone = memoryLocalStore();
+    const local = visit();
+    await phone.appendFact(local);
+    await restoreProgress(phone, api, "p1");
+    expect((await phone.loadFacts()).map((f) => f.id)).toEqual(expect.arrayContaining([local.id, ...api.held("p1").map((f) => f.id)]));
+    expect((await phone.loadPending()).map((e) => e.fact.id)).toEqual([local.id]);
+    // The second visit to the same place is a duplicate for the server: confirmed, counted once.
+    expect(await syncOutbox(phone, api, "p1")).toMatchObject({ rejected: [], remaining: 0 });
+    expect(deriveProgress(await phone.loadFacts(), content).stamped.size).toBe(1);
+  });
+
+  it("takes a fact out of the outbox when the server already has it (the answer to the sync was lost)", async () => {
+    const api = fakeApiClient(content);
+    const phone = memoryLocalStore();
+    await phone.appendFact(visit());
+    api.faults.failAfterServer = 1;
+    await expect(syncOutbox(phone, api, "p1")).rejects.toThrow();
+    expect(await phone.loadPending()).toHaveLength(1);
+    expect(await restoreProgress(phone, api, "p1")).toBe(0);
+    expect(await phone.loadPending()).toEqual([]);
+  });
+
+  it("follows a reset made on another device: confirmed facts go, unsent ones stay", async () => {
+    const api = await playedElsewhere();
+    const phone = memoryLocalStore();
+    await restoreProgress(phone, api, "p1");
+    const unsent = answer(2);
+    await phone.appendFact(unsent);
+    await resetProgress(memoryLocalStore(), api, "p1");
+    expect(await restoreProgress(phone, api, "p1")).toBe(2);
+    expect((await phone.loadFacts()).map((f) => f.id)).toEqual([unsent.id]);
+    expect(await phone.loadPending()).toHaveLength(1);
+  });
+
+  it("changes nothing when run again, and leaves the device as it was when the server is unreachable", async () => {
+    const api = await playedElsewhere();
+    const phone = memoryLocalStore();
+    await restoreProgress(phone, api, "p1");
+    expect(await restoreProgress(phone, api, "p1")).toBe(0);
+    expect(await phone.loadFacts()).toHaveLength(2);
+    api.faults.failBeforeServer = 1;
+    const offline = memoryLocalStore();
+    await expect(restoreProgress(offline, api, "p1")).rejects.toThrow();
+    expect(await offline.loadFacts()).toEqual([]);
+  });
+});
+
+describe("resetProgress", () => {
+  it("erases the server's copy and then the device's", async () => {
+    const api = fakeApiClient(content);
+    const phone = memoryLocalStore();
+    await phone.appendFact(visit());
+    await syncOutbox(phone, api, "p1");
+    await resetProgress(phone, api, "p1");
+    expect(api.held("p1")).toEqual([]);
+    expect(await phone.loadFacts()).toEqual([]);
+    expect(await restoreProgress(phone, api, "p1")).toBe(0);
+  });
+
+  it("changes nothing when the server cannot be reached", async () => {
+    const api = fakeApiClient(content);
+    const phone = memoryLocalStore();
+    await phone.appendFact(visit());
+    await syncOutbox(phone, api, "p1");
+    api.faults.failBeforeServer = 1;
+    await expect(resetProgress(phone, api, "p1")).rejects.toThrow();
+    expect(await phone.loadFacts()).toHaveLength(1);
+    expect(api.held("p1")).toHaveLength(1);
+  });
+});
+
+describe("parseFactList", () => {
+  it("keeps the well-formed facts and drops the rest", () => {
+    const v = visit();
+    expect(parseFactList(JSON.parse(JSON.stringify({ facts: [v, { type: "gift" }, null] })))).toEqual([v]);
+    expect(parseFactList([v])).toBeUndefined();
+    expect(parseFactList({ facts: "x" })).toBeUndefined();
   });
 });
 

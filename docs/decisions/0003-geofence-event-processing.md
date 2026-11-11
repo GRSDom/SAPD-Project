@@ -59,6 +59,16 @@ Still open: a crossing that happens **between two fixes** is not detected (the p
 
 Verified with the browser's Geolocation API emulated in headless Chrome (permission granted and denied, accuracy 10 m and 80 m, an approach to 58 m and 82 m); **not yet tested on a real phone outdoors**.
 
+## Amendment 2026-11-11: overlapping circles
+
+Two places can be closer than their radii: the cathedral and the diocesan museum are about 26 m apart, with 50 m circles. The interface offered "the last circle entered", so a player standing at the cathedral was offered the museum, and the cathedral could only be stamped from its marker on the map (finding P1-5 of the UI audit of 2026-11-11).
+
+**Decision:** the watcher is unchanged (one inside/outside state per place, with hysteresis). The interface now keeps the **set** of places the player is in, and a pure rule in `game-core` picks the place to offer: `placeHere(inside, position, stamped)`. A place not stamped yet comes first, then the one whose centre is nearest to the player.
+
+At the cathedral the sheet offers the cathedral. Once it is stamped, it offers the museum next door. Once both are stamped, it opens the nearest one. Unit tests use the real coordinates of the two places, and the sequence was checked end to end in Chrome.
+
+**Pattern:** the selection is a **policy** separate from the event source, so changing it (for example, listing every place in range) does not touch the watcher.
+
 ## Amendment 2026-11-11: asking for the position, and saying when there is none
 
 The UI audit of 2026-11-11 found three problems with the position:
