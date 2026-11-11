@@ -1,7 +1,6 @@
-
 import { useEffect, useRef, useState } from "react";
 import { MapView } from "./map/MapView";
-import { cityKeyEarned } from "@sapd/game-core";
+import { cityKeyEarned, type Question } from "@sapd/game-core";
 import { useGame } from "./game/useGame";
 import { ConfirmReset } from "./ui/ConfirmReset";
 // import { LocationGate } from "./ui/LocationGate";
@@ -64,7 +63,7 @@ export function App({
   onLogout,
   onUpdatePlayer
 }: AppProps) {
-  const game = useGame();
+  const game = useGame(player.id);
 
   const [tab, setTab] = useState<Tab>(() => {
     const savedTab = localStorage.getItem(
@@ -85,6 +84,10 @@ export function App({
   const [northUp, setNorthUp] = useState(false);
   const [openId, setOpenId] = useState<string>();
   const [quizId, setQuizId] = useState<string>();
+
+  // FIX: Questo stato "congela" le domande in modo che non spariscano durante la giocata!
+  const [quizRun, setQuizRun] = useState<readonly Question[]>([]);
+
   const [fx, setFx] = useState<{
     name: string;
     date: string;
@@ -128,18 +131,13 @@ export function App({
     }
   }, [tutorialActive, tutorialStep]);
 
-  /**
-   * Ends the tutorial (last line, or "Salta"). The flag is saved on the account so the tutorial does
-   * not come back on another phone; if that fails (offline) it is kept on this device and the player
-   * is not stopped: the next login simply shows it as seen here.
-   */
   const finishTutorial = async () => {
     if (tutorialSaving) return;
     setTutorialSaving(true);
     try {
       localStorage.setItem(`sapd_intro_seen_${player.id}`, "true");
     } catch {
-      // storage blocked: the account flag below is the main record anyway
+      // Storage bloccato
     }
     try {
       const result = await apiUpdateProfile(player.nickname, player.email, player.avatarId ?? "esploratore", true);
@@ -158,32 +156,22 @@ export function App({
     else void finishTutorial();
   };
 
-  const [showCityKeyDialog, setShowCityKeyDialog] =
-    useState(false);
+  const [showCityKeyDialog, setShowCityKeyDialog] = useState(false);
+  const [showCityKeyAnimation, setShowCityKeyAnimation] = useState(false);
 
-  const [showCityKeyAnimation, setShowCityKeyAnimation] =
-    useState(false);
-
-  const [keyAlreadyClaimed, setKeyAlreadyClaimed] =
-    useState(() => {
-      return localStorage.getItem(
-        `sapd_citykey_claimed_${player.id}`
-      ) === "true";
-    });
+  const [keyAlreadyClaimed, setKeyAlreadyClaimed] = useState(() => {
+    return localStorage.getItem(
+      `sapd_citykey_claimed_${player.id}`
+    ) === "true";
+  });
 
   const { progress, content, inRange } = game;
-
-  // Every number shown comes from the one scoring rule in game-core (ADR 0010).
   const { total, monthly } = game;
 
   const openPoi = game.pois.find((p) => p.id === openId);
   const quizPoi = game.pois.find((p) => p.id === quizId);
 
-  const quizNow = quizId ? game.quizFor(quizId) : undefined;
-  const quizQuestions = quizNow?.status === "open" ? quizNow.questions : [];
-
   useEffect(() => {
-    // The reward is a game rule (game-core); only "the animation was already shown" is kept here.
     if (cityKeyEarned(progress, game.loop) && !keyAlreadyClaimed) {
       setShowCityKeyDialog(true);
       setKeyAlreadyClaimed(true);
@@ -213,6 +201,46 @@ export function App({
 
     return () => clearTimeout(t);
   }, [fx]);
+
+  // Gestione movimento manuale con le freccette della tastiera
+  /*
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (
+        document.activeElement?.tagName === "INPUT" ||
+        document.activeElement?.tagName === "TEXTAREA"
+      ) {
+        return;
+      }
+
+      const STEP = 0.00015; // Passo dello spostamento (~15 metri)
+
+      switch (e.key) {
+        case "ArrowUp":
+          e.preventDefault();
+          game.moveManually(STEP, 0);
+          break;
+        case "ArrowDown":
+          e.preventDefault();
+          game.moveManually(-STEP, 0);
+          break;
+        case "ArrowLeft":
+          e.preventDefault();
+          game.moveManually(0, -STEP);
+          break;
+        case "ArrowRight":
+          e.preventDefault();
+          game.moveManually(0, STEP);
+          break;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [game]);
+  */
 
   const stamp = (poiId: string) => {
     const poi = game.pois.find((p) => p.id === poiId);
@@ -250,7 +278,6 @@ export function App({
             characterName="Sindaco Pitta"
             characterImage="/photos/pitta.webp"
             onClose={handleNextDialog}
-
             onSkip={() => void finishTutorial()}
             nextLabel={tutorialStep === MAYOR_TUTORIAL.length - 1 ? "Inizia a giocare" : "Avanti"}
             step={{ index: tutorialStep + 1, total: MAYOR_TUTORIAL.length }}
@@ -324,28 +351,36 @@ export function App({
               2D
             </button>
 
-            {(game.sync.pending > 0 || game.sync.status === "offline") && (
-              <div className="chip chip--sync" role="status">
-                <b className="sync-dot" />
-                {game.sync.status === "offline"
-                  ? game.sync.pending > 0
-                    ? `Offline · ${game.sync.pending} ${game.sync.pending === 1 ? "azione da inviare" : "azioni da inviare"}`
-                    : "Offline · progressi salvati"
-                  : `${game.sync.pending} ${game.sync.pending === 1 ? "azione da inviare" : "azioni da inviare"}`}
+            {/* NUOVA ICONA OFFLINE ALLA CLASH ROYALE */}
+            {game.sync.status === "offline" && (
+              <div
+                className="chip chip--round"
+                role="status"
+                aria-label="Connessione offline"
+                style={{
+                  color: "#ef4444",
+                  borderColor: "#ef4444",
+                  backgroundColor: "white",
+                  animation: "pulse 2s infinite"
+                }}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                  <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path>
+                  <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path>
+                  <path d="M10.71 5.05A16 16 0 0 1 22.58 9"></path>
+                  <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path>
+                  <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                  <line x1="12" y1="20" x2="12.01" y2="20"></line>
+                </svg>
               </div>
             )}
-
             {game.saveError && (
               <div className="chip chip--warn" role="alert">
                 <span aria-hidden="true">⚠</span>
                 {" "}Progressi non salvati: spazio o permessi del browser
               </div>
             )}
-
-            {/* Decommentare per mostrare il badge demo se si usa la modalità simulata:
-            {(game.source as string) === "demo" && (
-              <span className="demo">Demo · percorso simulato</span>
-            )} */}
           </header>
 
           {!modalOpen && (
@@ -571,6 +606,9 @@ export function App({
           accuracyMeters={game.accuracyMeters}
           onStamp={() => stamp(openPoi.id)}
           onQuiz={() => {
+            // FIX: Quando clicchi su "Fai il quiz", congeliamo le domande in quizRun
+            const qState = game.quizFor(openPoi.id);
+            setQuizRun(qState.status === "open" ? qState.questions : []);
             setQuizId(openPoi.id);
             setOpenId(undefined);
           }}
@@ -578,28 +616,18 @@ export function App({
         />
       )}
 
-      {quizPoi && quizQuestions.length > 0 && (
+      {quizPoi && quizRun.length > 0 && (
         <QuizRunner
           key={quizPoi.id}
           poi={quizPoi}
-          questions={quizQuestions}
-          onAnswer={(q, c) =>
-            game.answer(quizPoi.id, q, c)
-          }
-          onClose={() => setQuizId(undefined)}
+          questions={quizRun}
+          onAnswer={(q, c) => game.answer(quizPoi.id, q, c)}
+          onClose={() => {
+            setQuizId(undefined);
+            setQuizRun([]); // Svuotiamo lo stato alla chiusura
+          }}
         />
       )}
-
-      {/*
-        [DEVELOPMENT ONLY] Decommentare questo blocco se vuoi riattivare la tendina popup/demo in sviluppo:
-        {!tutorialActive && (
-          <LocationGate
-            source={game.source}
-            error={game.locationError}
-            onStart={game.startLocation}
-          />
-        )}
-      */}
 
       {confirmReset && (
         <ConfirmReset
@@ -614,6 +642,37 @@ export function App({
       {fx && (
         <StampMark name={fx.name} date={fx.date} />
       )}
+
+      {/* JOYSTICK DI TEST PER IL TELEFONO */}
+      {/*
+      <div
+        style={{
+          position: "fixed", bottom: "120px", right: "20px", zIndex: 9999,
+          display: "grid", gridTemplateColumns: "repeat(3, 50px)", gap: "5px"
+        }}
+      >
+        <div />
+        <button
+          style={{ height: "50px", background: "rgba(0,0,0,0.6)", color: "white", borderRadius: "12px", border: "none", fontSize: "24px" }}
+          onClick={() => game.moveManually(0.00015, 0)}
+        >⬆️</button>
+        <div />
+        <button
+          style={{ height: "50px", background: "rgba(0,0,0,0.6)", color: "white", borderRadius: "12px", border: "none", fontSize: "24px" }}
+          onClick={() => game.moveManually(0, -0.00015)}
+        >⬅️</button>
+        <button
+          style={{ height: "50px", background: "rgba(0,0,0,0.6)", color: "white", borderRadius: "12px", border: "none", fontSize: "24px" }}
+          onClick={() => game.moveManually(-0.00015, 0)}
+        >⬇️</button>
+        <button
+          style={{ height: "50px", background: "rgba(0,0,0,0.6)", color: "white", borderRadius: "12px", border: "none", fontSize: "24px" }}
+          onClick={() => game.moveManually(0, 0.00015)}
+        >➡️</button>
+      </div>
     </div>
   );
+  */}
+    </div>
+  )
 }
