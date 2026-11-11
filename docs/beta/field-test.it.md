@@ -16,6 +16,7 @@ Sito: **https://sapd-lucera.spaincentral.cloudapp.azure.com**
 - [ ] Se l'app era già installata, chiudila del tutto e riaprila, così prende la versione nuova. Nella pagina di accesso deve comparire il logo **ArtDex**.
 - [ ] Al primo avvio, dopo il tutorial, compare la schermata «Per giocare serve la tua posizione». Tocca «Usa la mia posizione» e poi consenti nel browser.
 - [ ] Su iPhone, quando la bussola chiede il permesso, consentilo.
+- [ ] Aspetta il messaggio **«ArtDex è pronta anche senza connessione»** prima di provare la modalità aereo: compare una volta sola, quando app, mappa e foto sono salvate sul telefono (con la PR #62). Senza quel messaggio l'app offline può non aprirsi.
 
 > **Altre persone:** finché la PR #60 (informativa privacy e consenso) non è stata mergiata e completata con il contatto e la data di cancellazione, fai il test **solo con il tuo account**.
 

@@ -16,6 +16,7 @@ Site: **https://sapd-lucera.spaincentral.cloudapp.azure.com**
 - [ ] If the app was installed earlier, close it fully and reopen it, so it takes the new version. The login page must show the **ArtDex** logo.
 - [ ] After the tutorial, the screen "Per giocare serve la tua posizione" appears. Tap "Usa la mia posizione", then allow it in the browser.
 - [ ] On iPhone, allow the compass when it asks.
+- [ ] Wait for **"ArtDex è pronta anche senza connessione"** before trying airplane mode: it appears once, when the app, the map and the photos are stored on the phone (with PR #62). Before it, the app may not open offline.
 
 > **Other people:** until PR #60 (privacy notice and consent) is merged and completed with the contact address and the deletion date, test **with your own account only**.
 
