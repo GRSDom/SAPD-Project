@@ -1,6 +1,7 @@
 export * from "./domain/geo.js";
 export * from "./domain/poi.js";
 export * from "./domain/geofenceWatcher.js";
+export * from "./domain/placeHere.js";
 export * from "./domain/route.js";
 export * from "./domain/content.js";
 export * from "./domain/progress.js";
