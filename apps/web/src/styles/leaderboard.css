@@ -141,7 +141,8 @@
   inset: auto 0 var(--tabbar) 0;
   background: #fff;
   border-top: 2px solid var(--ink);
-  padding: 10px 14px max(10px, env(safe-area-inset-bottom));
+  /* Above the tab bar, which already keeps the home indicator area free. */
+  padding: 10px 14px;
   box-shadow: 0 -4px 16px rgba(43, 58, 140, 0.14);
   z-index: 35;
 }
