@@ -15,6 +15,7 @@ import {
   luceraCentreLoop,
   luceraContentById,
   monthStartUtc,
+  placeHere,
   resetProgress,
   quizState,
   scoreSince,
@@ -99,7 +100,8 @@ export function useGame(playerId: string): GameState {
   const [locationError, setLocationError] = useState<LocationErrorReason>();
   const [heading, setHeading] = useState(0);
   const [compassOn, setCompassOn] = useState(false);
-  const [inRangeId, setInRangeId] = useState<string>();
+  // The places whose circle the player is in (with the watcher's hysteresis); several when circles overlap.
+  const [insideIds, setInsideIds] = useState<ReadonlySet<string>>(new Set());
   const [facts, setFacts] = useState<readonly ProgressFact[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -126,7 +128,7 @@ export function useGame(playerId: string): GameState {
     setFix(undefined);
     fixRef.current = undefined;
     setLocationError(undefined);
-    setInRangeId(undefined);
+    setInsideIds(new Set());
     setSource(next);
     setAttempt((n) => n + 1);
   }, []);
@@ -165,8 +167,12 @@ export function useGame(playerId: string): GameState {
       shared,
       systemClock,
       (e: GeofenceEvent) => {
-        if (e.type === "poi:entered") setInRangeId(e.poi.id);
-        else setInRangeId((id) => (id === e.poi.id ? undefined : id));
+        setInsideIds((ids) => {
+          const next = new Set(ids);
+          if (e.type === "poi:entered") next.add(e.poi.id);
+          else next.delete(e.poi.id);
+          return next;
+        });
       },
       WATCH_OPTIONS,
     );
@@ -238,6 +244,16 @@ export function useGame(playerId: string): GameState {
   const monthly = useMemo(() => scoreSince(facts, luceraContentById, monthStartUtc(systemClock.now())), [facts]);
   const quizFor = useCallback((poiId: string) => quizState(playerId, facts, luceraContentById.get(poiId), systemClock.now()), [playerId, facts]);
   const position = useMemo<Position | undefined>(() => (fix ? { lat: fix.lat, lon: fix.lon } : undefined), [fix]);
+  // Overlapping circles: the place not stamped yet, then the nearest (game-core, ADR 0003).
+  const inRange = useMemo(
+    () =>
+      placeHere(
+        luceraPois.filter((p) => insideIds.has(p.id)),
+        position,
+        progress.stamped,
+      ),
+    [insideIds, position, progress.stamped],
+  );
   const uncertain = !!fix && !isUsableFix(fix);
 
   const metersTo = useCallback(
@@ -309,7 +325,7 @@ export function useGame(playerId: string): GameState {
       content: luceraContentById,
       position,
       heading,
-      inRange: luceraPois.find((p) => p.id === inRangeId),
+      inRange,
       progress,
       total,
       monthly,
@@ -334,7 +350,7 @@ export function useGame(playerId: string): GameState {
       position,
       uncertain,
       heading,
-      inRangeId,
+      inRange,
       progress,
       total,
       monthly,
