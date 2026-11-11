@@ -2,7 +2,7 @@
 
 What to check on site with real phones and real GPS, the part of the beta that cannot be tested from a desk. The Italian version, [field-test.it.md](field-test.it.md), is the one to fill in on site. Report the results in the repository or to the team.
 
-Site: **https://sapd-lucera.spaincentral.cloudapp.azure.com**
+Site: **https://game.artdexapp.tech**
 
 ## Before leaving
 

@@ -31,7 +31,8 @@ services:
     image: caddy:2-alpine
     restart: always
     environment:
-      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS (the public host name) in .env.prod}
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS (the public host names, comma-separated) in .env.prod}
+      CANONICAL_HOST: ${CANONICAL_HOST:?set CANONICAL_HOST (the address players use) in .env.prod}
     ports:
       - "80:80"
       - "443:443"

@@ -1,7 +1,16 @@
-# Caddy gets and renews the certificate by itself (Let's Encrypt) for the host name in SITE_ADDRESS,
-# so ports 80 and 443 must be reachable from the internet. ADR 0009.
+# Caddy gets and renews a certificate by itself (Let's Encrypt) for every host name in SITE_ADDRESS
+# (a comma-separated list), so ports 80 and 443 must be reachable from the internet. ADR 0009.
 {$SITE_ADDRESS} {
 	encode zstd gzip
+
+	# The game has one address, CANONICAL_HOST. A page opened from any other host in SITE_ADDRESS (the
+	# original Azure name) is sent there. Only page loads are redirected: an app already installed from
+	# the old address runs from its service worker cache and keeps reaching /api and its updates there.
+	@elsewhere {
+		not host {$CANONICAL_HOST}
+		header Sec-Fetch-Mode navigate
+	}
+	redir @elsewhere https://{$CANONICAL_HOST}{uri} 308
 
 	# The web service (nginx) serves the PWA and forwards /api/ to the API.
 	reverse_proxy web:80

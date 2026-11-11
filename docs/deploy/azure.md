@@ -60,7 +60,7 @@ exit                      # log in again so the docker group applies
 
 ## 4. Secrets and registry login on the VM (once)
 
-1. On the VM create `/opt/sapd/.env.prod` from `.env.prod.example`: `SITE_ADDRESS` (the DNS name), `GHCR_OWNER`, a long random `POSTGRES_PASSWORD`, two different `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` (`node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"` on your computer, or `openssl rand -hex 64` on the VM). `chmod 600 /opt/sapd/.env.prod`.
+1. On the VM create `/opt/sapd/.env.prod` from `.env.prod.example`: `SITE_ADDRESS` (the host names, comma-separated) and `CANONICAL_HOST` (the one players use; see the ADR 0009 amendment on the game's own address), `GHCR_OWNER`, a long random `POSTGRES_PASSWORD`, two different `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` (`node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"` on your computer, or `openssl rand -hex 64` on the VM). `chmod 600 /opt/sapd/.env.prod`.
 2. Let the VM read the private images: on GitHub create a **classic personal access token with only `read:packages`** (Settings > Developer settings > Tokens (classic)) for the operator, then on the VM `docker login ghcr.io -u <github user>` and paste the token when asked. A token typed at the prompt is stored in `~/.docker/config.json` on the VM only.
 
 ## 5. First deploy
