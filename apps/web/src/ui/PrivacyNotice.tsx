@@ -7,10 +7,8 @@ import { useDialog } from "./useDialog";
  */
 export const PRIVACY_VERSION = "2026-11-11";
 
-/** DRAFT, to be filled by the team before the beta: the address testers write to about their data. */
-const CONTACT = "";
-/** DRAFT, to be filled by the team before the beta: when the beta data are deleted at the latest. */
-const KEEP_UNTIL = "";
+const CONTACT = "d.grasso4@studenti.poliba.it";
+const KEEP_UNTIL = "30/02/2027";
 
 const TO_DEFINE = "[da definire prima della beta]";
 
