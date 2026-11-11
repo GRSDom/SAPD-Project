@@ -54,6 +54,12 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
   const { progress, content, inRange } = game;
   const openPoi = game.pois.find((p) => p.id === openId);
   const quizPoi = game.pois.find((p) => p.id === quizId);
+  const logoutWarning =
+    game.sync.status === "offline"
+      ? "Sei offline: per rientrare servirà la connessione. Le azioni non ancora inviate restano su questo telefono."
+      : game.sync.pending > 0
+        ? "Alcune azioni non sono ancora state inviate: restano su questo telefono e partono al prossimo accesso."
+        : undefined;
   const modalOpen = !!openPoi || !!quizPoi || !!tutorial.step || cityKey !== "none";
 
   const stamp = (poiId: string) => {
@@ -118,7 +124,6 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
           flat={flat}
           onToggleFlat={() => setFlat((v) => !v)}
           onProfile={() => setTab("profile")}
-          onLogout={onLogout}
         />
       )}
       <NearbySheet
@@ -129,6 +134,7 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
         located={!!game.position}
         inRange={inRange}
         stamped={progress.stamped}
+        stampPending={game.stampPending}
         next={game.next}
         uncertain={game.uncertain}
         onOpen={setOpenId}
@@ -156,6 +162,7 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
           quizCount={game.total.correctAnswers}
           onUpdatePlayer={onUpdatePlayer ?? (() => {})}
           onLogout={onLogout}
+          logoutWarning={logoutWarning}
         />
       )}
 
@@ -166,6 +173,7 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
           poi={openPoi}
           content={content.get(openPoi.id)}
           stamped={progress.stamped.has(openPoi.id)}
+          stampPending={game.stampPending(openPoi.id)}
           result={progress.quiz.get(openPoi.id)}
           quiz={game.quizFor(openPoi.id)}
           meters={game.metersTo(openPoi.id)}

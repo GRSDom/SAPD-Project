@@ -9,13 +9,17 @@ interface Props {
   readonly flat: boolean;
   readonly onToggleFlat: () => void;
   readonly onProfile: () => void;
-  readonly onLogout: () => void;
 }
 
-/** The controls over the map: the player, logout, the 2D view, and the sync and storage state. */
-export function MapHeader({ player, sync, saveError, flat, onToggleFlat, onProfile, onLogout }: Props) {
-  const pendingText = `${sync.pending} ${sync.pending === 1 ? "azione da inviare" : "azioni da inviare"}`;
-  const offlineLabel = sync.pending > 0 ? `Offline · ${pendingText}` : "Offline · progressi salvati";
+/**
+ * The controls over the map: the player (logout is in the profile, away from a stray tap), the 2D
+ * view, and the sync and storage state written out, since that is what tells the player whether the
+ * progress is safe (ADR 0005).
+ */
+export function MapHeader({ player, sync, saveError, flat, onToggleFlat, onProfile }: Props) {
+  const pendingText = `${sync.pending} da inviare`;
+  const offlineText = sync.pending > 0 ? `Offline · ${pendingText}` : "Offline · progressi salvati";
+  const refusedText = sync.refused === 1 ? "1 azione rifiutata dal server: non conta" : `${sync.refused} azioni rifiutate dal server: non contano`;
 
   return (
     <header className="hud">
@@ -24,26 +28,31 @@ export function MapHeader({ player, sync, saveError, flat, onToggleFlat, onProfi
         <span>{player.nickname}</span>
       </button>
 
-      <button className="chip chip--round" type="button" aria-label="Esci" onClick={onLogout} title="Logout">
-        ⎋
-      </button>
-
       <button className="chip chip--round btn-2d" type="button" aria-pressed={flat} aria-label="Vista dall'alto" onClick={onToggleFlat}>
         2D
       </button>
 
       {sync.status === "offline" ? (
-        // Offline: a compact icon, so the header fits a phone; the full state is in the label.
-        <div className="chip chip--round chip--offline" role="status" aria-label={offlineLabel} title={offlineLabel}>
+        <div className="chip chip--offline" role="status">
           <OfflineIcon />
+          {offlineText}
         </div>
       ) : (
         sync.pending > 0 && (
           <div className="chip chip--sync" role="status">
             <b className="sync-dot" />
-            {pendingText}
+            {sync.pending} {sync.pending === 1 ? "azione da inviare" : "azioni da inviare"}
           </div>
         )
+      )}
+
+      {sync.refused > 0 && (
+        <div className="chip chip--warn" role="alert">
+          <span aria-hidden="true">⚠</span> {refusedText}
+          <button type="button" className="chip__dismiss" aria-label="Chiudi l'avviso" onClick={sync.dismissRefused}>
+            ✕
+          </button>
+        </div>
       )}
 
       {saveError && (
@@ -59,8 +68,8 @@ function OfflineIcon() {
   return (
     <svg
       aria-hidden="true"
-      width="20"
-      height="20"
+      width="18"
+      height="18"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
