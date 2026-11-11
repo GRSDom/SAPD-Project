@@ -1,4 +1,3 @@
-
 const API = "/api";
 const ACCESS_KEY = "sapd_access";
 const REFRESH_KEY = "sapd_refresh";
@@ -36,14 +35,11 @@ function saveTokens(tokens: AuthTokens): void {
 
       const player = {
         ...cached,
-        ...tokens.player
+        ...tokens.player,
       } as Player;
 
       localStorage.setItem(PLAYER_INFO_KEY, JSON.stringify(player));
-      localStorage.setItem(
-        `${PROFILE_PREFIX}${player.id}`,
-        JSON.stringify(player)
-      );
+      localStorage.setItem(`${PROFILE_PREFIX}${player.id}`, JSON.stringify(player));
     } catch {
       // Ignora errori di localStorage
     }
@@ -59,7 +55,7 @@ export function clearTokens(): void {
 export function getCustomProfile(id: string): Partial<Player> | null {
   try {
     const raw = localStorage.getItem(`${PROFILE_PREFIX}${id}`);
-    return raw ? JSON.parse(raw) as Partial<Player> : null;
+    return raw ? (JSON.parse(raw) as Partial<Player>) : null;
   } catch {
     return null;
   }
@@ -67,10 +63,7 @@ export function getCustomProfile(id: string): Partial<Player> | null {
 
 export function saveCustomProfile(player: Player): void {
   try {
-    localStorage.setItem(
-      `${PROFILE_PREFIX}${player.id}`,
-      JSON.stringify(player)
-    );
+    localStorage.setItem(`${PROFILE_PREFIX}${player.id}`, JSON.stringify(player));
   } catch {
     // Ignora errori di localStorage
   }
@@ -90,9 +83,7 @@ function decodePayload(token: string): Record<string, unknown> | null {
 
     if (!base64) return null;
 
-    return JSON.parse(
-      atob(base64.replace(/-/g, "+").replace(/_/g, "/"))
-    ) as Record<string, unknown>;
+    return JSON.parse(atob(base64.replace(/-/g, "+").replace(/_/g, "/"))) as Record<string, unknown>;
   } catch {
     return null;
   }
@@ -110,7 +101,10 @@ function isExpired(token: string): boolean {
 
 /** A request the server refused; `status` lets the caller tell an expired session (401) from other errors. */
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
     super(message);
   }
 }
@@ -123,7 +117,7 @@ async function request<T>(method: "GET" | "POST", path: string, body?: unknown, 
   const res = await fetch(`${API}${path}`, {
     method,
     headers,
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {})
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
 
   const data = (await res.json().catch(() => ({}))) as { message?: string };
@@ -161,78 +155,55 @@ export function authedGet<T>(path: string): Promise<T> {
   return authed<T>("GET", path);
 }
 
-export async function apiRegister(
-  nickname: string,
-  email: string,
-  password: string,
-  securityQuestion?: string,
-  securityAnswer?: string
-): Promise<AuthTokens> {
-  const t = await apiCall("/auth/register", {
+export async function apiRegister(nickname: string, email: string, password: string, securityQuestion?: string, securityAnswer?: string): Promise<AuthTokens> {
+  const t = (await apiCall("/auth/register", {
     nickname,
     email,
     password,
     securityQuestion,
-    securityAnswer
-  }) as AuthTokens;
+    securityAnswer,
+  })) as AuthTokens;
 
   saveTokens(t);
   return t;
 }
 
-export async function apiLogin(
-  email: string,
-  password: string
-): Promise<AuthTokens> {
-  const t = await apiCall("/auth/login", {
+export async function apiLogin(email: string, password: string): Promise<AuthTokens> {
+  const t = (await apiCall("/auth/login", {
     email,
-    password
-  }) as AuthTokens;
+    password,
+  })) as AuthTokens;
 
   saveTokens(t);
   return t;
 }
 
-export async function apiGetSecurityQuestion(
-  email: string
-): Promise<{ securityQuestion: string }> {
+export async function apiGetSecurityQuestion(email: string): Promise<{ securityQuestion: string }> {
   return apiCall("/auth/security-question", { email });
 }
 
-export async function apiVerifySecurityAnswer(
-  email: string,
-  securityAnswer: string
-): Promise<{ success: boolean }> {
+export async function apiVerifySecurityAnswer(email: string, securityAnswer: string): Promise<{ success: boolean }> {
   return apiCall("/auth/verify-security-answer", {
     email,
-    securityAnswer
+    securityAnswer,
   });
 }
 
-export async function apiResetPasswordWithQuestion(
-  email: string,
-  securityAnswer: string,
-  newPass: string
-): Promise<{ success: boolean }> {
+export async function apiResetPasswordWithQuestion(email: string, securityAnswer: string, newPass: string): Promise<{ success: boolean }> {
   return apiCall("/auth/reset-password-question", {
     email,
     securityAnswer,
-    newPass
+    newPass,
   });
 }
 
 /** Updates the signed-in player's profile: the server knows who from the token, so no id is sent. */
-export async function apiUpdateProfile(
-  nickname: string,
-  email: string,
-  avatarId: string,
-  introSeen?: boolean
-): Promise<AuthTokens> {
+export async function apiUpdateProfile(nickname: string, email: string, avatarId: string, introSeen?: boolean): Promise<AuthTokens> {
   const t = await authedPost<AuthTokens>("/auth/update-profile", {
     nickname,
     email,
     avatarId,
-    introSeen
+    introSeen,
   });
 
   if (t?.player) {
@@ -241,7 +212,7 @@ export async function apiUpdateProfile(
       nickname: t.player.nickname || nickname,
       email: t.player.email || email,
       avatarId: t.player.avatarId ?? avatarId,
-      introSeen: t.player.introSeen ?? introSeen
+      introSeen: t.player.introSeen ?? introSeen,
     };
   }
 
@@ -249,29 +220,24 @@ export async function apiUpdateProfile(
   return t;
 }
 
-export async function apiChangePassword(
-  oldPass: string,
-  newPass: string
-): Promise<{ success: boolean }> {
+export async function apiChangePassword(oldPass: string, newPass: string): Promise<{ success: boolean }> {
   return authedPost("/auth/change-password", {
     oldPass,
-    newPass
+    newPass,
   });
 }
 
 /** Deletes the account and all its data after the password is confirmed. */
-export async function apiDeleteAccount(
-  password: string
-): Promise<{ success: boolean }> {
+export async function apiDeleteAccount(password: string): Promise<{ success: boolean }> {
   return authedPost("/auth/delete-account", {
-    password
+    password,
   });
 }
 
 async function apiRefresh(): Promise<AuthTokens> {
-  const t = await apiCall("/auth/refresh", {
-    refreshToken: getRefreshToken()
-  }) as AuthTokens;
+  const t = (await apiCall("/auth/refresh", {
+    refreshToken: getRefreshToken(),
+  })) as AuthTokens;
 
   saveTokens(t);
   return t;
@@ -303,14 +269,10 @@ export async function restoreSession(): Promise<Player | null> {
       id: (payload["sub"] as string) || cached?.id || "player-1",
       nickname: (payload["nickname"] as string) || cached?.nickname || "Esploratore",
       email: (payload["email"] as string) || cached?.email || "esploratore@lucera.it",
-      avatarId: payload["avatarId"]
-        ? payload["avatarId"] as string
-        : cached?.avatarId,
-      introSeen: typeof payload["introSeen"] === "boolean"
-        ? payload["introSeen"] as boolean
-        : cached?.introSeen,
+      avatarId: payload["avatarId"] ? (payload["avatarId"] as string) : cached?.avatarId,
+      introSeen: typeof payload["introSeen"] === "boolean" ? (payload["introSeen"] as boolean) : cached?.introSeen,
       securityQuestion: cached?.securityQuestion,
-      securityAnswer: cached?.securityAnswer
+      securityAnswer: cached?.securityAnswer,
     };
   }
 

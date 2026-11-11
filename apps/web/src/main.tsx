@@ -1,9 +1,9 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { AuthScreen } from "./components/AuthScreen";
+import { AuthScreen } from "./ui/auth/AuthScreen";
 import { clearTokens, restoreSession, saveCustomProfile, type Player } from "./auth/authClient";
-import "./styles.css";
+import "./styles/index.css";
 
 function Root() {
   // null = session unknown (checking), undefined = not logged in, Player = logged in

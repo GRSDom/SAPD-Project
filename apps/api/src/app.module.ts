@@ -11,11 +11,7 @@ import { RATE_LIMITS } from "./rate-limits.js";
 
 @Module({
   imports: [ThrottlerModule.forRoot(RATE_LIMITS), AuthModule, FactsModule],
-  controllers: [
-    HealthController,
-    SyncController,
-    LeaderboardController
-  ],
+  controllers: [HealthController, SyncController, LeaderboardController],
   providers: [
     SyncService,
     LeaderboardService,
@@ -23,4 +19,4 @@ import { RATE_LIMITS } from "./rate-limits.js";
     { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
 })
-export class AppModule { }
+export class AppModule {}

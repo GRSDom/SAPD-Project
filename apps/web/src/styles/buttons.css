@@ -1,0 +1,22 @@
+/* The main button, used everywhere. */
+
+.btn {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  background: #cbd1e6;
+  color: #4b5563;
+  cursor: default;
+}

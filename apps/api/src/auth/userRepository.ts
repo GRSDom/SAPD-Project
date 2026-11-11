@@ -1,4 +1,3 @@
-
 import { Injectable } from "@nestjs/common";
 import pg from "pg";
 
@@ -67,7 +66,7 @@ export class UserRepository {
               security_answer_hash, created_at
        FROM players
        WHERE email = $1`,
-      [email]
+      [email],
     );
 
     return rows[0] ?? null;
@@ -82,7 +81,7 @@ export class UserRepository {
               security_answer_hash, created_at
        FROM players
        WHERE id = $1`,
-      [id]
+      [id],
     );
 
     return rows[0] ?? null;
@@ -91,10 +90,7 @@ export class UserRepository {
   async emailExists(email: string): Promise<boolean> {
     await this.init();
 
-    const { rows } = await this.pool.query<{ exists: boolean }>(
-      "SELECT EXISTS(SELECT 1 FROM players WHERE email = $1) AS exists",
-      [email]
-    );
+    const { rows } = await this.pool.query<{ exists: boolean }>("SELECT EXISTS(SELECT 1 FROM players WHERE email = $1) AS exists", [email]);
 
     return rows[0]?.exists ?? false;
   }
@@ -105,20 +101,13 @@ export class UserRepository {
 
     const { rows } = await this.pool.query<{ exists: boolean }>(
       "SELECT EXISTS(SELECT 1 FROM players WHERE LOWER(nickname) = LOWER($1) AND ($2::text IS NULL OR id <> $2)) AS exists",
-      [nickname, exceptId ?? null]
+      [nickname, exceptId ?? null],
     );
 
     return rows[0]?.exists ?? false;
   }
 
-  async create(
-    id: string,
-    nickname: string,
-    email: string,
-    passwordHash: string,
-    securityQuestion: string,
-    securityAnswerHash: string
-  ): Promise<PlayerRow> {
+  async create(id: string, nickname: string, email: string, passwordHash: string, securityQuestion: string, securityAnswerHash: string): Promise<PlayerRow> {
     await this.init();
 
     const { rows } = await this.pool.query<PlayerRow>(
@@ -130,26 +119,13 @@ export class UserRepository {
       RETURNING id, nickname, email, password_hash,
                 avatar_id, intro_seen, security_question,
                 security_answer_hash, created_at`,
-      [
-        id,
-        nickname,
-        email,
-        passwordHash,
-        securityQuestion,
-        securityAnswerHash
-      ]
+      [id, nickname, email, passwordHash, securityQuestion, securityAnswerHash],
     );
 
     return rows[0]!;
   }
 
-  async updateProfile(
-    id: string,
-    nickname: string,
-    email: string,
-    avatarId: string,
-    introSeen?: boolean
-  ): Promise<PlayerRow> {
+  async updateProfile(id: string, nickname: string, email: string, avatarId: string, introSeen?: boolean): Promise<PlayerRow> {
     await this.init();
 
     const { rows } = await this.pool.query<PlayerRow>(
@@ -162,7 +138,7 @@ export class UserRepository {
        RETURNING id, nickname, email, password_hash,
                  avatar_id, intro_seen, security_question,
                  security_answer_hash, created_at`,
-      [id, nickname, email, avatarId, introSeen ?? null]
+      [id, nickname, email, avatarId, introSeen ?? null],
     );
 
     if (!rows[0]) {
@@ -175,18 +151,12 @@ export class UserRepository {
   async updatePassword(id: string, newHash: string): Promise<void> {
     await this.init();
 
-    await this.pool.query(
-      "UPDATE players SET password_hash = $2 WHERE id = $1",
-      [id, newHash]
-    );
+    await this.pool.query("UPDATE players SET password_hash = $2 WHERE id = $1", [id, newHash]);
   }
 
   async deleteAccount(id: string): Promise<void> {
     await this.init();
 
-    await this.pool.query(
-      "DELETE FROM players WHERE id = $1",
-      [id]
-    );
+    await this.pool.query("DELETE FROM players WHERE id = $1", [id]);
   }
 }

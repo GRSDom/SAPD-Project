@@ -1,0 +1,84 @@
+/* The keys of the city animation. */
+
+/* --- City Key Animation Overlay --- */
+.city-key-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeIn 0.3s ease;
+}
+
+.city-key-box {
+  background: linear-gradient(135deg, #fffbeb 0%, #ffffff 100%);
+  border: 4px solid #ca8a04;
+  border-radius: 20px;
+  padding: 30px 20px;
+  text-align: center;
+  max-width: 380px;
+  width: 100%;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+  transform: scale(0.8);
+  opacity: 0;
+  transition:
+    transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+    opacity 0.4s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.city-key-box--visible {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.city-key-glow {
+  position: absolute;
+  top: -50px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 150px;
+  height: 150px;
+  background: radial-gradient(circle, rgba(234, 179, 8, 0.4) 0%, transparent 70%);
+  z-index: 0;
+}
+
+.city-key-icon {
+  font-size: 64px;
+  margin-bottom: 15px;
+  position: relative;
+  z-index: 1;
+  animation: keyBounce 2s ease-in-out infinite;
+}
+
+@keyframes keyBounce {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-8px) rotate(5deg);
+  }
+}
+
+.city-key-box h2 {
+  font-size: 22px;
+  color: #92400e;
+  margin-bottom: 8px;
+  position: relative;
+  z-index: 1;
+}
+
+.city-key-box p {
+  font-size: 14px;
+  color: #78350f;
+  margin-bottom: 20px;
+  position: relative;
+  z-index: 1;
+  line-height: 1.4;
+}

@@ -10,7 +10,15 @@ const content = new Map<string, PoiContent>([
 ]);
 let n = 0;
 const visit = (poiId: string, at: string): ProgressFact => ({ type: "poi:visited", id: `v${++n}`, poiId, at, rulesVersion: 1 });
-const answer = (choice: number, at: string): ProgressFact => ({ type: "quiz:answered", id: `a${++n}`, poiId: "castle", questionId: q.id, choice, at, rulesVersion: 1 });
+const answer = (choice: number, at: string): ProgressFact => ({
+  type: "quiz:answered",
+  id: `a${++n}`,
+  poiId: "castle",
+  questionId: q.id,
+  choice,
+  at,
+  rulesVersion: 1,
+});
 
 describe("scoreSince", () => {
   const facts = [
@@ -54,7 +62,11 @@ describe("rankPlayers", () => {
       content,
       new Date("2026-11-01T00:00:00Z"),
     );
-    expect(ranking.map((r) => [r.playerId, r.rank, r.points])).toEqual([["b", 1, 150], ["a", 2, 100], ["c", 2, 100]]);
+    expect(ranking.map((r) => [r.playerId, r.rank, r.points])).toEqual([
+      ["b", 1, 150],
+      ["a", 2, 100],
+      ["c", 2, 100],
+    ]);
   });
 });
 

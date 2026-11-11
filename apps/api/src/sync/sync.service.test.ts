@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { answerFact, luceraContentById, luceraPois, parseSyncRequest, quizWeekStart, STAMP_POINTS, QUIZ_POINTS, visitFact, weeklyQuestions, type Clock, type OutboxEntry } from "@sapd/game-core";
+import {
+  answerFact,
+  luceraContentById,
+  luceraPois,
+  parseSyncRequest,
+  quizWeekStart,
+  STAMP_POINTS,
+  QUIZ_POINTS,
+  visitFact,
+  weeklyQuestions,
+  type Clock,
+  type OutboxEntry,
+} from "@sapd/game-core";
 import { InMemoryFactRepository } from "./factRepository.js";
 import { SyncService } from "./sync.service.js";
 

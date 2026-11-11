@@ -32,8 +32,7 @@ export type RejectReason =
   | "quiz-locked";
 
 export type EventResult =
-  | { readonly id: string; readonly status: "accepted" | "duplicate" }
-  | { readonly id: string; readonly status: "rejected"; readonly reason: RejectReason };
+  { readonly id: string; readonly status: "accepted" | "duplicate" } | { readonly id: string; readonly status: "rejected"; readonly reason: RejectReason };
 
 /** What the server now counts for the player. */
 export interface Snapshot {

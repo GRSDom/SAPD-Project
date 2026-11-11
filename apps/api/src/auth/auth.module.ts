@@ -28,4 +28,4 @@ import { FactsModule } from "../sync/facts.module.js";
   ],
   exports: [USER_REPOSITORY],
 })
-export class AuthModule { }
+export class AuthModule {}

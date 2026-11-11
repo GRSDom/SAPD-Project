@@ -1,6 +1,6 @@
 export type Tab = "map" | "passport" | "leaderboard" | "profile";
 
-const TABS: readonly { readonly id: Tab; readonly label: string }[] = [
+export const TABS: readonly { readonly id: Tab; readonly label: string }[] = [
   { id: "map", label: "Mappa" },
   { id: "passport", label: "Passaporto" },
   { id: "leaderboard", label: "Classifica" },
@@ -11,7 +11,13 @@ export function TabBar({ tab, onChange }: { readonly tab: Tab; readonly onChange
   return (
     <nav className="tabs" aria-label="Sezioni">
       {TABS.map((t) => (
-        <button key={t.id} type="button" className={t.id === tab ? "tab tab--on" : "tab"} aria-current={t.id === tab ? "page" : undefined} onClick={() => onChange(t.id)}>
+        <button
+          key={t.id}
+          type="button"
+          className={t.id === tab ? "tab tab--on" : "tab"}
+          aria-current={t.id === tab ? "page" : undefined}
+          onClick={() => onChange(t.id)}
+        >
           {t.label}
         </button>
       ))}

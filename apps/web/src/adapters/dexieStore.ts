@@ -55,10 +55,16 @@ export function dexieLocalStore(name: string): LocalStore {
       return rows.map((row): OutboxEntry => ({ seq: row.seq, fact: toFact(row) }));
     },
     async markSynced(ids) {
-      await db.facts.where("id").anyOf(ids as string[]).modify({ sent: 1 });
+      await db.facts
+        .where("id")
+        .anyOf(ids as string[])
+        .modify({ sent: 1 });
     },
     async discard(ids) {
-      await db.facts.where("id").anyOf(ids as string[]).delete();
+      await db.facts
+        .where("id")
+        .anyOf(ids as string[])
+        .delete();
     },
   };
 }

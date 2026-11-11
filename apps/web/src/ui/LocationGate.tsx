@@ -77,4 +77,3 @@ export function LocationGate({ source, error, onStart }: Props) {
     </div>
   );
 }
-

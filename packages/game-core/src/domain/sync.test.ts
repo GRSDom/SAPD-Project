@@ -33,7 +33,12 @@ describe("reconcile", () => {
   it("is idempotent: the same fact again is a duplicate and is not stored twice", () => {
     const v = visit();
     const first = reconcile("p1", [], entries(v), content);
-    const second = reconcile("p1", first.accepted.map((e) => e.fact), entries(v), content);
+    const second = reconcile(
+      "p1",
+      first.accepted.map((e) => e.fact),
+      entries(v),
+      content,
+    );
     expect(second.results).toEqual([{ id: v.id, status: "duplicate" }]);
     expect(second.accepted).toEqual([]);
   });
@@ -46,7 +51,10 @@ describe("reconcile", () => {
 
   it("judges facts in the device's order, however the batch arrives", () => {
     const [v, a] = [visit(), answer(1)];
-    const shuffled: OutboxEntry[] = [{ seq: 2, fact: a }, { seq: 1, fact: v }];
+    const shuffled: OutboxEntry[] = [
+      { seq: 2, fact: a },
+      { seq: 1, fact: v },
+    ];
     expect(reconcile("p1", [], shuffled, content).results.map((r) => r.status)).toEqual(["accepted", "accepted"]);
   });
 
@@ -65,7 +73,10 @@ describe("reconcile", () => {
     // A wrong answer, then the right one in the next attempt a week later.
     const facts = [visit(), answerAt(0, "2026-10-27T10:00:00Z"), answerAt(1, "2026-11-04T10:00:00Z")];
     const { accepted } = reconcile("p1", [], entries(...facts), content);
-    const snapshot = snapshotOf(accepted.map((e) => e.fact), content);
+    const snapshot = snapshotOf(
+      accepted.map((e) => e.fact),
+      content,
+    );
     expect(snapshot).toEqual({ points: STAMP_POINTS + QUIZ_POINTS, stampedPoiIds: ["castle"] });
     expect(snapshot.points).toBe(deriveProgress(facts, content).points);
   });
@@ -111,7 +122,16 @@ describe("parseSyncRequest", () => {
   });
 
   it("refuses anything else", () => {
-    for (const bad of [null, "x", {}, { playerId: "p" }, { ...good, playerId: "" }, { ...good, events: [{ seq: 0, fact: visit() }] }, { ...good, events: [{ seq: 1, fact: { type: "gift" } }] }, { ...good, events: [{ seq: 1, fact: { ...visit(), rulesVersion: "1" } }] }]) {
+    for (const bad of [
+      null,
+      "x",
+      {},
+      { playerId: "p" },
+      { ...good, playerId: "" },
+      { ...good, events: [{ seq: 0, fact: visit() }] },
+      { ...good, events: [{ seq: 1, fact: { type: "gift" } }] },
+      { ...good, events: [{ seq: 1, fact: { ...visit(), rulesVersion: "1" } }] },
+    ]) {
       expect(parseSyncRequest(bad)).toHaveProperty("error");
     }
   });

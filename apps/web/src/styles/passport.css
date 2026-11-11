@@ -1,0 +1,145 @@
+/* Passport and quiz views. */
+
+/* Passport and quiz views */
+.view {
+  position: absolute;
+  inset: 0 0 var(--tabbar) 0;
+  overflow-y: auto;
+  background: #f6f7fb;
+  padding: max(14px, env(safe-area-inset-top)) 14px 24px;
+  z-index: 30;
+}
+
+.view__header h1 {
+  font-size: 24px;
+  color: var(--ink);
+}
+
+.view__header p {
+  margin: 2px 0 8px;
+  font-size: 14px;
+  color: #4b5563;
+}
+
+.bar {
+  height: 8px;
+  background: #dfe3f3;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.bar__fill {
+  height: 100%;
+  background: var(--ink);
+  transition: width 0.3s ease;
+}
+
+.view__section {
+  margin: 18px 0 8px;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.cards {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.card {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  background: #fff;
+  border: 2px dashed #b8bfdc;
+  border-radius: 12px;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  min-height: 44px;
+}
+
+.card--stamped {
+  border: 2px solid var(--ink);
+}
+
+.card__photo {
+  height: 96px;
+}
+
+.card__name {
+  padding: 8px 10px 2px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.card__state {
+  padding: 0 10px 8px;
+  font-size: 12px;
+  color: #4b5563;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.card__quiz {
+  padding: 0 10px 8px;
+  font-size: 12px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.seal {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px dashed var(--ink);
+  display: inline-block;
+}
+
+.rows {
+  list-style: none;
+  padding: 0;
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.row {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  font: inherit;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  padding: 12px;
+  min-height: 52px;
+  cursor: pointer;
+}
+
+.row:disabled {
+  border: 2px dashed #b8bfdc;
+  color: #4b5563;
+  cursor: default;
+}
+
+.row__name {
+  font-weight: 700;
+}
+
+.row__state {
+  font-size: 13px;
+  color: #4b5563;
+  text-align: right;
+}

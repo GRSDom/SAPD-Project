@@ -1,10 +1,4 @@
-
-import {
-  ConflictException,
-  Inject,
-  Injectable,
-  UnauthorizedException
-} from "@nestjs/common";
+import { ConflictException, Inject, Injectable, UnauthorizedException } from "@nestjs/common";
 
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
@@ -35,23 +29,13 @@ function requireSecret(name: string): string {
   return val;
 }
 
-function makeTokens(
-  payload: Omit<JwtPayload, "iat" | "exp">
-): AuthTokens {
+function makeTokens(payload: Omit<JwtPayload, "iat" | "exp">): AuthTokens {
   const accessSecret = requireSecret("JWT_ACCESS_SECRET");
   const refreshSecret = requireSecret("JWT_REFRESH_SECRET");
 
-  const accessToken = jwt.sign(
-    payload,
-    accessSecret,
-    { expiresIn: ACCESS_TTL }
-  );
+  const accessToken = jwt.sign(payload, accessSecret, { expiresIn: ACCESS_TTL });
 
-  const refreshToken = jwt.sign(
-    payload,
-    refreshSecret,
-    { expiresIn: REFRESH_TTL }
-  );
+  const refreshToken = jwt.sign(payload, refreshSecret, { expiresIn: REFRESH_TTL });
 
   return {
     accessToken,
@@ -61,8 +45,8 @@ function makeTokens(
       nickname: payload.nickname,
       email: payload.email,
       avatarId: payload.avatarId,
-      introSeen: payload.introSeen
-    }
+      introSeen: payload.introSeen,
+    },
   };
 }
 
@@ -72,16 +56,10 @@ export class AuthService {
     @Inject(USER_REPOSITORY)
     private readonly users: UserRepository,
     @Inject(FACT_REPOSITORY)
-    private readonly facts: FactRepository
-  ) { }
+    private readonly facts: FactRepository,
+  ) {}
 
-  async register(
-    nickname: string,
-    email: string,
-    password: string,
-    securityQuestion: string,
-    securityAnswer: string
-  ): Promise<AuthTokens> {
+  async register(nickname: string, email: string, password: string, securityQuestion: string, securityAnswer: string): Promise<AuthTokens> {
     const emailExists = await this.users.emailExists(email);
 
     if (emailExists) {
@@ -92,42 +70,26 @@ export class AuthService {
       throw new ConflictException("Nickname già presente");
     }
 
-    const passwordHash = await bcrypt.hash(
-      password,
-      BCRYPT_ROUNDS
-    );
+    const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
-    const securityAnswerHash = await bcrypt.hash(
-      securityAnswer.trim().toLowerCase(),
-      BCRYPT_ROUNDS
-    );
+    const securityAnswerHash = await bcrypt.hash(securityAnswer.trim().toLowerCase(), BCRYPT_ROUNDS);
 
     const id = crypto.randomUUID();
 
     try {
-      const player = await this.users.create(
-        id,
-        nickname,
-        email,
-        passwordHash,
-        securityQuestion.trim(),
-        securityAnswerHash
-      );
+      const player = await this.users.create(id, nickname, email, passwordHash, securityQuestion.trim(), securityAnswerHash);
 
       return makeTokens({
         sub: player.id,
         nickname: player.nickname,
         email: player.email,
         avatarId: player.avatar_id,
-        introSeen: player.intro_seen
+        introSeen: player.intro_seen,
       });
     } catch (error) {
       const pgError = error as PgError;
       if (pgError.code === "23505") {
-        if (
-          pgError.constraint?.includes("email") ||
-          pgError.detail?.includes("email")
-        ) {
+        if (pgError.constraint?.includes("email") || pgError.detail?.includes("email")) {
           throw new ConflictException("Email già registrata");
         }
 
@@ -138,20 +100,14 @@ export class AuthService {
     }
   }
 
-  async login(
-    email: string,
-    password: string
-  ): Promise<AuthTokens> {
+  async login(email: string, password: string): Promise<AuthTokens> {
     const player = await this.users.findByEmail(email);
 
     if (!player) {
       throw new UnauthorizedException("Credenziali non valide");
     }
 
-    const match = await bcrypt.compare(
-      password,
-      player.password_hash
-    );
+    const match = await bcrypt.compare(password, player.password_hash);
 
     if (!match) {
       throw new UnauthorizedException("Credenziali non valide");
@@ -162,23 +118,15 @@ export class AuthService {
       nickname: player.nickname,
       email: player.email,
       avatarId: player.avatar_id,
-      introSeen: player.intro_seen
+      introSeen: player.intro_seen,
     });
   }
 
-  async updateProfile(
-    id: string,
-    nickname: string,
-    email: string,
-    avatarId: string,
-    introSeen?: boolean
-  ): Promise<AuthTokens> {
+  async updateProfile(id: string, nickname: string, email: string, avatarId: string, introSeen?: boolean): Promise<AuthTokens> {
     const existingEmail = await this.users.findByEmail(email);
 
     if (existingEmail && existingEmail.id !== id) {
-      throw new ConflictException(
-        "Email già in uso da un altro account"
-      );
+      throw new ConflictException("Email già in uso da un altro account");
     }
 
     if (await this.users.nicknameTaken(nickname, id)) {
@@ -186,31 +134,20 @@ export class AuthService {
     }
 
     try {
-      const player = await this.users.updateProfile(
-        id,
-        nickname,
-        email,
-        avatarId,
-        introSeen
-      );
+      const player = await this.users.updateProfile(id, nickname, email, avatarId, introSeen);
 
       return makeTokens({
         sub: player.id,
         nickname: player.nickname,
         email: player.email,
         avatarId: player.avatar_id,
-        introSeen: player.intro_seen
+        introSeen: player.intro_seen,
       });
     } catch (error) {
       const pgError = error as PgError;
       if (pgError.code === "23505") {
-        if (
-          pgError.constraint?.includes("email") ||
-          pgError.detail?.includes("email")
-        ) {
-          throw new ConflictException(
-            "Email già in uso da un altro account"
-          );
+        if (pgError.constraint?.includes("email") || pgError.detail?.includes("email")) {
+          throw new ConflictException("Email già in uso da un altro account");
         }
 
         throw new ConflictException("Nickname già presente");
@@ -220,11 +157,7 @@ export class AuthService {
     }
   }
 
-  async changePassword(
-    id: string,
-    oldPass: string,
-    newPass: string
-  ): Promise<void> {
+  async changePassword(id: string, oldPass: string, newPass: string): Promise<void> {
     const player = await this.users.findById(id);
 
     if (!player) {
@@ -232,15 +165,10 @@ export class AuthService {
     }
 
     if (!(await bcrypt.compare(oldPass, player.password_hash))) {
-      throw new UnauthorizedException(
-        "Password attuale non corretta"
-      );
+      throw new UnauthorizedException("Password attuale non corretta");
     }
 
-    const newHash = await bcrypt.hash(
-      newPass,
-      BCRYPT_ROUNDS
-    );
+    const newHash = await bcrypt.hash(newPass, BCRYPT_ROUNDS);
 
     await this.users.updatePassword(id, newHash);
   }
@@ -250,16 +178,10 @@ export class AuthService {
    * with every fact of that player: erasing only the account would leave the personal data
    * (visits and answers with dates) in the leaderboard.
    */
-  async deleteAccount(
-    id: string,
-    password: string
-  ): Promise<void> {
+  async deleteAccount(id: string, password: string): Promise<void> {
     const player = await this.users.findById(id);
 
-    if (
-      !player ||
-      !(await bcrypt.compare(password, player.password_hash))
-    ) {
+    if (!player || !(await bcrypt.compare(password, player.password_hash))) {
       throw new UnauthorizedException("Credenziali non valide");
     }
 
@@ -267,36 +189,26 @@ export class AuthService {
     await this.users.deleteAccount(player.id);
   }
 
-  async getSecurityQuestion(
-    email: string
-  ): Promise<{ securityQuestion: string }> {
+  async getSecurityQuestion(email: string): Promise<{ securityQuestion: string }> {
     const player = await this.users.findByEmail(email.toLowerCase());
 
     if (!player || !player.security_question) {
-      throw new UnauthorizedException(
-        "Account non trovato o senza domanda segreta"
-      );
+      throw new UnauthorizedException("Account non trovato o senza domanda segreta");
     }
 
     return {
-      securityQuestion: player.security_question
+      securityQuestion: player.security_question,
     };
   }
 
-  async verifySecurityAnswer(
-    email: string,
-    securityAnswer: string
-  ): Promise<{ success: boolean }> {
+  async verifySecurityAnswer(email: string, securityAnswer: string): Promise<{ success: boolean }> {
     const player = await this.users.findByEmail(email.toLowerCase());
 
     if (!player || !player.security_answer_hash) {
       throw new UnauthorizedException("Risposta non corretta");
     }
 
-    const valid = await bcrypt.compare(
-      securityAnswer.trim().toLowerCase(),
-      player.security_answer_hash
-    );
+    const valid = await bcrypt.compare(securityAnswer.trim().toLowerCase(), player.security_answer_hash);
 
     if (!valid) {
       throw new UnauthorizedException("Risposta non corretta");
@@ -305,30 +217,20 @@ export class AuthService {
     return { success: true };
   }
 
-  async resetPasswordWithQuestion(
-    email: string,
-    securityAnswer: string,
-    newPass: string
-  ): Promise<void> {
+  async resetPasswordWithQuestion(email: string, securityAnswer: string, newPass: string): Promise<void> {
     const player = await this.users.findByEmail(email.toLowerCase());
 
     if (!player || !player.security_answer_hash) {
       throw new UnauthorizedException("Risposta non corretta");
     }
 
-    const valid = await bcrypt.compare(
-      securityAnswer.trim().toLowerCase(),
-      player.security_answer_hash
-    );
+    const valid = await bcrypt.compare(securityAnswer.trim().toLowerCase(), player.security_answer_hash);
 
     if (!valid) {
       throw new UnauthorizedException("Risposta non corretta");
     }
 
-    const newHash = await bcrypt.hash(
-      newPass,
-      BCRYPT_ROUNDS
-    );
+    const newHash = await bcrypt.hash(newPass, BCRYPT_ROUNDS);
 
     await this.users.updatePassword(player.id, newHash);
   }
@@ -337,14 +239,9 @@ export class AuthService {
     let payload: { sub?: string };
 
     try {
-      payload = jwt.verify(
-        token,
-        requireSecret("JWT_REFRESH_SECRET")
-      ) as { sub?: string };
+      payload = jwt.verify(token, requireSecret("JWT_REFRESH_SECRET")) as { sub?: string };
     } catch {
-      throw new UnauthorizedException(
-        "Token non valido o scaduto"
-      );
+      throw new UnauthorizedException("Token non valido o scaduto");
     }
 
     if (!payload.sub) {
@@ -362,7 +259,7 @@ export class AuthService {
       nickname: player.nickname,
       email: player.email,
       avatarId: player.avatar_id,
-      introSeen: player.intro_seen
+      introSeen: player.intro_seen,
     });
   }
 }

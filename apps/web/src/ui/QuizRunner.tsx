@@ -38,19 +38,36 @@ export function QuizRunner({ poi, playerId, questions: offered, onAnswer, onClos
 
   return (
     <div className="backdrop" onClick={onClose}>
-      <div ref={panel} className="detail quiz" role="dialog" aria-modal="true" aria-labelledby="quiz-heading" tabIndex={-1} onClick={(e) => e.stopPropagation()}>
-        <button className="detail__close" type="button" aria-label="Chiudi il quiz" onClick={onClose}>✕</button>
+      <div
+        ref={panel}
+        className="detail quiz"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="quiz-heading"
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button className="detail__close" type="button" aria-label="Chiudi il quiz" onClick={onClose}>
+          ✕
+        </button>
         <div className="detail__body">
           <p className="eyebrow">{poi.name}</p>
           {finished ? (
             <>
               <h2 id="quiz-heading">Quiz finito</h2>
-              <p className="detail__story">Risposte esatte: {right} su {questions.length}. Ogni domanda vale {QUIZ_POINTS} punti la prima volta che la azzecchi; lunedì arrivano nuove domande.</p>
-              <button className="btn" type="button" onClick={onClose}>Continua</button>
+              <p className="detail__story">
+                Risposte esatte: {right} su {questions.length}. Ogni domanda vale {QUIZ_POINTS} punti la prima volta che la azzecchi; lunedì arrivano nuove
+                domande.
+              </p>
+              <button className="btn" type="button" onClick={onClose}>
+                Continua
+              </button>
             </>
           ) : (
             <>
-              <p className="help" aria-live="polite">Domanda {index + 1} di {questions.length}</p>
+              <p className="help" aria-live="polite">
+                Domanda {index + 1} di {questions.length}
+              </p>
               <h2 id="quiz-heading">{question!.text}</h2>
               <ul className="options">
                 {optionOrder(playerId, question!).map((i) => {

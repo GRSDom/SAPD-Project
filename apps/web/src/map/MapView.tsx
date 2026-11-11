@@ -179,8 +179,19 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
             })),
           },
         });
-        m.addLayer({ id: "geofence-fill", type: "fill", source: "geofences", filter: ["==", ["get", "id"], ""], paint: { "fill-color": "#2b3a8c", "fill-opacity": 0.16 } });
-        m.addLayer({ id: "geofence-line", type: "line", source: "geofences", paint: { "line-color": "#2b3a8c", "line-width": 2, "line-dasharray": [3, 2], "line-opacity": 0.55 } });
+        m.addLayer({
+          id: "geofence-fill",
+          type: "fill",
+          source: "geofences",
+          filter: ["==", ["get", "id"], ""],
+          paint: { "fill-color": "#2b3a8c", "fill-opacity": 0.16 },
+        });
+        m.addLayer({
+          id: "geofence-line",
+          type: "line",
+          source: "geofences",
+          paint: { "line-color": "#2b3a8c", "line-width": 2, "line-dasharray": [3, 2], "line-opacity": 0.55 },
+        });
         m.addSource("accuracy", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         m.addLayer({ id: "accuracy-fill", type: "fill", source: "accuracy", paint: { "fill-color": "#3b5bdb", "fill-opacity": 0.12 } });
         m.addLayer({ id: "accuracy-line", type: "line", source: "accuracy", paint: { "line-color": "#3b5bdb", "line-width": 1, "line-opacity": 0.5 } });
@@ -233,9 +244,7 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
       source?.setData({
         type: "FeatureCollection",
         features:
-          position && accuracyMeters !== undefined
-            ? [{ type: "Feature", properties: {}, geometry: circlePolygon(position, Math.max(accuracyMeters, 1)) }]
-            : [],
+          position && accuracyMeters !== undefined ? [{ type: "Feature", properties: {}, geometry: circlePolygon(position, Math.max(accuracyMeters, 1)) }] : [],
       });
     };
     if (ready.current) apply();
@@ -307,7 +316,9 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
             <polygon points="18,29.5 18,18 15,18" fill="#cbd5e1" />
             <polygon points="18,29.5 21,18 18,18" fill="#cbd5e1" />
             <circle cx="18" cy="18" r="2.4" fill="#2b3a8c" stroke="#fff" strokeWidth="1" />
-            <text x="18" y="5.2" fontSize="6.5" fontWeight="900" fill="#ff3b30" textAnchor="middle" fontFamily="system-ui,sans-serif">N</text>
+            <text x="18" y="5.2" fontSize="6.5" fontWeight="900" fill="#ff3b30" textAnchor="middle" fontFamily="system-ui,sans-serif">
+              N
+            </text>
           </g>
         </svg>
       </button>

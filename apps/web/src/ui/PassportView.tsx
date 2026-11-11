@@ -51,7 +51,9 @@ export function PassportView({ pois, loop, content, progress, onOpen, onReset }:
     <section className="view" aria-labelledby="passport-title">
       <header className="view__header">
         <h1 id="passport-title">Passaporto · Lucera</h1>
-        <p>{done} di {inLoop.length} luoghi del giro timbrati · {progress.points} punti</p>
+        <p>
+          {done} di {inLoop.length} luoghi del giro timbrati · {progress.points} punti
+        </p>
         <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={inLoop.length} aria-valuenow={done} aria-label="Luoghi timbrati">
           <div className="bar__fill" style={{ width: `${(done / inLoop.length) * 100}%` }} />
         </div>

@@ -1,0 +1,230 @@
+/* Leaderboard, podium and the player's pinned rank. */
+
+/* Leaderboard View */
+.leaderboard-view {
+  padding-bottom: calc(var(--tabbar) + 110px);
+}
+
+.podium {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1fr;
+  gap: 8px;
+  align-items: flex-end;
+  margin: 16px 0 20px;
+}
+
+.podium__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 14px 14px 0 0;
+  padding: 12px 6px 0;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.podium__item--1 {
+  z-index: 2;
+  transform: translateY(-8px);
+  border-color: #ca8a04;
+  background: linear-gradient(180deg, #fefce8 0%, #fff 60%);
+}
+
+.podium__item--2 {
+  border-color: #64748b;
+  background: linear-gradient(180deg, #f8fafc 0%, #fff 60%);
+}
+
+.podium__item--3 {
+  border-color: #b45309;
+  background: linear-gradient(180deg, #fffbeb 0%, #fff 60%);
+}
+
+.podium__crown {
+  font-size: 13px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.podium__name {
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 6px;
+  line-height: 1.2;
+  word-break: break-word;
+}
+
+.podium__pts {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+
+.podium__bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 900;
+  color: #1e293b; /* dark on the gold, silver and bronze bars: white was under 3:1 */
+}
+
+.podium__bar--1 {
+  height: 48px;
+  background: #eab308;
+}
+
+.podium__bar--2 {
+  height: 34px;
+  background: #94a3b8;
+}
+
+.podium__bar--3 {
+  height: 24px;
+  background: #d97706;
+}
+
+.rank-cards {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.rank-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #fff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+}
+
+.rank-card__num {
+  font-size: 15px;
+  font-weight: 800;
+  color: #64748b;
+  width: 22px;
+  text-align: center;
+}
+
+.rank-card__info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.rank-card__name {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.rank-card__sub {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.rank-card__pts {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+/* Pinned Personal Rank Banner */
+.my-rank-banner {
+  position: fixed;
+  inset: auto 0 var(--tabbar) 0;
+  background: #fff;
+  border-top: 2px solid var(--ink);
+  padding: 10px 14px max(10px, env(safe-area-inset-bottom));
+  box-shadow: 0 -4px 16px rgba(43, 58, 140, 0.14);
+  z-index: 35;
+}
+
+.my-rank-banner__label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.my-rank-banner__card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f0f3ff;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+
+.my-rank-banner__rank {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--ink);
+  width: 34px;
+}
+
+.my-rank-banner__info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.my-rank-banner__name {
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.my-rank-banner__tag {
+  font-size: 12px;
+  font-weight: 800;
+  background: var(--ink);
+  color: #fff;
+  padding: 1px 5px;
+  border-radius: 6px;
+  text-transform: uppercase;
+}
+
+.my-rank-banner__stats {
+  font-size: 12px;
+  color: #4b5563;
+}
+
+.my-rank-banner__pts {
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.my-rank-banner__hint {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 6px;
+}
+
+.leaderboard-loading {
+  position: relative;
+  min-height: 40vh;
+}
+
+.leaderboard-note {
+  margin: 16px 0;
+  padding: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.leaderboard-note .btn {
+  margin-top: 12px;
+}

@@ -12,14 +12,25 @@ export function ConfirmReset({ onConfirm, onCancel }: { readonly onConfirm: () =
 
   return (
     <div className="backdrop" onClick={onCancel}>
-      <div className="detail confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="detail confirm"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="confirm-title"
+        aria-describedby="confirm-text"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="detail__body">
           <h2 id="confirm-title">Azzerare i progressi?</h2>
           <p id="confirm-text" className="detail__story">
             Cancelli i timbri, i risultati dei quiz e i punti salvati su questo telefono. Non si può annullare.
           </p>
-          <button ref={cancel} className="btn" type="button" onClick={onCancel}>Annulla</button>
-          <button className="btn btn--danger" type="button" onClick={onConfirm}>Azzera i progressi</button>
+          <button ref={cancel} className="btn" type="button" onClick={onCancel}>
+            Annulla
+          </button>
+          <button className="btn btn--danger" type="button" onClick={onConfirm}>
+            Azzera i progressi
+          </button>
         </div>
       </div>
     </div>
