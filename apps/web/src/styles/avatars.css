@@ -1,0 +1,93 @@
+/* Animated avatars. */
+
+/* Animated Character Avatars ("Omini") */
+.omino {
+  position: relative;
+  transition: transform 0.2s ease;
+  user-select: none;
+}
+
+.omino--animated .omino__head {
+  transform-origin: 32px 36px;
+  animation: omino-bob 3s ease-in-out infinite;
+}
+
+.omino--animated .omino__eyes {
+  transform-origin: 32px 30px;
+  animation: omino-blink 4s ease-in-out infinite;
+}
+
+.omino--animated .omino__glow {
+  animation: omino-glow 2s ease-in-out infinite alternate;
+}
+
+.omino--animated .omino__gem {
+  animation: omino-gem 1.8s ease-in-out infinite;
+}
+
+.omino--animated .omino__sprout {
+  transform-origin: 32px 20px;
+  animation: omino-sway 2.5s ease-in-out infinite alternate;
+}
+
+.omino--animated .omino__sparkle {
+  transform-origin: 32px 9px;
+  animation: omino-gem 1.5s ease-in-out infinite;
+}
+
+@keyframes omino-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes omino-blink {
+  0%,
+  94%,
+  98%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes omino-glow {
+  0% {
+    filter: drop-shadow(0 0 1px #facc15);
+    opacity: 0.8;
+  }
+
+  100% {
+    filter: drop-shadow(0 0 4px #facc15);
+    opacity: 1;
+  }
+}
+
+@keyframes omino-gem {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 1px #ef4444);
+  }
+
+  50% {
+    filter: drop-shadow(0 0 3px #fef08a);
+  }
+}
+
+@keyframes omino-sway {
+  0% {
+    transform: rotate(-5deg);
+  }
+
+  100% {
+    transform: rotate(5deg);
+  }
+}

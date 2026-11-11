@@ -1,0 +1,91 @@
+/* The 2D, recenter and compass buttons in the top-right corner of the map. */
+
+/* ========================================= */
+/* BLOCCO IN ALTO A DESTRA IN ORIZZONTALE    */
+/* Da sinistra a destra: [2D] [Mirino] [Bussola] */
+/* ========================================= */
+
+/* 1. Tasto 2D (il più a sinistra della fila destra) */
+.btn-2d {
+  position: absolute !important;
+  right: 116px;
+  /* 12 (margine) + 44 (bussola) + 8 (gap) + 44 (mirino) + 8 (gap) */
+  top: max(12px, env(safe-area-inset-top));
+  z-index: 20;
+}
+
+/* 2. Tasto Mirino Posizione Nativo (Generato da MapView) - Al Centro */
+.recenter {
+  position: absolute !important;
+  right: 64px;
+  /* 12 (margine) + 44 (bussola) + 8 (gap) */
+  top: max(12px, env(safe-area-inset-top)) !important;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 20;
+  color: var(--ink);
+}
+
+.recenter:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.recenter[aria-pressed="true"] {
+  background: #eef0fb;
+  color: var(--puck);
+}
+
+.recenter svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+/* 3. Tasto Bussola Nativo (Generato da MapView) - Estrema Destra */
+.compass {
+  position: absolute !important;
+  right: 12px;
+  top: max(12px, env(safe-area-inset-top)) !important;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: #fff !important;
+  border: 2px solid var(--ink) !important;
+  box-shadow: 0 2px 0 var(--ink) !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 20;
+}
+
+.compass:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--ink) !important;
+}
+
+.compass[aria-pressed="true"] {
+  background: #eef0fb !important;
+}
+
+.compass svg {
+  width: 36px;
+  height: 36px;
+  display: block;
+}
+
+.compass__needle {
+  transform-origin: 18px 18px;
+  transition: transform 0.2s ease-out;
+}

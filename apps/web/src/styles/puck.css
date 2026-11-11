@@ -1,0 +1,99 @@
+/* The player's position on the map. */
+
+/* Location puck */
+.puck {
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.puck__beam {
+  position: absolute;
+  left: -80px;
+  top: -80px;
+  width: 160px;
+  height: 160px;
+  transition: transform 0.45s ease;
+}
+
+.puck__pulse {
+  position: absolute;
+  left: -32px;
+  top: -32px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgb(var(--puck-rgb) / 0.22);
+  animation: puck-pulse 2.4s cubic-bezier(0.1, 0.8, 0.3, 1) infinite;
+}
+
+.puck__halo {
+  position: absolute;
+  left: -18px;
+  top: -18px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgb(var(--puck-rgb) / 0.12);
+  border: 1px solid rgb(var(--puck-rgb) / 0.25);
+}
+
+.puck__dot {
+  position: absolute;
+  left: -11px;
+  top: -11px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #6b86f0 0, var(--puck) 55%, #2b3a8c 100%);
+  border: 3px solid #fff;
+  box-shadow:
+    0 0 0 1px rgb(var(--puck-rgb) / 0.25),
+    0 3px 8px rgb(var(--puck-rgb) / 0.45),
+    0 2px 4px rgba(17, 24, 39, 0.25);
+}
+
+@keyframes puck-pulse {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+
+  70%,
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    transition: none;
+  }
+
+  .poi--active .poi__disc {
+    transform: none;
+  }
+
+  .puck__pulse {
+    animation: none;
+    opacity: 0.3;
+  }
+
+  .puck__beam,
+  .compass__needle {
+    transition: none;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
