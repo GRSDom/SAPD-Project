@@ -47,3 +47,15 @@ Patterns applied: **pull-based deployment** (the server converges to what the re
 - **Images are multi-architecture (amd64 and arm64)**, so the same tag runs on an x86 VM, an Arm VM and the Macs; the price is a slower CI build under emulation. The PostGIS and Caddy images are multi-architecture too.
 - **Not decided or not done yet:** the restore procedure is written ([docs/deploy/azure.md](../deploy/azure.md)) but has not been rehearsed; a Content-Security-Policy (MapLibre needs workers and blob URLs, so it has to be tested); rate limiting and CORS in the API (ADR 0008 lists them as open); monitoring and alerts; schema migrations (the tables are created on first use); a staging environment; and region availability, to be checked in the portal because student subscriptions can restrict regions and sizes.
 - **Not run on Azure:** the compose overlay, the Caddyfile and the backup script were validated locally (the merged Compose configuration, Caddy's own `validate`, a real dump of a throwaway PostGIS container); the VM, the DNS name, the certificate and the deploy job have not been exercised.
+
+## Amendment 2026-11-11: the game's own address
+
+The Azure DNS name always carries the region (`sapd-lucera.spaincentral.cloudapp.azure.com`). The team registered `artdexapp.tech` with the free `.TECH` offer of the GitHub Student Developer Pack, valid for one year, which covers the course and the beta data retention up to 28/02/2027. The game is now at **`game.artdexapp.tech`**: an `A` record at Name.com points it at the VM's static public IP.
+
+- **Configuration.**
+  - `SITE_ADDRESS` lists both host names. Caddy obtains a certificate for each one.
+  - `CANONICAL_HOST` names the address players use. Page loads arriving at the other host (`Sec-Fetch-Mode: navigate`) get a 308 redirect to it.
+- **Why only page loads are redirected.** An app installed from the old address runs from its service worker cache. Redirecting its `/api` calls would break them, because the API sends no CORS headers. Redirecting `sw.js` would stop its updates, because a service worker script must not be redirected. So everything except page loads is still served on the old host, until each player reinstalls from the new address.
+- **For players.** A new address is a new origin for the browser. Installing from it means a new app, a new login and a new local store. The progress comes back from the server (ADR 0005 amendment of 2026-11-11), except for facts that were never sent.
+- **Renewal.** The free year ends in November 2027. Renew the domain, or switch `CANONICAL_HOST` back to the Azure name.
+

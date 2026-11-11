@@ -2,7 +2,7 @@
 
 Versione italiana della [checklist in inglese](field-test.md), da usare sul posto. Va compilata durante il giro e riportata nel repository (o mandata al team) alla fine.
 
-Sito: **https://sapd-lucera.spaincentral.cloudapp.azure.com**
+Sito: **https://game.artdexapp.tech**
 
 ## Prima di partire
 

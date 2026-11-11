@@ -144,7 +144,7 @@ Una scelta importante (una nuova libreria, un modello dei dati, una nuova regola
    ```
    GitHub esegue la CI (`check` e `docker`); devono essere entrambi verdi.
 7. **Revisione**: approva l'altro membro del team (non puoi approvare la tua pull request). Rispondi ai commenti e fai push delle correzioni sullo stesso ramo.
-8. **Merge** (squash) quando è approvata e verde. **Il merge è già il deploy**: GitHub costruisce le immagini e nel giro di una decina di minuti il server le scarica da solo (ADR 0009). Dopo qualche minuto controlla https://sapd-lucera.spaincentral.cloudapp.azure.com. Se hai cambiato `docker-compose*.yml`, `deploy/` o il `Caddyfile`, avvisa Domenico: quei file si copiano sul server a mano.
+8. **Merge** (squash) quando è approvata e verde. **Il merge è già il deploy**: GitHub costruisce le immagini e nel giro di una decina di minuti il server le scarica da solo (ADR 0009). Dopo qualche minuto controlla https://game.artdexapp.tech. Se hai cambiato `docker-compose*.yml`, `deploy/` o il `Caddyfile`, avvisa Domenico: quei file si copiano sul server a mano.
 
 Tieni le pull request piccole e su un argomento solo: l'altro le deve rivedere, e potreste lavorare su parti diverse nello stesso momento.
 
@@ -162,7 +162,7 @@ Un assistente in chat che non vede il repository inventa cose che non si incastr
 
 Il browser dà la posizione solo su HTTPS o su `localhost`, quindi `http://<ip-del-mac>:5173` non avrà il GPS. Due strade:
 
-- **Produzione**: dopo il merge, apri https://sapd-lucera.spaincentral.cloudapp.azure.com sul telefono.
+- **Produzione**: dopo il merge, apri https://game.artdexapp.tech sul telefono.
 - **Il tuo ramo, prima del merge**: servi la build di produzione e apri un tunnel HTTPS temporaneo:
   ```bash
   npm run build -w @sapd/web && npm run preview -w @sapd/web      # http://localhost:4173, lascialo acceso

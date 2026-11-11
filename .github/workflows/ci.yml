@@ -29,5 +29,5 @@ jobs:
       - run: docker compose build
       - name: The production overlay still resolves (ADR 0009)
         run: |
-          GHCR_OWNER=owner SITE_ADDRESS=example.test JWT_ACCESS_SECRET=x JWT_REFRESH_SECRET=x \
+          GHCR_OWNER=owner SITE_ADDRESS=example.test CANONICAL_HOST=example.test JWT_ACCESS_SECRET=x JWT_REFRESH_SECRET=x \
             docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet

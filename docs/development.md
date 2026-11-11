@@ -144,7 +144,7 @@ A significant choice (a new library, a data model, a new rule with trade-offs) g
    ```
    GitHub runs the CI (`check` and `docker`); both must be green.
 7. **Review**: the other teammate approves (you cannot approve your own pull request). Answer the comments, push fixes to the same branch.
-8. **Merge** (squash) once approved and green. **That is the deploy**: GitHub builds the images, and within about ten minutes the server picks them up by itself (ADR 0009). Check https://sapd-lucera.spaincentral.cloudapp.azure.com after a few minutes. If you changed `docker-compose*.yml`, `deploy/` or the `Caddyfile`, tell Domenico: those files are copied to the server by hand.
+8. **Merge** (squash) once approved and green. **That is the deploy**: GitHub builds the images, and within about ten minutes the server picks them up by itself (ADR 0009). Check https://game.artdexapp.tech after a few minutes. If you changed `docker-compose*.yml`, `deploy/` or the `Caddyfile`, tell Domenico: those files are copied to the server by hand.
 
 Keep pull requests small and about one thing: the other person reviews them, and the two of you may be editing different parts at the same time.
 
@@ -162,7 +162,7 @@ A chat assistant that cannot see the repository will invent things that do not f
 
 The browser gives the position only over HTTPS or on `localhost`, so `http://<your-mac-ip>:5173` will not get the GPS. Two ways:
 
-- **Production**: after the merge, open https://sapd-lucera.spaincentral.cloudapp.azure.com on the phone.
+- **Production**: after the merge, open https://game.artdexapp.tech on the phone.
 - **Your branch, before merging**: serve the production build and open a temporary HTTPS tunnel:
   ```bash
   npm run build -w @sapd/web && npm run preview -w @sapd/web      # http://localhost:4173, keep it running
