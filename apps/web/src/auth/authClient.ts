@@ -11,6 +11,8 @@ export interface Player {
   avatarId?: string;
   introSeen?: boolean;
   securityQuestion?: string;
+  /** False for accounts that sign in with Google only (ADR 0011): no password to change or confirm. */
+  hasPassword?: boolean;
 }
 
 export interface AuthTokens {
@@ -268,11 +270,35 @@ export async function apiChangePassword(oldPass: string, newPass: string): Promi
   });
 }
 
-/** Deletes the account and all its data after the password is confirmed. */
-export async function apiDeleteAccount(password: string): Promise<{ success: boolean }> {
-  return authedPost("/auth/delete-account", {
-    password,
-  });
+/**
+ * Deletes the account and all its data. An account with a password confirms with it; one that signs
+ * in with Google only confirms by typing its email (ADR 0011).
+ */
+export async function apiDeleteAccount(confirmation: { password: string } | { confirmEmail: string }): Promise<{ success: boolean }> {
+  return authedPost("/auth/delete-account", confirmation);
+}
+
+/** Public settings of the login page: the Google client id, or null when sign-in with Google is off. */
+export async function apiAuthConfig(): Promise<{ googleClientId: string | null }> {
+  return request<{ googleClientId: string | null }>("GET", "/auth/config");
+}
+
+/** A first Google sign-in: the player chooses a nickname and accepts the privacy notice, then signs in again. */
+export interface GoogleProfileNeeded {
+  readonly needsProfile: true;
+  readonly suggestedNickname: string;
+}
+
+/**
+ * Signs in with the ID token from Google Identity Services (ADR 0011). On the first sign-in the
+ * server answers with `needsProfile`; the same token is then sent again with the nickname and the
+ * accepted privacy notice version.
+ */
+export async function apiGoogleSignIn(credential: string, profile?: { nickname: string; privacyVersion: string }): Promise<AuthTokens | GoogleProfileNeeded> {
+  const answer = await apiCall<AuthTokens | GoogleProfileNeeded>("/auth/google", { credential, ...profile });
+  if ("needsProfile" in answer) return answer;
+  saveTokens(answer);
+  return answer;
 }
 
 async function apiRefresh(): Promise<AuthTokens> {
@@ -321,6 +347,7 @@ export async function restoreSession(): Promise<Player | null> {
       email: typeof payload?.["email"] === "string" ? payload["email"] : (cached?.email ?? ""),
       avatarId: typeof payload?.["avatarId"] === "string" ? payload["avatarId"] : cached?.avatarId,
       introSeen: typeof payload?.["introSeen"] === "boolean" ? payload["introSeen"] : cached?.introSeen,
+      hasPassword: typeof payload?.["hasPassword"] === "boolean" ? payload["hasPassword"] : cached?.hasPassword,
     } as Player;
   }
 

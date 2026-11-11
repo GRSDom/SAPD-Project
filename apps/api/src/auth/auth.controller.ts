@@ -1,6 +1,6 @@
-import { BadRequestException, Body, Controller, HttpCode, Post, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, HttpCode, Post, UseGuards } from "@nestjs/common";
 
-import type { AuthTokens } from "./auth.types.js";
+import type { AuthTokens, GoogleProfileNeeded } from "./auth.types.js";
 import { AuthService } from "./auth.service.js";
 import { CurrentPlayer, JwtAuthGuard, type AuthenticatedPlayer } from "./jwt-auth.guard.js";
 import { Throttle } from "@nestjs/throttler";
@@ -38,8 +38,21 @@ interface ChangePassBody {
 }
 
 interface DeleteAccBody {
-  password: unknown;
+  /** Accounts with a password confirm with it. */
+  password?: unknown;
+  /** Accounts that sign in with Google only confirm by typing their email (ADR 0011). */
+  confirmEmail?: unknown;
 }
+
+interface GoogleBody {
+  /** The ID token from Google Identity Services. */
+  credential: unknown;
+  /** Only on the first sign-in, after the player chose a nickname and accepted the notice. */
+  nickname?: unknown;
+  privacyVersion?: unknown;
+}
+
+const optionalString = (value: unknown): string | undefined => (typeof value === "string" && value.trim() !== "" ? value.trim() : undefined);
 
 function requireString(value: unknown, field: string): string {
   if (typeof value !== "string" || value.trim() === "") {
@@ -164,9 +177,31 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @HttpCode(200)
   async deleteAccount(@Body() body: DeleteAccBody, @CurrentPlayer() player: AuthenticatedPlayer): Promise<{ success: boolean }> {
-    await this.auth.deleteAccount(player.id, requireString(body.password, "password"));
+    const password = optionalString(body.password);
+    const confirmEmail = optionalString(body.confirmEmail);
+    if (!password && !confirmEmail) throw new BadRequestException("password è obbligatorio");
+    await this.auth.deleteAccount(player.id, password, confirmEmail);
 
     return { success: true };
+  }
+
+  /** Public settings the login page needs: the Google client id, or null when sign-in with Google is off. */
+  @Get("config")
+  config(): { googleClientId: string | null } {
+    return { googleClientId: process.env["GOOGLE_CLIENT_ID"] || null };
+  }
+
+  @Post("google")
+  @Throttle(CREDENTIALS_LIMIT)
+  @HttpCode(200)
+  async google(@Body() body: GoogleBody): Promise<AuthTokens | GoogleProfileNeeded> {
+    const credential = requireString(body.credential, "credential");
+    const nickname = optionalString(body.nickname);
+    if (!nickname) return this.auth.googleSignIn(credential);
+    if (nickname.length < 2 || nickname.length > 20) throw new BadRequestException("Il nickname deve avere da 2 a 20 caratteri");
+    const privacyVersion = requireString(body.privacyVersion, "privacyVersion");
+    if (privacyVersion.length > 20) throw new BadRequestException("privacyVersion non valida");
+    return this.auth.googleSignIn(credential, { nickname, privacyVersion });
   }
 
   @Post("refresh")

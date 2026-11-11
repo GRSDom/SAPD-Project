@@ -146,7 +146,8 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
       if (delEmail.trim().toLowerCase() !== player.email.toLowerCase()) {
         throw new Error("L'email non corrisponde a quella del tuo account.");
       }
-      await apiDeleteAccount(delPass);
+      // A Google-only account has no password: typing the account's email is the confirmation (ADR 0011).
+      await apiDeleteAccount(player.hasPassword === false ? { confirmEmail: delEmail } : { password: delPass });
       setDelMsg({ type: "success", text: "Account eliminato per sempre. Arrivederci!" });
       // Non togliamo isSaving qui, perché il redirect al logout interromperà tutto tra 2 secondi
       setTimeout(() => onLogout(), 2000);
@@ -299,67 +300,74 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
       </section>
 
       {/* SEZIONE 3: SICUREZZA E PASSWORD */}
-      <section className="profile-section">
-        <h2 className="view__section">Sicurezza · Cambia Password</h2>
-        <form className="profile-form" onSubmit={handleChangePassword}>
-          <div className="form-group">
-            <label htmlFor="profile-old-password">Password attuale</label>
-            <input
-              id="profile-old-password"
-              type="password"
-              autoComplete="current-password"
-              className="input-text"
-              value={oldPassword}
-              onChange={(e) => setOldPassword(e.target.value)}
-              required
-              disabled={isSaving}
-            />
-          </div>
-          <div className="form-group">
-            <label htmlFor="profile-new-password">Nuova password</label>
-            <input
-              id="profile-new-password"
-              type="password"
-              autoComplete="new-password"
-              aria-describedby="profile-new-password-help"
-              className="input-text"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              required
-              disabled={isSaving}
-            />
-            <p className="help" id="profile-new-password-help">
-              Almeno 8 caratteri, con almeno una lettera e un numero.
-            </p>
-          </div>
-          <div className="form-group">
-            <label htmlFor="profile-confirm-password">Conferma la nuova password</label>
-            <input
-              id="profile-confirm-password"
-              type="password"
-              autoComplete="new-password"
-              className="input-text"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-              disabled={isSaving}
-            />
-          </div>
-
-          {passwordMsg && (
-            <div
-              role={passwordMsg.type === "success" ? "status" : "alert"}
-              className={`feedback ${passwordMsg.type === "success" ? "feedback--success" : "feedback--error"}`}
-            >
-              {passwordMsg.text}
+      {player.hasPassword === false ? (
+        <section className="profile-section">
+          <h2 className="view__section">Sicurezza</h2>
+          <p className="help">Entri con Google: la password e il recupero sono quelli del tuo account Google.</p>
+        </section>
+      ) : (
+        <section className="profile-section">
+          <h2 className="view__section">Sicurezza · Cambia Password</h2>
+          <form className="profile-form" onSubmit={handleChangePassword}>
+            <div className="form-group">
+              <label htmlFor="profile-old-password">Password attuale</label>
+              <input
+                id="profile-old-password"
+                type="password"
+                autoComplete="current-password"
+                className="input-text"
+                value={oldPassword}
+                onChange={(e) => setOldPassword(e.target.value)}
+                required
+                disabled={isSaving}
+              />
             </div>
-          )}
+            <div className="form-group">
+              <label htmlFor="profile-new-password">Nuova password</label>
+              <input
+                id="profile-new-password"
+                type="password"
+                autoComplete="new-password"
+                aria-describedby="profile-new-password-help"
+                className="input-text"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+                disabled={isSaving}
+              />
+              <p className="help" id="profile-new-password-help">
+                Almeno 8 caratteri, con almeno una lettera e un numero.
+              </p>
+            </div>
+            <div className="form-group">
+              <label htmlFor="profile-confirm-password">Conferma la nuova password</label>
+              <input
+                id="profile-confirm-password"
+                type="password"
+                autoComplete="new-password"
+                className="input-text"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+                disabled={isSaving}
+              />
+            </div>
 
-          <button type="submit" className="btn btn--ghost" disabled={isSaving}>
-            Aggiorna Password
-          </button>
-        </form>
-      </section>
+            {passwordMsg && (
+              <div
+                role={passwordMsg.type === "success" ? "status" : "alert"}
+                className={`feedback ${passwordMsg.type === "success" ? "feedback--success" : "feedback--error"}`}
+              >
+                {passwordMsg.text}
+              </div>
+            )}
+
+            <button type="submit" className="btn btn--ghost" disabled={isSaving}>
+              Aggiorna Password
+            </button>
+          </form>
+        </section>
+      )}
 
       <section className="profile-section">
         <button type="button" className="btn btn--ghost" onClick={() => setShowPrivacy(true)}>
@@ -420,19 +428,21 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
                 disabled={isSaving}
               />
             </div>
-            <div className="form-group">
-              <label htmlFor="profile-del-password">Password</label>
-              <input
-                id="profile-del-password"
-                type="password"
-                autoComplete="current-password"
-                className="input-text"
-                value={delPass}
-                onChange={(e) => setDelPass(e.target.value)}
-                required
-                disabled={isSaving}
-              />
-            </div>
+            {player.hasPassword !== false && (
+              <div className="form-group">
+                <label htmlFor="profile-del-password">Password</label>
+                <input
+                  id="profile-del-password"
+                  type="password"
+                  autoComplete="current-password"
+                  className="input-text"
+                  value={delPass}
+                  onChange={(e) => setDelPass(e.target.value)}
+                  required
+                  disabled={isSaving}
+                />
+              </div>
+            )}
             <button type="submit" className="btn btn--ghost" disabled={isSaving}>
               Verifica Credenziali
             </button>

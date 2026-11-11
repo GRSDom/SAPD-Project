@@ -20,6 +20,7 @@
     "@nestjs/throttler": "^6.7.1",
     "@sapd/game-core": "*",
     "bcrypt": "^6.0.0",
+    "jose": "6.2.17",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",

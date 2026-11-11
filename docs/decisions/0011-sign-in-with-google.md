@@ -1,0 +1,61 @@
+# 0011 – Sign in with Google
+
+- **Status:** proposed
+- **Date:** 2026-11-11
+- **Deciders:** project team
+
+## Context
+
+[ADR 0008](0008-authentication.md) gives every player an email and password account. A password reset goes through a security question. The ADR lists three open weaknesses:
+
+- the reset reveals whether an email is registered;
+- there is no per-account lockout;
+- refresh tokens cannot be revoked.
+
+For the beta in Lucera, testers mostly use phones that already have a Google account. Asking them for a new password and a security question is also the slowest step of the first visit.
+
+The rest of the system must not change. The session is ours: a 15-minute access token and a 7-day refresh token. The offline behaviour, the sync and the restore of the progress ([ADR 0005](0005-offline-sync-and-conflict-handling.md)) all rest on that session.
+
+## Options considered
+
+1. **OAuth authorization-code flow with redirects.** It needs a client secret on the server, a callback route and state handling. The page leaves the app, and the PWA loses its place when the redirect comes back.
+2. **An identity provider service (Firebase Auth, Auth0).** It would replace our session with theirs, and change the offline and sync code. It is another processor of personal data and another account to manage.
+3. **Google Identity Services with an ID token (chosen).** Google's button runs in the page. It returns a signed ID token (a JWT) that the server verifies with Google's public keys. The server then issues its own tokens, exactly as after a password login.
+4. **Sign in with Apple.** It is technically the same as option 3, but it needs the Apple Developer Program ($99 a year), a Services ID and a domain verification file. Apple's "offer Apple if you offer Google" rule applies to App Store apps, not to a PWA. Postponed until there is a native app.
+
+## Decision
+
+Option 3, next to email and password, which remain.
+
+- **Server** (`apps/api/src/auth`):
+  - `GoogleTokenVerifier` is a port, and `googleTokenVerifier` its adapter with `jose`. The adapter checks the signature against Google's published keys, the issuer, the audience (`GOOGLE_CLIENT_ID`) and the expiry, and requires `email_verified`.
+  - `POST /auth/google { credential, nickname?, privacyVersion? }` (rate limit as login) handles three cases:
+    - a Google account already known by its `sub` signs straight in;
+    - otherwise, the player with the same verified email gets the Google account linked;
+    - otherwise, the answer is `needsProfile` with a nickname suggested from the Google name. The client sends the same token again with the chosen nickname and the accepted privacy notice version, and the account is created with no password and no security question.
+  - Every path ends in the same `tokensFor(player)` as a password login. The tokens now also carry `hasPassword`.
+  - `GET /auth/config` gives the login page the client id. With `GOOGLE_CLIENT_ID` empty, sign-in with Google is off and the API answers 503 to `/auth/google`.
+- **Data:** `players.google_sub` (unique when present), and `password_hash` becomes nullable. A passwordless account cannot log in with a password, has no password to change, and confirms its deletion by typing its email.
+- **Client:**
+  - `GoogleSignIn` loads Google's script only on the login page, only when a client id is configured and the device is online, and draws Google's own button.
+  - `GoogleProfileForm` asks a first-time player for the nickname, which is public in the ranking, and for the privacy consent, with the same `ConsentField` as the registration.
+  - The profile hides the password forms for passwordless accounts.
+- **Privacy notice** (version `2026-11-11b`): it now says what Google tells us (email, name, account id, and never the password), and that only the login page loads Google's button.
+
+**Patterns:**
+
+- **Ports and adapters**: the token verifier, with a local key set in the tests.
+- **Strategy**: password or Google credential to prove identity, followed by one token issuance.
+- **Federated identity** for authentication only: the session stays ours.
+
+## Consequences
+
+- **Easier:** the offline and sync behaviour are unchanged, because after the sign-in the tokens are the usual ones. Players who use Google have no password to forget, and avoid the security-question reset with its weaknesses.
+- **Linking by email trusts Google's `email_verified`.** Someone who controls an email verified at Google gets the account registered with that email. This is the usual behaviour of "Sign in with Google", and it is why an unverified email is refused.
+- **Third party:** Google's script runs on the login page, and Google learns that the player uses ArtDex when the player signs in with it. The notice says so.
+- **Setup:** an OAuth client in the Google Cloud Console (web application). Its authorised JavaScript origins must list `https://game.artdexapp.tech`, plus `http://localhost` and `http://localhost:5173` for development. No redirect URI and no secret are needed.
+- **Tests:**
+  - the verifier: a valid token; the wrong audience, issuer or expiry; an unverified email; a foreign key;
+  - `googleSignIn`: a new player through the profile step, a known account, linking by email, an invalid token, a taken nickname, the feature off;
+  - deletion of a passwordless account.
+- **Not done:** revoking refresh tokens (still open from ADR 0008); unlinking Google from an account; Apple.
