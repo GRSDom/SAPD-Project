@@ -23,13 +23,14 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
       manifest: {
-        name: "SAPD Heritage Game",
-        short_name: "Heritage",
+        name: "ArtDex · Lucera",
+        short_name: "ArtDex",
         display: "standalone",
         // The compass maths assumes the phone is held upright (ADR 0006).
         orientation: "portrait",
         start_url: "/",
-        theme_color: "#0f766e",
+        // The ink of the interface (--ink in styles/base.css), so the installed app and the page match.
+        theme_color: "#2b3a8c",
         background_color: "#ffffff",
         // PWA icons: square, 192 and 512 px
         icons: [

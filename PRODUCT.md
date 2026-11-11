@@ -41,7 +41,8 @@ Play happens by being at the place, and the game keeps working when the network 
 - Decided: the client is an installable PWA (React, Vite); the rules live in a framework-free `game-core` package, so the interface only shows state and calls use cases (ADR 0002).
 - Decided (2026-10-21, see `docs/project-brief.md`): playing and downloaded content work offline; leaderboard, team challenges and content updates need connectivity; the device matches the geofence and unlocks, the server accepts or rejects at sync; raw positions never leave the device; anti-cheating is out of scope for the demo.
 - Location is personal data: the interface asks for the position only when it is needed and does not expose raw coordinates.
-- Undecided: the target city and the initial set of POIs; how teams form and what team challenges are; whether editors exist; the product name (the manifest name "SAPD Heritage Game" is a placeholder).
+- Decided (2026-11-11): the product name is **ArtDex** (logo, page title, installed app).
+- Undecided: the target city and the initial set of POIs; how teams form and what team challenges are; whether editors exist; which places make up the loop.
 
 ## Evidence on Hand
 
