@@ -92,13 +92,25 @@ Day to day:
 ## 7. Backups
 
 1. On the VM check that the first dump exists and is not empty: `ls -l /var/backups/sapd`. **A dump of about 20 bytes is an empty archive** (a failed `pg_dump` that was stored anyway: this happened once, when the stack restarted while the dump ran; `backup.sh` now writes to a file first, checks that the dump is complete and retries). Delete such a file, and read `docker logs <project>-backup-1` for `backup FAILED` lines.
-2. Off-VM copy: in the portal create a **Storage account** (Standard, LRS, same region, 5 GB are free) with a **private** container `sapd-backups`. Create a **SAS token for that container with only "Create" and "Write"**, short expiry (renew it every few months), and keep the full URL (`https://<account>.blob.core.windows.net/sapd-backups?<token>`).
-3. On the VM: `crontab -e` and add
+2. **Off-VM copy (in place since 2026-11-11).**
+   - **Storage account:** `sapdbackups9b81` (resource group `SAPD-RG`, Spain Central, Standard LRS, no public access, HTTPS and TLS 1.2 only), with the private container `sapd-backups`.
+   - **Retention:** a lifecycle rule deletes each copy 14 days after upload, like the dumps on the VM, as the privacy notice promises (ADR 0008).
+   - **Permission:** the VM writes with a container SAS that allows only **create** and **write**. With it, listing, reading and deleting answer 403, so someone who got into the VM could not read or wipe the copies. The SAS is in `/etc/sapd/backup-upload.env` (root only, `BACKUP_BLOB_URL='…'`). It is never in the repository. **It expires on 2027-05-11.**
+3. **Schedule.** `/etc/cron.d/sapd-backup-upload` runs `deploy/azure-backup-upload.sh` as root every night at 03:30. It runs as root because `/var/backups/sapd` belongs to root and the script marks each uploaded dump with a `.uploaded` file. The log is `/var/log/sapd-backup.log`. The first run uploaded the 8 dumps then on the VM, and the sizes match the originals.
+4. **Renewing the SAS** before it expires: with `az login` on a computer,
    ```
-   30 3 * * * BACKUP_BLOB_URL='<the container URL with the SAS token>' /opt/sapd/deploy/azure-backup-upload.sh >> /var/log/sapd-backup.log 2>&1
+   KEY=$(az storage account keys list -g SAPD-RG -n sapdbackups9b81 --query "[0].value" -o tsv)
+   SAS=$(az storage container generate-sas --account-name sapdbackups9b81 --account-key "$KEY" --name sapd-backups \
+         --permissions cw --expiry <YYYY-MM-DD>T00:00Z --https-only -o tsv)
+   printf "BACKUP_BLOB_URL='https://sapdbackups9b81.blob.core.windows.net/sapd-backups?%s'\n" "$SAS" \
+     | ssh sapd-azure 'sudo sh -c "umask 077; cat > /etc/sapd/backup-upload.env"'
    ```
-   Make the log writable (`sudo touch /var/log/sapd-backup.log && sudo chown sapd /var/log/sapd-backup.log`).
-4. **Rehearse a restore once** on your computer with a downloaded dump: start `docker compose up db`, then `gunzip -c sapd-<stamp>.sql.gz | docker compose exec -T db psql -U sapd -d sapd`. A backup that was never restored is not a backup.
+   Then update the expiry date in `/etc/cron.d/sapd-backup-upload` and in this page.
+5. **Restore.**
+   - **Rehearsed on 2026-11-11** on the VM: the latest dump was restored into a temporary database in the same PostgreSQL. All 4 accounts came back and the facts table was there (empty: nobody had played in production yet). The temporary database was then dropped.
+   - **To restore for real:**
+     1. Download the dump: `az storage blob download --account-name sapdbackups9b81 --auth-mode key -c sapd-backups -n <dump> -f <dump>`, or take it from `/var/backups/sapd`.
+     2. Load it: `gunzip -c <dump> | docker exec -i sapd-db-1 sh -c 'psql -U "$POSTGRES_USER" -d sapd'`. The dumps use `--clean --if-exists`, so they replace the existing tables.
 
 ## What to tell Claude (no secrets)
 
