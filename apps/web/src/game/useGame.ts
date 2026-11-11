@@ -55,15 +55,15 @@ function storeFor(playerId: string): LocalStore {
   return store;
 }
 
-export type LocationSource = "gps" | "demo";
-
 export interface GameState {
-  readonly source: LocationSource | undefined;
+  /** Whether the position is being watched: it starts only when the player agrees (or already did). */
+  readonly locating: boolean;
   readonly ready: boolean;
   readonly saveError: boolean;
   readonly reset: () => Promise<void>;
   readonly sync: { readonly status: "idle" | "syncing" | "offline"; readonly pending: number; readonly refused: number };
-  readonly startLocation: (source?: LocationSource) => void;
+  /** Starts watching the position, or tries again after an error. */
+  readonly startLocation: () => void;
   readonly locationError: LocationErrorReason | undefined;
   readonly accuracyMeters: number | undefined;
   readonly uncertain: boolean;
@@ -91,7 +91,7 @@ const WATCH_OPTIONS = { maxAccuracyMeters: DEFAULT_MAX_ACCURACY_METERS, exitMarg
 
 /** The game for the logged-in player `playerId`: the same id the server stores the facts under. */
 export function useGame(playerId: string): GameState {
-  const [source, setSource] = useState<LocationSource>("gps");
+  const [locating, setLocating] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [fix, setFix] = useState<LocationFix>();
   const [locationError, setLocationError] = useState<LocationErrorReason>();
@@ -117,7 +117,7 @@ export function useGame(playerId: string): GameState {
     setHeading(degrees);
   }, []);
 
-  const startLocation = useCallback((next: LocationSource = "gps") => {
+  const startLocation = useCallback(() => {
     void browserHeading.enable().then(setCompassOn);
     compassRef.current = undefined;
     movementRef.current = undefined;
@@ -125,15 +125,12 @@ export function useGame(playerId: string): GameState {
     fixRef.current = undefined;
     setLocationError(undefined);
     setInRangeId(undefined);
-    setSource(next);
+    setLocating(true);
     setAttempt((n) => n + 1);
   }, []);
 
   useEffect(() => {
-    if (!source) return;
-    // Di default usa esclusivamente la posizione GPS reale.
-    // In sviluppo, per riattivare il percorso demo simulato:
-    // const base: LocationProvider = source === "demo" ? simulatedLocation(luceraDemoRoute(10), 500) : browserLocation;
+    if (!locating) return;
     const base: LocationProvider = browserLocation;
     const fixListeners = new Set<(f: LocationFix) => void>();
     const stopBase = base.watch(
@@ -174,15 +171,15 @@ export function useGame(playerId: string): GameState {
       stopView();
       stopBase();
     };
-  }, [source, attempt, showHeading]);
+  }, [locating, attempt, showHeading]);
 
   useEffect(() => {
-    if (!compassOn || source !== "gps") return;
+    if (!compassOn || !locating) return;
     return browserHeading.watch((degrees) => {
       compassRef.current = { degrees, atMs: systemClock.now().getTime() };
       showHeading(degrees);
     });
-  }, [compassOn, source, showHeading]);
+  }, [compassOn, locating, showHeading]);
 
   useEffect(() => {
     let cancelled = false;
@@ -293,7 +290,7 @@ export function useGame(playerId: string): GameState {
 
   return useMemo(
     () => ({
-      source,
+      locating,
       ready: loaded,
       saveError,
       reset,
@@ -319,7 +316,7 @@ export function useGame(playerId: string): GameState {
       answer,
     }),
     [
-      source,
+      locating,
       loaded,
       saveError,
       reset,

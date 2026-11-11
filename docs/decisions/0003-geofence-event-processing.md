@@ -58,3 +58,33 @@ Not decided by evidence: both numbers are **starting values to tune in a field w
 Still open: a crossing that happens **between two fixes** is not detected (the paper of Nguyen and Krumm shows this is the main failure with sparse fixes, `docs/sota/notes/nguyen2022reliable.md`); the on-device compass heading; behaviour with the screen off (a PWA cannot keep reading the position).
 
 Verified with the browser's Geolocation API emulated in headless Chrome (permission granted and denied, accuracy 10 m and 80 m, an approach to 58 m and 82 m); **not yet tested on a real phone outdoors**.
+
+## Amendment 2026-11-11: asking for the position, and saying when there is none
+
+The UI audit of 2026-11-11 found three problems with the position:
+
+- **Cold prompt.** The browser asked for the position as soon as the app opened, on top of the mayor's tutorial.
+- **Denied position looked like weak GPS.** A player who denied the permission saw "Cerco la tua posizione… meglio all'aperto" forever, with no cause and no way out.
+- **Fake puck.** Without a fix, the map drew "La tua posizione" at a fixed point in the old town.
+
+**Decision:**
+
+- **The position starts only after an explanation.** `useGame` no longer watches the position on mount (`locating` starts false). After the tutorial, `LocationPrompt` explains in one screen why the game needs the position and that it stays on the phone, then starts it. It shows nothing when the permission is already granted, or when the player was already asked on this device: the browser remembers the answer. "Più tardi" is allowed.
+- **The map sheet names the problem and the way out**, from `locationError`:
+  - not started: "Attiva la posizione";
+  - denied: "Posizione non consentita", how to allow it, and "Riprova";
+  - unsupported: an insecure connection or a browser without geolocation;
+  - timeout or unavailable: the outdoor hint and "Riprova".
+- **No position, no puck.** The marker stays hidden until the first real fix.
+- **The sheet no longer re-announces every distance to a screen reader.** Only its title, which changes with the state, is a live region (audit finding P1-9).
+
+The old `LocationGate`, unused since the demo mode was removed, is replaced by `LocationPrompt`, which has no demo option.
+
+**Verified in Chrome:**
+
+1. No prompt during the tutorial; the explanation appears after it, with no puck on the map.
+2. "Più tardi" leaves "Attiva la posizione" in the sheet.
+3. A denied permission shows the cause and "Riprova".
+4. After allowing it, "Riprova" finds the place.
+5. A reload starts the position without the explanation.
+6. A browser that already granted the permission never sees the explanation.
