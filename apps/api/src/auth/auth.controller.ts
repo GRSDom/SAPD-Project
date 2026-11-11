@@ -12,6 +12,8 @@ interface RegisterBody {
   password: unknown;
   securityQuestion: unknown;
   securityAnswer: unknown;
+  /** The version of the privacy notice the player accepted (ADR 0008). */
+  privacyVersion: unknown;
 }
 
 interface LoginBody {
@@ -71,11 +73,14 @@ export class AuthController {
     const password = requireString(body.password, "password");
     const securityQuestion = requireString(body.securityQuestion, "securityQuestion");
     const securityAnswer = requireString(body.securityAnswer, "securityAnswer");
+    // No account without the accepted privacy notice: the client sends the version it showed.
+    const privacyVersion = requireString(body.privacyVersion, "privacyVersion");
+    if (privacyVersion.length > 20) throw new BadRequestException("privacyVersion non valida");
 
     validateEmail(email);
     validatePassword(password);
 
-    return this.auth.register(nickname, email.toLowerCase(), password, securityQuestion, securityAnswer);
+    return this.auth.register(nickname, email.toLowerCase(), password, securityQuestion, securityAnswer, privacyVersion);
   }
 
   @Post("login")

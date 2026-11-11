@@ -161,13 +161,21 @@ export function authedDelete(path: string): Promise<void> {
   return authed<void>("DELETE", path);
 }
 
-export async function apiRegister(nickname: string, email: string, password: string, securityQuestion?: string, securityAnswer?: string): Promise<AuthTokens> {
+export async function apiRegister(
+  nickname: string,
+  email: string,
+  password: string,
+  securityQuestion: string,
+  securityAnswer: string,
+  privacyVersion: string,
+): Promise<AuthTokens> {
   const t = (await apiCall("/auth/register", {
     nickname,
     email,
     password,
     securityQuestion,
     securityAnswer,
+    privacyVersion,
   })) as AuthTokens;
 
   saveTokens(t);

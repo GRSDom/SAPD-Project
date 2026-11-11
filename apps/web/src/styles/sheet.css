@@ -7,7 +7,8 @@
 .sheet {
   position: absolute;
   inset: auto 0 var(--tabbar) 0;
-  padding: 4px 16px max(14px, env(safe-area-inset-bottom));
+  /* It sits on the tab bar, which already keeps the home indicator area free. */
+  padding: 4px 16px 14px;
   background: #fff;
   border-radius: 18px 18px 0 0;
   box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.16);

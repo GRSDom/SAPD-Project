@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { AVATAR_LIST, AnimatedAvatar } from "./avatars";
 import { apiUpdateProfile, apiChangePassword, apiDeleteAccount, type Player } from "../auth/authClient";
-import { LoadingScreen } from "./LoadingScreen"; // <-- IMPORTAZIONE AGGIUNTA
+import { LoadingScreen } from "./LoadingScreen";
+import { PrivacyNotice } from "./PrivacyNotice";
 
 const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
@@ -21,6 +22,7 @@ interface Props {
 
 export function ProfileView({ player, playerPoints, stampedCount, quizCount, onUpdatePlayer, onLogout, logoutWarning }: Props) {
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   // Stato form dati personali
   const [nickname, setNickname] = useState(player.nickname || "");
   const [email, setEmail] = useState(player.email || "");
@@ -357,6 +359,13 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
             Aggiorna Password
           </button>
         </form>
+      </section>
+
+      <section className="profile-section">
+        <button type="button" className="btn btn--ghost" onClick={() => setShowPrivacy(true)}>
+          Informativa sulla privacy
+        </button>
+        {showPrivacy && <PrivacyNotice onClose={() => setShowPrivacy(false)} />}
       </section>
 
       {/* SEZIONE 4: ELIMINAZIONE E LOGOUT */}
