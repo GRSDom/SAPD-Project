@@ -58,3 +58,43 @@ Not decided by evidence: both numbers are **starting values to tune in a field w
 Still open: a crossing that happens **between two fixes** is not detected (the paper of Nguyen and Krumm shows this is the main failure with sparse fixes, `docs/sota/notes/nguyen2022reliable.md`); the on-device compass heading; behaviour with the screen off (a PWA cannot keep reading the position).
 
 Verified with the browser's Geolocation API emulated in headless Chrome (permission granted and denied, accuracy 10 m and 80 m, an approach to 58 m and 82 m); **not yet tested on a real phone outdoors**.
+
+## Amendment 2026-11-11: overlapping circles
+
+Two places can be closer than their radii: the cathedral and the diocesan museum are about 26 m apart, with 50 m circles. The interface offered "the last circle entered", so a player standing at the cathedral was offered the museum, and the cathedral could only be stamped from its marker on the map (finding P1-5 of the UI audit of 2026-11-11).
+
+**Decision:** the watcher is unchanged (one inside/outside state per place, with hysteresis). The interface now keeps the **set** of places the player is in, and a pure rule in `game-core` picks the place to offer: `placeHere(inside, position, stamped)`. A place not stamped yet comes first, then the one whose centre is nearest to the player.
+
+At the cathedral the sheet offers the cathedral. Once it is stamped, it offers the museum next door. Once both are stamped, it opens the nearest one. Unit tests use the real coordinates of the two places, and the sequence was checked end to end in Chrome.
+
+**Pattern:** the selection is a **policy** separate from the event source, so changing it (for example, listing every place in range) does not touch the watcher.
+
+## Amendment 2026-11-11: asking for the position, and saying when there is none
+
+The UI audit of 2026-11-11 found three problems with the position:
+
+- **Cold prompt.** The browser asked for the position as soon as the app opened, on top of the mayor's tutorial.
+- **Denied position looked like weak GPS.** A player who denied the permission saw "Cerco la tua posizione… meglio all'aperto" forever, with no cause and no way out.
+- **Fake puck.** Without a fix, the map drew "La tua posizione" at a fixed point in the old town.
+
+**Decision:**
+
+- **The position starts only after an explanation.** `useGame` no longer watches the position on mount (`locating` starts false). After the tutorial, `LocationPrompt` explains in one screen why the game needs the position and that it stays on the phone, then starts it. It shows nothing when the permission is already granted, or when the player was already asked on this device: the browser remembers the answer. "Più tardi" is allowed.
+- **The map sheet names the problem and the way out**, from `locationError`:
+  - not started: "Attiva la posizione";
+  - denied: "Posizione non consentita", how to allow it, and "Riprova";
+  - unsupported: an insecure connection or a browser without geolocation;
+  - timeout or unavailable: the outdoor hint and "Riprova".
+- **No position, no puck.** The marker stays hidden until the first real fix.
+- **The sheet no longer re-announces every distance to a screen reader.** Only its title, which changes with the state, is a live region (audit finding P1-9).
+
+The old `LocationGate`, unused since the demo mode was removed, is replaced by `LocationPrompt`, which has no demo option.
+
+**Verified in Chrome:**
+
+1. No prompt during the tutorial; the explanation appears after it, with no puck on the map.
+2. "Più tardi" leaves "Attiva la posizione" in the sheet.
+3. A denied permission shows the cause and "Riprova".
+4. After allowing it, "Riprova" finds the place.
+5. A reload starts the position without the explanation.
+6. A browser that already granted the permission never sees the explanation.

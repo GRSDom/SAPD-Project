@@ -12,6 +12,7 @@ import { ConfirmReset } from "./ui/ConfirmReset";
 import { LeaderboardView } from "./ui/LeaderboardView";
 import { LoadingScreen } from "./ui/LoadingScreen";
 import { MapHeader } from "./ui/MapHeader";
+import { LocationPrompt, rememberLocationAsked } from "./ui/LocationPrompt";
 import { MonumentSheet } from "./ui/MonumentSheet";
 import { NearbySheet } from "./ui/NearbySheet";
 import { PassportView } from "./ui/PassportView";
@@ -99,6 +100,9 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
       )}
       {cityKey === "animation" && <CityKeyAnimation onFinish={advanceCityKey} />}
 
+      {/* After the tutorial, so the browser's permission prompt never covers the mayor. */}
+      {!game.locating && !tutorial.step && <LocationPrompt onStart={game.startLocation} />}
+
       <MapView
         pois={game.pois}
         position={game.position}
@@ -124,7 +128,9 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
       )}
       <NearbySheet
         hidden={tab !== "map" || modalOpen}
-        loading={!!game.source && !game.ready}
+        loading={!game.ready}
+        locating={game.locating}
+        locationError={game.locationError}
         located={!!game.position}
         inRange={inRange}
         stamped={progress.stamped}
@@ -134,6 +140,10 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
         onOpen={setOpenId}
         onStamp={stamp}
         onPassport={() => setTab("passport")}
+        onStartLocation={() => {
+          rememberLocationAsked();
+          game.startLocation();
+        }}
       />
 
       {tab === "passport" && (
@@ -190,15 +200,7 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
         />
       )}
 
-      {confirmReset && (
-        <ConfirmReset
-          onCancel={() => setConfirmReset(false)}
-          onConfirm={() => {
-            setConfirmReset(false);
-            void game.reset();
-          }}
-        />
-      )}
+      {confirmReset && <ConfirmReset onCancel={() => setConfirmReset(false)} onConfirm={() => game.reset().then(() => setConfirmReset(false))} />}
 
       {stampMark && <StampMark name={stampMark.name} date={stampMark.date} />}
     </div>
