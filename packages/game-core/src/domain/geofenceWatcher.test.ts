@@ -21,7 +21,9 @@ function fakeLocationProvider(): {
     provider: {
       watch(onPosition) {
         listener = onPosition;
-        return () => { listener = null; };
+        return () => {
+          listener = null;
+        };
       },
     },
   };
@@ -45,9 +47,9 @@ const castello: Poi = {
   geofence: { center: { lat: 41.1288, lon: 16.8644 }, radiusMeters: 50 },
 };
 
-const outside: Position = { lat: 41.1288, lon: 16.8600 }; // well outside both
+const outside: Position = { lat: 41.1288, lon: 16.86 }; // well outside both
 const insideCathedral: Position = { lat: 41.1288, lon: 16.8714 }; // center
-const insideCastello: Position = { lat: 41.1288, lon: 16.8644 };  // center
+const insideCastello: Position = { lat: 41.1288, lon: 16.8644 }; // center
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -60,8 +62,8 @@ describe("watchGeofences", () => {
 
     watchGeofences([cathedral], provider, fixedClock, (e) => events.push(e));
 
-    push(outside);           // starts outside → no event
-    push(insideCathedral);   // crosses in → poi:entered
+    push(outside); // starts outside → no event
+    push(insideCathedral); // crosses in → poi:entered
 
     expect(events).toHaveLength(1);
     expect(events[0]?.type).toBe("poi:entered");
@@ -74,8 +76,8 @@ describe("watchGeofences", () => {
 
     watchGeofences([cathedral], provider, fixedClock, (e) => events.push(e));
 
-    push(insideCathedral);   // first fix inside → poi:entered
-    push(outside);           // leaves → poi:exited
+    push(insideCathedral); // first fix inside → poi:entered
+    push(outside); // leaves → poi:exited
 
     expect(events).toHaveLength(2);
     expect(events[1]?.type).toBe("poi:exited");
@@ -112,8 +114,8 @@ describe("watchGeofences", () => {
 
     watchGeofences([cathedral, castello], provider, fixedClock, (e) => events.push(e));
 
-    push(insideCathedral);  // entered cathedral only
-    push(insideCastello);   // exited cathedral, entered castello
+    push(insideCathedral); // entered cathedral only
+    push(insideCastello); // exited cathedral, entered castello
 
     const types = events.map((e) => `${e.type}:${e.poi.id}`);
     expect(types).toContain("poi:entered:bari-cathedral");
@@ -129,7 +131,7 @@ describe("watchGeofences", () => {
 
     push(insideCathedral); // entered
     stop();
-    push(outside);         // should be ignored after stop
+    push(outside); // should be ignored after stop
 
     expect(events).toHaveLength(1);
   });

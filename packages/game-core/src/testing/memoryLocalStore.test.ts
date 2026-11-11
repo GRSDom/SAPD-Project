@@ -38,7 +38,10 @@ describe("memoryLocalStore", () => {
     expect(await store.loadPending()).toEqual([]);
     await store.appendFact(visit("b", "gate"));
     await store.appendFact(visit("c", "tower"));
-    expect((await store.loadPending()).map((e) => [e.seq, e.fact.id])).toEqual([[2, "b"], [3, "c"]]);
+    expect((await store.loadPending()).map((e) => [e.seq, e.fact.id])).toEqual([
+      [2, "b"],
+      [3, "c"],
+    ]);
     await store.markSynced(["b"]);
     expect((await store.loadPending()).map((e) => e.fact.id)).toEqual(["c"]);
     expect(await store.loadFacts()).toHaveLength(3);

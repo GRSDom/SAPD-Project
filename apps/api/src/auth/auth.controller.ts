@@ -1,12 +1,4 @@
-
-import {
-  BadRequestException,
-  Body,
-  Controller,
-  HttpCode,
-  Post,
-  UseGuards
-} from "@nestjs/common";
+import { BadRequestException, Body, Controller, HttpCode, Post, UseGuards } from "@nestjs/common";
 
 import type { AuthTokens } from "./auth.types.js";
 import { AuthService } from "./auth.service.js";
@@ -62,20 +54,14 @@ function validateEmail(email: string): void {
 }
 
 function validatePassword(password: string): void {
-  if (
-    password.length < 8 ||
-    !/[a-zA-Z]/.test(password) ||
-    !/[0-9]/.test(password)
-  ) {
-    throw new BadRequestException(
-      "La password deve essere di almeno 8 caratteri e contenere almeno una lettera e un numero"
-    );
+  if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
+    throw new BadRequestException("La password deve essere di almeno 8 caratteri e contenere almeno una lettera e un numero");
   }
 }
 
 @Controller("auth")
 export class AuthController {
-  constructor(private readonly auth: AuthService) { }
+  constructor(private readonly auth: AuthService) {}
 
   @Post("register")
   @Throttle(CREDENTIALS_LIMIT)
@@ -83,43 +69,26 @@ export class AuthController {
     const nickname = requireString(body.nickname, "nickname");
     const email = requireString(body.email, "email");
     const password = requireString(body.password, "password");
-    const securityQuestion = requireString(
-      body.securityQuestion,
-      "securityQuestion"
-    );
-    const securityAnswer = requireString(
-      body.securityAnswer,
-      "securityAnswer"
-    );
+    const securityQuestion = requireString(body.securityQuestion, "securityQuestion");
+    const securityAnswer = requireString(body.securityAnswer, "securityAnswer");
 
     validateEmail(email);
     validatePassword(password);
 
-    return this.auth.register(
-      nickname,
-      email.toLowerCase(),
-      password,
-      securityQuestion,
-      securityAnswer
-    );
+    return this.auth.register(nickname, email.toLowerCase(), password, securityQuestion, securityAnswer);
   }
 
   @Post("login")
   @Throttle(CREDENTIALS_LIMIT)
   @HttpCode(200)
   async login(@Body() body: LoginBody): Promise<AuthTokens> {
-    return this.auth.login(
-      requireString(body.email, "email").toLowerCase(),
-      requireString(body.password, "password")
-    );
+    return this.auth.login(requireString(body.email, "email").toLowerCase(), requireString(body.password, "password"));
   }
 
   @Post("security-question")
   @Throttle(SENSITIVE_LIMIT)
   @HttpCode(200)
-  async getSecurityQuestion(
-    @Body() body: { email: unknown }
-  ): Promise<{ securityQuestion: string }> {
+  async getSecurityQuestion(@Body() body: { email: unknown }): Promise<{ securityQuestion: string }> {
     const email = requireString(body.email, "email");
     validateEmail(email);
 
@@ -129,48 +98,27 @@ export class AuthController {
   @Post("verify-security-answer")
   @Throttle(SENSITIVE_LIMIT)
   @HttpCode(200)
-  async verifySecurityAnswer(
-    @Body() body: { email: unknown; securityAnswer: unknown }
-  ): Promise<{ success: boolean }> {
+  async verifySecurityAnswer(@Body() body: { email: unknown; securityAnswer: unknown }): Promise<{ success: boolean }> {
     const email = requireString(body.email, "email");
-    const securityAnswer = requireString(
-      body.securityAnswer,
-      "securityAnswer"
-    );
+    const securityAnswer = requireString(body.securityAnswer, "securityAnswer");
 
     validateEmail(email);
 
-    return this.auth.verifySecurityAnswer(
-      email.toLowerCase(),
-      securityAnswer
-    );
+    return this.auth.verifySecurityAnswer(email.toLowerCase(), securityAnswer);
   }
 
   @Post("reset-password-question")
   @Throttle(SENSITIVE_LIMIT)
   @HttpCode(200)
-  async resetPasswordWithQuestion(
-    @Body() body: {
-      email: unknown;
-      securityAnswer: unknown;
-      newPass: unknown;
-    }
-  ): Promise<{ success: boolean }> {
+  async resetPasswordWithQuestion(@Body() body: { email: unknown; securityAnswer: unknown; newPass: unknown }): Promise<{ success: boolean }> {
     const email = requireString(body.email, "email");
-    const securityAnswer = requireString(
-      body.securityAnswer,
-      "securityAnswer"
-    );
+    const securityAnswer = requireString(body.securityAnswer, "securityAnswer");
     const newPass = requireString(body.newPass, "newPass");
 
     validateEmail(email);
     validatePassword(newPass);
 
-    await this.auth.resetPasswordWithQuestion(
-      email.toLowerCase(),
-      securityAnswer,
-      newPass
-    );
+    await this.auth.resetPasswordWithQuestion(email.toLowerCase(), securityAnswer, newPass);
 
     return { success: true };
   }
@@ -178,10 +126,7 @@ export class AuthController {
   @Post("update-profile")
   @UseGuards(JwtAuthGuard)
   @HttpCode(200)
-  async updateProfile(
-    @Body() body: UpdateProfileBody,
-    @CurrentPlayer() player: AuthenticatedPlayer
-  ): Promise<AuthTokens> {
+  async updateProfile(@Body() body: UpdateProfileBody, @CurrentPlayer() player: AuthenticatedPlayer): Promise<AuthTokens> {
     const email = requireString(body.email, "email");
 
     validateEmail(email);
@@ -191,9 +136,7 @@ export class AuthController {
       requireString(body.nickname, "nickname"),
       email.toLowerCase(),
       requireString(body.avatarId, "avatarId"),
-      typeof body.introSeen === "boolean"
-        ? body.introSeen
-        : undefined
+      typeof body.introSeen === "boolean" ? body.introSeen : undefined,
     );
   }
 
@@ -201,19 +144,12 @@ export class AuthController {
   @Throttle(SENSITIVE_LIMIT)
   @UseGuards(JwtAuthGuard)
   @HttpCode(200)
-  async changePassword(
-    @Body() body: ChangePassBody,
-    @CurrentPlayer() player: AuthenticatedPlayer
-  ): Promise<{ success: boolean }> {
+  async changePassword(@Body() body: ChangePassBody, @CurrentPlayer() player: AuthenticatedPlayer): Promise<{ success: boolean }> {
     const newPass = requireString(body.newPass, "newPass");
 
     validatePassword(newPass);
 
-    await this.auth.changePassword(
-      player.id,
-      requireString(body.oldPass, "oldPass"),
-      newPass
-    );
+    await this.auth.changePassword(player.id, requireString(body.oldPass, "oldPass"), newPass);
 
     return { success: true };
   }
@@ -222,14 +158,8 @@ export class AuthController {
   @Throttle(SENSITIVE_LIMIT)
   @UseGuards(JwtAuthGuard)
   @HttpCode(200)
-  async deleteAccount(
-    @Body() body: DeleteAccBody,
-    @CurrentPlayer() player: AuthenticatedPlayer
-  ): Promise<{ success: boolean }> {
-    await this.auth.deleteAccount(
-      player.id,
-      requireString(body.password, "password")
-    );
+  async deleteAccount(@Body() body: DeleteAccBody, @CurrentPlayer() player: AuthenticatedPlayer): Promise<{ success: boolean }> {
+    await this.auth.deleteAccount(player.id, requireString(body.password, "password"));
 
     return { success: true };
   }
@@ -237,11 +167,7 @@ export class AuthController {
   @Post("refresh")
   @Throttle(CREDENTIALS_LIMIT)
   @HttpCode(200)
-  async refresh(
-    @Body() body: RefreshBody
-  ): Promise<AuthTokens> {
-    return this.auth.refresh(
-      requireString(body.refreshToken, "refreshToken")
-    );
+  async refresh(@Body() body: RefreshBody): Promise<AuthTokens> {
+    return this.auth.refresh(requireString(body.refreshToken, "refreshToken"));
   }
 }

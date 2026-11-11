@@ -18,7 +18,9 @@ export function QuizView({ pois, content, progress, onStart }: Props) {
     <section className="view" aria-labelledby="quiz-title">
       <header className="view__header">
         <h1 id="quiz-title">Quiz</h1>
-        <p>{done} di {withQuiz.length} quiz completati con tutte le risposte esatte · {progress.points} punti</p>
+        <p>
+          {done} di {withQuiz.length} quiz completati con tutte le risposte esatte · {progress.points} punti
+        </p>
       </header>
       <ul className="rows">
         {withQuiz.map((p) => {

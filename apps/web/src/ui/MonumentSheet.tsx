@@ -38,16 +38,10 @@ export function MonumentSheet({ poi, content, stamped, result, quiz, meters, can
 
   return (
     <div className="backdrop" onClick={onClose}>
-      <div
-        ref={panel}
-        className="detail"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="detail-title"
-        tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button className="detail__close" type="button" aria-label="Chiudi la scheda" onClick={onClose}>✕</button>
+      <div ref={panel} className="detail" role="dialog" aria-modal="true" aria-labelledby="detail-title" tabIndex={-1} onClick={(e) => e.stopPropagation()}>
+        <button className="detail__close" type="button" aria-label="Chiudi la scheda" onClick={onClose}>
+          ✕
+        </button>
         <PoiPhoto photo={content?.photo} className="detail__photo" />
         <div className="detail__body">
           <h2 id="detail-title">{poi.name}</h2>
@@ -59,7 +53,9 @@ export function MonumentSheet({ poi, content, stamped, result, quiz, meters, can
           <p className="detail__story">{content?.story ?? "Contenuto non ancora disponibile."}</p>
 
           {stamped ? (
-            <p className="state state--stamped"><span aria-hidden="true">✓</span> Luogo timbrato</p>
+            <p className="state state--stamped">
+              <span aria-hidden="true">✓</span> Luogo timbrato
+            </p>
           ) : (
             <>
               <button className="btn" type="button" disabled={!canStamp} aria-describedby="stamp-help" onClick={onStamp}>

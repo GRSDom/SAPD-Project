@@ -1,15 +1,7 @@
-
 import { useEffect, useId, useState, type FormEvent } from "react";
 import "./AuthScreen.css";
 import logoSvg from "../assets/logo.svg";
-import {
-  apiLogin,
-  apiRegister,
-  apiGetSecurityQuestion,
-  apiVerifySecurityAnswer,
-  apiResetPasswordWithQuestion,
-  type Player
-} from "../auth/authClient.js";
+import { apiLogin, apiRegister, apiGetSecurityQuestion, apiVerifySecurityAnswer, apiResetPasswordWithQuestion, type Player } from "../auth/authClient.js";
 
 interface AuthScreenProps {
   readonly onContinue: (player: Player) => void;
@@ -41,7 +33,7 @@ export function AuthScreen({ onContinue }: AuthScreenProps) {
     password: useId(),
     confirmPassword: useId(),
     securityQuestion: useId(),
-    securityAnswer: useId()
+    securityAnswer: useId(),
   };
 
   useEffect(() => {
@@ -72,7 +64,6 @@ export function AuthScreen({ onContinue }: AuthScreenProps) {
         const tokens = await apiLogin(email, password);
         setStatus("idle");
         onContinue(tokens.player);
-
       } else if (mode === "register") {
         if (password.length < 8) {
           throw new Error("La password deve essere di almeno 8 caratteri");
@@ -86,17 +77,10 @@ export function AuthScreen({ onContinue }: AuthScreenProps) {
           throw new Error("Inserisci una domanda e una risposta segreta valide");
         }
 
-        const tokens = await apiRegister(
-          nickname,
-          email,
-          password,
-          securityQuestion,
-          securityAnswer
-        );
+        const tokens = await apiRegister(nickname, email, password, securityQuestion, securityAnswer);
 
         setStatus("idle");
         onContinue(tokens.player);
-
       } else if (mode === "forgot") {
         if (forgotStep === 1) {
           const result = await apiGetSecurityQuestion(email);
@@ -104,13 +88,11 @@ export function AuthScreen({ onContinue }: AuthScreenProps) {
           setRetrievedQuestion(result.securityQuestion);
           setForgotStep(2);
           setStatus("idle");
-
         } else if (forgotStep === 2) {
           await apiVerifySecurityAnswer(email, securityAnswer);
 
           setForgotStep(3);
           setStatus("idle");
-
         } else if (forgotStep === 3) {
           if (password !== confirmPassword) {
             throw new Error("Le password non coincidono");
@@ -124,11 +106,7 @@ export function AuthScreen({ onContinue }: AuthScreenProps) {
             throw new Error("La password deve contenere almeno una lettera e un numero");
           }
 
-          await apiResetPasswordWithQuestion(
-            email,
-            securityAnswer,
-            password
-          );
+          await apiResetPasswordWithQuestion(email, securityAnswer, password);
 
           setStatus("success");
           setSuccessMsg("Password modificata con successo! Accedi ora.");
@@ -160,10 +138,16 @@ export function AuthScreen({ onContinue }: AuthScreenProps) {
           {mode === "forgot" && "Recupero Password"}
         </h2>
 
-        <form onSubmit={(e) => { void submit(e); }}>
+        <form
+          onSubmit={(e) => {
+            void submit(e);
+          }}
+        >
           {mode === "register" && (
             <div className="input-group active">
-              <label className="sr-only" htmlFor={ids.nickname}>Nickname</label>
+              <label className="sr-only" htmlFor={ids.nickname}>
+                Nickname
+              </label>
               <input
                 id={ids.nickname}
                 type="text"
@@ -180,7 +164,9 @@ export function AuthScreen({ onContinue }: AuthScreenProps) {
 
           {(mode !== "forgot" || forgotStep === 1) && (
             <div className="input-group active">
-              <label className="sr-only" htmlFor={ids.email}>Email</label>
+              <label className="sr-only" htmlFor={ids.email}>
+                Email
+              </label>
               <input
                 id={ids.email}
                 type="email"
@@ -197,7 +183,9 @@ export function AuthScreen({ onContinue }: AuthScreenProps) {
           {mode === "register" && (
             <>
               <div className="input-group active">
-                <label className="sr-only" htmlFor={ids.securityQuestion}>Domanda segreta</label>
+                <label className="sr-only" htmlFor={ids.securityQuestion}>
+                  Domanda segreta
+                </label>
                 <input
                   id={ids.securityQuestion}
                   type="text"
@@ -210,7 +198,9 @@ export function AuthScreen({ onContinue }: AuthScreenProps) {
               </div>
 
               <div className="input-group active">
-                <label className="sr-only" htmlFor={ids.securityAnswer}>Risposta segreta</label>
+                <label className="sr-only" htmlFor={ids.securityAnswer}>
+                  Risposta segreta
+                </label>
                 <input
                   id={ids.securityAnswer}
                   type="text"
@@ -230,7 +220,9 @@ export function AuthScreen({ onContinue }: AuthScreenProps) {
                 Domanda: <em>{retrievedQuestion}</em>
               </p>
 
-              <label className="sr-only" htmlFor={ids.securityAnswer}>Risposta</label>
+              <label className="sr-only" htmlFor={ids.securityAnswer}>
+                Risposta
+              </label>
               <input
                 id={ids.securityAnswer}
                 type="text"
@@ -245,7 +237,9 @@ export function AuthScreen({ onContinue }: AuthScreenProps) {
 
           {mode !== "forgot" && (
             <div className="input-group active">
-              <label className="sr-only" htmlFor={ids.password}>Password</label>
+              <label className="sr-only" htmlFor={ids.password}>
+                Password
+              </label>
               <input
                 id={ids.password}
                 type="password"
@@ -263,7 +257,9 @@ export function AuthScreen({ onContinue }: AuthScreenProps) {
           {mode === "forgot" && forgotStep === 3 && (
             <>
               <div className="input-group active">
-                <label className="sr-only" htmlFor={ids.password}>Nuova Password</label>
+                <label className="sr-only" htmlFor={ids.password}>
+                  Nuova Password
+                </label>
                 <input
                   id={ids.password}
                   type="password"
@@ -277,7 +273,9 @@ export function AuthScreen({ onContinue }: AuthScreenProps) {
               </div>
 
               <div className="input-group active">
-                <label className="sr-only" htmlFor={ids.confirmPassword}>Ripeti Password</label>
+                <label className="sr-only" htmlFor={ids.confirmPassword}>
+                  Ripeti Password
+                </label>
                 <input
                   id={ids.confirmPassword}
                   type="password"
@@ -293,7 +291,9 @@ export function AuthScreen({ onContinue }: AuthScreenProps) {
           )}
 
           {status === "error" && (
-            <p className="auth-error" role="alert">{errorMsg}</p>
+            <p className="auth-error" role="alert">
+              {errorMsg}
+            </p>
           )}
 
           {status === "success" && (
@@ -304,7 +304,7 @@ export function AuthScreen({ onContinue }: AuthScreenProps) {
                 color: "var(--alert)",
                 fontSize: "14px",
                 margin: "8px 0",
-                fontWeight: "600"
+                fontWeight: "600",
               }}
             >
               {successMsg}
@@ -339,7 +339,7 @@ export function AuthScreen({ onContinue }: AuthScreenProps) {
                 cursor: "pointer",
                 fontSize: "13px",
                 minHeight: "44px",
-                padding: "0 12px"
+                padding: "0 12px",
               }}
             >
               Hai dimenticato la password?
@@ -367,11 +367,7 @@ export function AuthScreen({ onContinue }: AuthScreenProps) {
           )}
 
           {mode === "forgot" && (
-            <button
-              type="button"
-              onClick={() => switchMode("login")}
-              style={{ width: "100%", textAlign: "center" }}
-            >
+            <button type="button" onClick={() => switchMode("login")} style={{ width: "100%", textAlign: "center" }}>
               Torna al Login
             </button>
           )}

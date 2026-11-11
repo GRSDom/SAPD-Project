@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { MapView } from "./map/MapView";
 import { cityKeyEarned, type Question } from "@sapd/game-core";
@@ -22,7 +21,7 @@ import { LoadingScreen } from "./ui/LoadingScreen";
 const formatDate = new Intl.DateTimeFormat("it-IT", {
   day: "2-digit",
   month: "short",
-  year: "numeric"
+  year: "numeric",
 });
 
 interface AppProps {
@@ -39,46 +38,37 @@ interface TutorialStep {
 const MAYOR_TUTORIAL: readonly TutorialStep[] = [
   {
     tab: "map",
-    text: "Ciao! Sono il Sindaco Giuseppe Pitta. Benvenuto a Lucera! Oggi diventerai un vero esploratore, pronto a scoprire la nostra meravigliosa città."
+    text: "Ciao! Sono il Sindaco Giuseppe Pitta. Benvenuto a Lucera! Oggi diventerai un vero esploratore, pronto a scoprire la nostra meravigliosa città.",
   },
   {
     tab: "map",
-    text: "Questa è la MAPPA. Cammina per la città e avvicinati ai monumenti storici. Quando sei nel cerchio, potrai sbloccare il timbro!"
+    text: "Questa è la MAPPA. Cammina per la città e avvicinati ai monumenti storici. Quando sei nel cerchio, potrai sbloccare il timbro!",
   },
   {
     tab: "passport",
-    text: "Questo è il PASSAPORTO. Qui collezioni tutti i timbri conquistati, successivamente rispondi ai quiz culturali settimanali per dimostrare la tua preparazione!"
+    text: "Questo è il PASSAPORTO. Qui collezioni tutti i timbri conquistati, successivamente rispondi ai quiz culturali settimanali per dimostrare la tua preparazione!",
   },
   {
     tab: "leaderboard",
-    text: "Nella CLASSIFICA sfiderai gli altri esploratori. 100 pt per i timbri, 50 pt per i quiz. I punti si azzerano ogni mese: punta al podio!"
+    text: "Nella CLASSIFICA sfiderai gli altri esploratori. 100 pt per i timbri, 50 pt per i quiz. I punti si azzerano ogni mese: punta al podio!",
   },
   {
     tab: "profile",
-    text: "Dal PROFILO puoi cambiare il tuo avatar, il nickname e controllare i progressi. Ora vai, l'avventura ti aspetta. Buona fortuna!"
-  }
+    text: "Dal PROFILO puoi cambiare il tuo avatar, il nickname e controllare i progressi. Ora vai, l'avventura ti aspetta. Buona fortuna!",
+  },
 ];
 
-export function App({
-  player,
-  onLogout,
-  onUpdatePlayer
-}: AppProps) {
+export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
   const game = useGame(player.id);
 
   const [tab, setTab] = useState<Tab>(() => {
-    const savedTab = localStorage.getItem(
-      `sapd_current_tab_${player.id}`
-    );
+    const savedTab = localStorage.getItem(`sapd_current_tab_${player.id}`);
 
     return (savedTab as Tab) || "map";
   });
 
   useEffect(() => {
-    localStorage.setItem(
-      `sapd_current_tab_${player.id}`,
-      tab
-    );
+    localStorage.setItem(`sapd_current_tab_${player.id}`, tab);
   }, [tab, player.id]);
 
   const [flat, setFlat] = useState(false);
@@ -100,9 +90,7 @@ export function App({
   const [tutorialActive, setTutorialActive] = useState(() => {
     if (player.introSeen === true) return false;
 
-    return localStorage.getItem(
-      `sapd_intro_seen_${player.id}`
-    ) !== "true";
+    return localStorage.getItem(`sapd_intro_seen_${player.id}`) !== "true";
   });
 
   const [tutorialStep, setTutorialStep] = useState(0);
@@ -113,10 +101,7 @@ export function App({
       setTutorialActive(false);
 
       try {
-        localStorage.setItem(
-          `sapd_intro_seen_${player.id}`,
-          "true"
-        );
+        localStorage.setItem(`sapd_intro_seen_${player.id}`, "true");
       } catch {
         // Ignora errori locali
       }
@@ -161,18 +146,13 @@ export function App({
     else void finishTutorial();
   };
 
-  const [showCityKeyDialog, setShowCityKeyDialog] =
-    useState(false);
+  const [showCityKeyDialog, setShowCityKeyDialog] = useState(false);
 
-  const [showCityKeyAnimation, setShowCityKeyAnimation] =
-    useState(false);
+  const [showCityKeyAnimation, setShowCityKeyAnimation] = useState(false);
 
-  const [keyAlreadyClaimed, setKeyAlreadyClaimed] =
-    useState(() => {
-      return localStorage.getItem(
-        `sapd_citykey_claimed_${player.id}`
-      ) === "true";
-    });
+  const [keyAlreadyClaimed, setKeyAlreadyClaimed] = useState(() => {
+    return localStorage.getItem(`sapd_citykey_claimed_${player.id}`) === "true";
+  });
 
   const { progress, content, inRange } = game;
 
@@ -191,17 +171,9 @@ export function App({
       setShowCityKeyDialog(true);
       setKeyAlreadyClaimed(true);
 
-      localStorage.setItem(
-        `sapd_citykey_claimed_${player.id}`,
-        "true"
-      );
+      localStorage.setItem(`sapd_citykey_claimed_${player.id}`, "true");
     }
-  }, [
-    progress,
-    game.loop,
-    keyAlreadyClaimed,
-    player.id
-  ]);
+  }, [progress, game.loop, keyAlreadyClaimed, player.id]);
 
   useEffect(() => {
     if (game.inRange) {
@@ -225,40 +197,31 @@ export function App({
     if (game.stamp(poiId)) {
       setFx({
         name: poi.name,
-        date: formatDate.format(new Date())
+        date: formatDate.format(new Date()),
       });
 
       setOpenId(poiId);
     }
   };
 
-  const modalOpen =
-    !!openPoi ||
-    !!quizPoi ||
-    tutorialActive ||
-    showCityKeyDialog ||
-    showCityKeyAnimation;
+  const modalOpen = !!openPoi || !!quizPoi || tutorialActive || showCityKeyDialog || showCityKeyAnimation;
 
   return (
     <div className="app">
-      <LoadingScreen
-        isLoading={!game.ready}
-        message="Caricamento progressi..."
-      />
+      <LoadingScreen isLoading={!game.ready} message="Caricamento progressi..." />
 
-      {tutorialActive &&
-        MAYOR_TUTORIAL[tutorialStep] && (
-          <StoryDialog
-            text={MAYOR_TUTORIAL[tutorialStep].text}
-            characterName="Sindaco Pitta"
-            characterImage="/photos/pitta.webp"
-            onClose={handleNextDialog}
+      {tutorialActive && MAYOR_TUTORIAL[tutorialStep] && (
+        <StoryDialog
+          text={MAYOR_TUTORIAL[tutorialStep].text}
+          characterName="Sindaco Pitta"
+          characterImage="/photos/pitta.webp"
+          onClose={handleNextDialog}
 
-            onSkip={() => void finishTutorial()}
-            nextLabel={tutorialStep === MAYOR_TUTORIAL.length - 1 ? "Inizia a giocare" : "Avanti"}
-            step={{ index: tutorialStep + 1, total: MAYOR_TUTORIAL.length }}
-          />
-        )}
+          onSkip={() => void finishTutorial()}
+          nextLabel={tutorialStep === MAYOR_TUTORIAL.length - 1 ? "Inizia a giocare" : "Avanti"}
+          step={{ index: tutorialStep + 1, total: MAYOR_TUTORIAL.length }}
+        />
+      )}
 
       {showCityKeyDialog && (
         <StoryDialog
@@ -272,11 +235,7 @@ export function App({
         />
       )}
 
-      {showCityKeyAnimation && (
-        <CityKeyAnimation
-          onFinish={() => setShowCityKeyAnimation(false)}
-        />
-      )}
+      {showCityKeyAnimation && <CityKeyAnimation onFinish={() => setShowCityKeyAnimation(false)} />}
 
       <MapView
         pois={game.pois}
@@ -294,48 +253,33 @@ export function App({
       {tab === "map" && (
         <>
           <header className="hud">
-            <button
-              type="button"
-              className="chip chip--team"
-              onClick={() => setTab("profile")}
-              aria-label={`Profilo di ${player.nickname}`}
-            >
-              <AnimatedAvatar
-                avatarId={player.avatarId ?? "esploratore"}
-                size={30}
-              />
+            <button type="button" className="chip chip--team" onClick={() => setTab("profile")} aria-label={`Profilo di ${player.nickname}`}>
+              <AnimatedAvatar avatarId={player.avatarId ?? "esploratore"} size={30} />
               <span>{player.nickname}</span>
             </button>
 
-            <button
-              className="chip chip--round"
-              type="button"
-              aria-label="Esci"
-              onClick={onLogout}
-              title="Logout"
-            >
+            <button className="chip chip--round" type="button" aria-label="Esci" onClick={onLogout} title="Logout">
               ⎋
             </button>
 
-            <button
-              className="chip chip--round btn-2d"
-              type="button"
-              aria-pressed={flat}
-              aria-label="Vista dall'alto"
-              onClick={() => setFlat((v) => !v)}
-            >
+            <button className="chip chip--round btn-2d" type="button" aria-pressed={flat} aria-label="Vista dall'alto" onClick={() => setFlat((v) => !v)}>
               2D
             </button>
 
             {game.sync.status === "offline" ? (
               // Offline: a compact icon, so the header fits a phone; the full state is in the label.
-              <div
-                className="chip chip--round chip--offline"
-                role="status"
-                aria-label={offlineLabel}
-                title={offlineLabel}
-              >
-                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <div className="chip chip--round chip--offline" role="status" aria-label={offlineLabel} title={offlineLabel}>
+                <svg
+                  aria-hidden="true"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <line x1="1" y1="1" x2="23" y2="23" />
                   <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55" />
                   <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39" />
@@ -356,8 +300,7 @@ export function App({
 
             {game.saveError && (
               <div className="chip chip--warn" role="alert">
-                <span aria-hidden="true">⚠</span>
-                {" "}Progressi non salvati: spazio o permessi del browser
+                <span aria-hidden="true">⚠</span> Progressi non salvati: spazio o permessi del browser
               </div>
             )}
 
@@ -369,8 +312,7 @@ export function App({
 
           {!modalOpen && (
             <section
-              className={`sheet ${sheetCollapsed ? "sheet--collapsed" : ""
-                }`}
+              className={`sheet ${sheetCollapsed ? "sheet--collapsed" : ""}`}
               aria-live="polite"
               onTouchStart={(e) => {
                 const touch = e.touches[0];
@@ -382,12 +324,8 @@ export function App({
               onTouchEnd={(e) => {
                 const touch = e.changedTouches[0];
 
-                if (
-                  touchStartY.current !== null &&
-                  touch
-                ) {
-                  const delta =
-                    touch.clientY - touchStartY.current;
+                if (touchStartY.current !== null && touch) {
+                  const delta = touch.clientY - touchStartY.current;
 
                   if (delta > 35) {
                     setSheetCollapsed(true);
@@ -401,24 +339,17 @@ export function App({
             >
               <div
                 className="sheet__header"
-                onClick={
-                  sheetCollapsed
-                    ? () => setSheetCollapsed(false)
-                    : undefined
-                }
+                onClick={sheetCollapsed ? () => setSheetCollapsed(false) : undefined}
                 role={sheetCollapsed ? "button" : undefined}
                 tabIndex={sheetCollapsed ? 0 : undefined}
                 onKeyDown={
                   sheetCollapsed
                     ? (e) => {
-                      if (
-                        e.key === "Enter" ||
-                        e.key === " "
-                      ) {
-                        e.preventDefault();
-                        setSheetCollapsed(false);
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSheetCollapsed(false);
+                        }
                       }
-                    }
                     : undefined
                 }
               >
@@ -430,16 +361,8 @@ export function App({
                     setSheetCollapsed((v) => !v);
                   }}
                   aria-expanded={!sheetCollapsed}
-                  aria-label={
-                    sheetCollapsed
-                      ? "Alza la scheda"
-                      : "Abbassa la scheda"
-                  }
-                  title={
-                    sheetCollapsed
-                      ? "Alza la scheda"
-                      : "Abbassa la scheda"
-                  }
+                  aria-label={sheetCollapsed ? "Alza la scheda" : "Abbassa la scheda"}
+                  title={sheetCollapsed ? "Alza la scheda" : "Abbassa la scheda"}
                 >
                   <span className="sheet__grab" />
                 </button>
@@ -461,9 +384,7 @@ export function App({
                 {game.source && !game.ready ? (
                   <p>Un momento.</p>
                 ) : !game.position ? (
-                  <p>
-                    Serve il segnale GPS: meglio all'aperto, lontano dai palazzi alti.
-                  </p>
+                  <p>Serve il segnale GPS: meglio all'aperto, lontano dai palazzi alti.</p>
                 ) : inRange ? (
                   <>
                     <p>
@@ -473,19 +394,11 @@ export function App({
                     </p>
 
                     {progress.stamped.has(inRange.id) ? (
-                      <button
-                        className="btn"
-                        type="button"
-                        onClick={() => setOpenId(inRange.id)}
-                      >
+                      <button className="btn" type="button" onClick={() => setOpenId(inRange.id)}>
                         Apri la scheda
                       </button>
                     ) : (
-                      <button
-                        className="btn"
-                        type="button"
-                        onClick={() => stamp(inRange.id)}
-                      >
+                      <button className="btn" type="button" onClick={() => stamp(inRange.id)}>
                         Timbra il luogo
                       </button>
                     )}
@@ -493,50 +406,27 @@ export function App({
                 ) : game.next ? (
                   <>
                     <p>
-                      A {Math.round(game.next.meters)} m ·
-                      il cerchio è di{" "}
-                      {game.next.poi.geofence.radiusMeters} m
-                      {game.uncertain &&
-                        " · posizione incerta, aspetta un segnale migliore"}
+                      A {Math.round(game.next.meters)} m · il cerchio è di {game.next.poi.geofence.radiusMeters} m
+                      {game.uncertain && " · posizione incerta, aspetta un segnale migliore"}
                     </p>
 
-                    <button
-                      className="btn btn--ghost"
-                      type="button"
-                      onClick={() =>
-                        setOpenId(game.next!.poi.id)
-                      }
-                    >
+                    <button className="btn btn--ghost" type="button" onClick={() => setOpenId(game.next!.poi.id)}>
                       Vedi la scheda
                     </button>
                   </>
                 ) : (
                   <>
-                    <p>
-                      Hai timbrato tutti i luoghi del giro:
-                      apri il Passaporto per i quiz e per i
-                      luoghi fuori dal giro.
-                    </p>
+                    <p>Hai timbrato tutti i luoghi del giro: apri il Passaporto per i quiz e per i luoghi fuori dal giro.</p>
 
-                    <button
-                      className="btn"
-                      type="button"
-                      onClick={() => setTab("passport")}
-                    >
+                    <button className="btn" type="button" onClick={() => setTab("passport")}>
                       Apri il Passaporto
                     </button>
                   </>
                 )}
 
                 <p className="credit">
-                  Mappa:{" "}
-                  <a href="https://openstreetmap.org/copyright">
-                    © contributori di OpenStreetMap
-                  </a>{" "}
-                  (ODbL) ·{" "}
-                  <a href="https://protomaps.com">
-                    Protomaps
-                  </a>
+                  Mappa: <a href="https://openstreetmap.org/copyright">© contributori di OpenStreetMap</a> (ODbL) ·{" "}
+                  <a href="https://protomaps.com">Protomaps</a>
                 </p>
               </div>
             </section>
@@ -545,23 +435,11 @@ export function App({
       )}
 
       {tab === "passport" && (
-        <PassportView
-          pois={game.pois}
-          loop={game.loop}
-          content={content}
-          progress={progress}
-          onOpen={setOpenId}
-          onReset={() => setConfirmReset(true)}
-        />
+        <PassportView pois={game.pois} loop={game.loop} content={content} progress={progress} onOpen={setOpenId} onReset={() => setConfirmReset(true)} />
       )}
 
       {tab === "leaderboard" && (
-        <LeaderboardView
-          player={player}
-          playerPoints={monthly.points}
-          stampedCount={monthly.stamps}
-          quizCount={monthly.correctAnswers}
-        />
+        <LeaderboardView player={player} playerPoints={monthly.points} stampedCount={monthly.stamps} quizCount={monthly.correctAnswers} />
       )}
 
       {tab === "profile" && (
@@ -570,7 +448,7 @@ export function App({
           playerPoints={total.points}
           stampedCount={total.stamps}
           quizCount={total.correctAnswers}
-          onUpdatePlayer={onUpdatePlayer ?? (() => { })}
+          onUpdatePlayer={onUpdatePlayer ?? (() => {})}
           onLogout={onLogout}
         />
       )}
@@ -634,9 +512,7 @@ export function App({
         />
       )}
 
-      {fx && (
-        <StampMark name={fx.name} date={fx.date} />
-      )}
+      {fx && <StampMark name={fx.name} date={fx.date} />}
     </div>
   );
 }

@@ -12,10 +12,20 @@ export function StampMark({ name, date }: { readonly name: string; readonly date
           <path id="stamp-bottom" d="M 130,75 A 55,55 0 0,1 20,75" />
         </g>
         <g fill="currentColor" fontWeight="700" textAnchor="middle" fontFamily="system-ui, sans-serif">
-          <text fontSize="10" letterSpacing="2"><textPath href="#stamp-top" startOffset="50%" textAnchor="middle">LUCERA · PASSAPORTO</textPath></text>
-          <text x="75" y="68" fontSize="10" textLength={Math.min(86, name.length * 6.4)} lengthAdjust="spacingAndGlyphs">{name.toUpperCase()}</text>
-          <text x="75" y="88" fontSize="15" fontWeight="900" letterSpacing="2">TIMBRATO</text>
-          <text x="75" y="102" fontSize="9" letterSpacing="1.5">{date.toUpperCase()}</text>
+          <text fontSize="10" letterSpacing="2">
+            <textPath href="#stamp-top" startOffset="50%" textAnchor="middle">
+              LUCERA · PASSAPORTO
+            </textPath>
+          </text>
+          <text x="75" y="68" fontSize="10" textLength={Math.min(86, name.length * 6.4)} lengthAdjust="spacingAndGlyphs">
+            {name.toUpperCase()}
+          </text>
+          <text x="75" y="88" fontSize="15" fontWeight="900" letterSpacing="2">
+            TIMBRATO
+          </text>
+          <text x="75" y="102" fontSize="9" letterSpacing="1.5">
+            {date.toUpperCase()}
+          </text>
         </g>
       </svg>
     </div>

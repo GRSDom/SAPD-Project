@@ -21,7 +21,13 @@ const PERIOD_MS = 60_000;
  * longer each time (ADR 0005). Timers and browser events are platform code, so they live here
  * and not in game-core.
  */
-export function useSync(store: LocalStore | undefined, api: ApiClient, playerId: string | undefined, ready: boolean, onRejected: (reasons: readonly RejectReason[]) => void): SyncState {
+export function useSync(
+  store: LocalStore | undefined,
+  api: ApiClient,
+  playerId: string | undefined,
+  ready: boolean,
+  onRejected: (reasons: readonly RejectReason[]) => void,
+): SyncState {
   const [status, setStatus] = useState<SyncStatus>("idle");
   const [pending, setPending] = useState(0);
   const [refused, setRefused] = useState(0);

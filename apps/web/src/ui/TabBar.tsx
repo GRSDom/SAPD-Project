@@ -11,7 +11,13 @@ export function TabBar({ tab, onChange }: { readonly tab: Tab; readonly onChange
   return (
     <nav className="tabs" aria-label="Sezioni">
       {TABS.map((t) => (
-        <button key={t.id} type="button" className={t.id === tab ? "tab tab--on" : "tab"} aria-current={t.id === tab ? "page" : undefined} onClick={() => onChange(t.id)}>
+        <button
+          key={t.id}
+          type="button"
+          className={t.id === tab ? "tab tab--on" : "tab"}
+          aria-current={t.id === tab ? "page" : undefined}
+          onClick={() => onChange(t.id)}
+        >
           {t.label}
         </button>
       ))}

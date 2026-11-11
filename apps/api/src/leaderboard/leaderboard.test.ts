@@ -18,7 +18,11 @@ describe("LeaderboardService", () => {
   it("uses the game-core rule: a wrong answer scores nothing, a stamp from last month does not count this month", async () => {
     const facts = new InMemoryFactRepository();
     await facts.save("p1", [visit("a", "fasani", "2026-11-02T10:00:00Z"), answer("b", "fasani", "fasani-1", 0, "2026-11-02T10:01:00Z")]);
-    await facts.save("p2", [visit("c", "fasani", "2026-10-30T10:00:00Z"), visit("d", "cattedrale", "2026-11-03T10:00:00Z"), answer("e", "fasani", "fasani-1", 1, "2026-11-03T10:05:00Z")]);
+    await facts.save("p2", [
+      visit("c", "fasani", "2026-10-30T10:00:00Z"),
+      visit("d", "cattedrale", "2026-11-03T10:00:00Z"),
+      answer("e", "fasani", "fasani-1", 1, "2026-11-03T10:05:00Z"),
+    ]);
     const board = await new LeaderboardService(facts, users).getMonthlyLeaderboard("p1", now);
     expect(board.map((e) => [e.rank, e.nickname, e.points, e.stampedCount, e.quizCount, e.isMe])).toEqual([
       [1, "Due", 150, 1, 1, false],
@@ -30,7 +34,10 @@ describe("LeaderboardService", () => {
     const facts = new InMemoryFactRepository();
     for (let i = 0; i < LEADERBOARD_SIZE + 5; i++) {
       const pois = i < LEADERBOARD_SIZE + 4 ? ["fasani", "cattedrale"] : ["fasani"];
-      await facts.save(`player-${i}`, pois.map((p, k) => visit(`v${i}-${k}`, p, "2026-11-05T10:00:00Z")));
+      await facts.save(
+        `player-${i}`,
+        pois.map((p, k) => visit(`v${i}-${k}`, p, "2026-11-05T10:00:00Z")),
+      );
     }
     const board = await new LeaderboardService(facts, users).getMonthlyLeaderboard(`player-${LEADERBOARD_SIZE + 4}`, now);
     expect(board).toHaveLength(LEADERBOARD_SIZE + 1);

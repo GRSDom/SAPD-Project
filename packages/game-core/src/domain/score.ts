@@ -61,7 +61,11 @@ export interface RankedPlayer extends Score {
 }
 
 /** The ranking of a period: players with at least one point, best first (points, then stamps). */
-export function rankPlayers(factsByPlayer: ReadonlyMap<string, readonly ProgressFact[]>, content: ReadonlyMap<string, PoiContent>, since?: Date): RankedPlayer[] {
+export function rankPlayers(
+  factsByPlayer: ReadonlyMap<string, readonly ProgressFact[]>,
+  content: ReadonlyMap<string, PoiContent>,
+  since?: Date,
+): RankedPlayer[] {
   const scored = [...factsByPlayer]
     .map(([playerId, facts]) => ({ playerId, ...scoreSince(facts, content, since) }))
     .filter((s) => s.points > 0)

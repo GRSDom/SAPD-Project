@@ -38,12 +38,11 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
       // Distinguish network/offline errors from other failures (e.g. server 5xx).
       const isNetworkError =
         err instanceof TypeError ||
-        (err instanceof Error && (
-          err.message.toLowerCase().includes("network") ||
-          err.message.toLowerCase().includes("fetch") ||
-          err.message.toLowerCase().includes("failed to fetch") ||
-          !navigator.onLine
-        ));
+        (err instanceof Error &&
+          (err.message.toLowerCase().includes("network") ||
+            err.message.toLowerCase().includes("fetch") ||
+            err.message.toLowerCase().includes("failed to fetch") ||
+            !navigator.onLine));
       setIsOffline(isNetworkError || !navigator.onLine);
       setFailed(true);
     } finally {
@@ -76,11 +75,7 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
           <p>I migliori giocatori di Lucera per monumenti esplorati e quiz superati in questo mese.</p>
         </header>
         <div className="leaderboard-loading">
-          <LoadingScreen
-            isLoading={true}
-            message="Recupero i punteggi dal server..."
-            fullScreen={false}
-          />
+          <LoadingScreen isLoading={true} message="Recupero i punteggi dal server..." fullScreen={false} />
         </div>
       </div>
     );
@@ -117,7 +112,9 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
         {/* 2nd Place */}
         {top3[1] && (
           <div className="podium__item podium__item--2">
-            <div className="podium__crown"><span aria-hidden="true">🥈</span> 2°</div>
+            <div className="podium__crown">
+              <span aria-hidden="true">🥈</span> 2°
+            </div>
             <AnimatedAvatar avatarId={top3[1].avatarId} size={56} />
             <div className="podium__name">{top3[1].nickname}</div>
             <div className="podium__pts">{top3[1].points} pt</div>
@@ -128,7 +125,9 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
         {/* 1st Place */}
         {top3[0] && (
           <div className="podium__item podium__item--1">
-            <div className="podium__crown"><span aria-hidden="true">👑</span> 1°</div>
+            <div className="podium__crown">
+              <span aria-hidden="true">👑</span> 1°
+            </div>
             <AnimatedAvatar avatarId={top3[0].avatarId} size={68} />
             <div className="podium__name">{top3[0].nickname}</div>
             <div className="podium__pts">{top3[0].points} pt</div>
@@ -139,7 +138,9 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
         {/* 3rd Place */}
         {top3[2] && (
           <div className="podium__item podium__item--3">
-            <div className="podium__crown"><span aria-hidden="true">🥉</span> 3°</div>
+            <div className="podium__crown">
+              <span aria-hidden="true">🥉</span> 3°
+            </div>
             <AnimatedAvatar avatarId={top3[2].avatarId} size={56} />
             <div className="podium__name">{top3[2].nickname}</div>
             <div className="podium__pts">{top3[2].points} pt</div>
@@ -188,9 +189,7 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
             <b>{playerPoints}</b> pt
           </div>
         </div>
-        <p className="my-rank-banner__hint">
-          I pt vengono azzerati ogni mese.
-        </p>
+        <p className="my-rank-banner__hint">I pt vengono azzerati ogni mese.</p>
       </section>
     </div>
   );

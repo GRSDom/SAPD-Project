@@ -8,7 +8,15 @@ const pool = Array.from({ length: 10 }, (_, i) => question(i + 1));
 const content: PoiContent = { poiId: "castle", subtitle: "", story: "", quiz: pool, verified: false };
 const ms = (iso: string) => Date.parse(iso);
 let n = 0;
-const answered = (questionId: string, at: string): ProgressFact => ({ type: "quiz:answered", id: `a${++n}`, poiId: "castle", questionId, choice: 0, at, rulesVersion: 1 });
+const answered = (questionId: string, at: string): ProgressFact => ({
+  type: "quiz:answered",
+  id: `a${++n}`,
+  poiId: "castle",
+  questionId,
+  choice: 0,
+  at,
+  rulesVersion: 1,
+});
 
 describe("quizWeekStart", () => {
   it("is Monday 00:00 UTC for any time of that week", () => {
@@ -29,7 +37,10 @@ describe("weeklyQuestions", () => {
   });
 
   it("changes with the week and with the player", () => {
-    const ids = (player: string, w: number) => weeklyQuestions(player, content, w).map((q) => q.id).join();
+    const ids = (player: string, w: number) =>
+      weeklyQuestions(player, content, w)
+        .map((q) => q.id)
+        .join();
     const weeks = Array.from({ length: 8 }, (_, i) => ids("p1", week + i * 7 * 86_400_000));
     expect(new Set(weeks).size).toBeGreaterThan(1);
     const players = Array.from({ length: 8 }, (_, i) => ids(`p${i}`, week));
