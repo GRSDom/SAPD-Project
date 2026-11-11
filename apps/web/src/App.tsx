@@ -1,7 +1,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MapView } from "./map/MapView";
-import { cityKeyEarned } from "@sapd/game-core";
+import { cityKeyEarned, type Question } from "@sapd/game-core";
 import { useGame } from "./game/useGame";
 import { ConfirmReset } from "./ui/ConfirmReset";
 // import { LocationGate } from "./ui/LocationGate";
@@ -64,7 +64,7 @@ export function App({
   onLogout,
   onUpdatePlayer
 }: AppProps) {
-  const game = useGame();
+  const game = useGame(player.id);
 
   const [tab, setTab] = useState<Tab>(() => {
     const savedTab = localStorage.getItem(
@@ -85,6 +85,9 @@ export function App({
   const [northUp, setNorthUp] = useState(false);
   const [openId, setOpenId] = useState<string>();
   const [quizId, setQuizId] = useState<string>();
+  // The questions of a sitting, fixed when the quiz opens: after the last answer game-core reports
+  // the quiz as locked, and the runner must stay open to show the explanation and the result.
+  const [quizRun, setQuizRun] = useState<readonly Question[]>([]);
   const [fx, setFx] = useState<{
     name: string;
     date: string;
@@ -176,11 +179,11 @@ export function App({
   // Every number shown comes from the one scoring rule in game-core (ADR 0010).
   const { total, monthly } = game;
 
+  const pendingText = `${game.sync.pending} ${game.sync.pending === 1 ? "azione da inviare" : "azioni da inviare"}`;
+  const offlineLabel = game.sync.pending > 0 ? `Offline · ${pendingText}` : "Offline · progressi salvati";
+
   const openPoi = game.pois.find((p) => p.id === openId);
   const quizPoi = game.pois.find((p) => p.id === quizId);
-
-  const quizNow = quizId ? game.quizFor(quizId) : undefined;
-  const quizQuestions = quizNow?.status === "open" ? quizNow.questions : [];
 
   useEffect(() => {
     // The reward is a game rule (game-core); only "the animation was already shown" is kept here.
@@ -324,15 +327,31 @@ export function App({
               2D
             </button>
 
-            {(game.sync.pending > 0 || game.sync.status === "offline") && (
-              <div className="chip chip--sync" role="status">
-                <b className="sync-dot" />
-                {game.sync.status === "offline"
-                  ? game.sync.pending > 0
-                    ? `Offline · ${game.sync.pending} ${game.sync.pending === 1 ? "azione da inviare" : "azioni da inviare"}`
-                    : "Offline · progressi salvati"
-                  : `${game.sync.pending} ${game.sync.pending === 1 ? "azione da inviare" : "azioni da inviare"}`}
+            {game.sync.status === "offline" ? (
+              // Offline: a compact icon, so the header fits a phone; the full state is in the label.
+              <div
+                className="chip chip--round chip--offline"
+                role="status"
+                aria-label={offlineLabel}
+                title={offlineLabel}
+              >
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="1" y1="1" x2="23" y2="23" />
+                  <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55" />
+                  <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39" />
+                  <path d="M10.71 5.05A16 16 0 0 1 22.58 9" />
+                  <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88" />
+                  <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+                  <line x1="12" y1="20" x2="12.01" y2="20" />
+                </svg>
               </div>
+            ) : (
+              game.sync.pending > 0 && (
+                <div className="chip chip--sync" role="status">
+                  <b className="sync-dot" />
+                  {pendingText}
+                </div>
+              )
             )}
 
             {game.saveError && (
@@ -571,6 +590,8 @@ export function App({
           accuracyMeters={game.accuracyMeters}
           onStamp={() => stamp(openPoi.id)}
           onQuiz={() => {
+            const quiz = game.quizFor(openPoi.id);
+            setQuizRun(quiz.status === "open" ? quiz.questions : []);
             setQuizId(openPoi.id);
             setOpenId(undefined);
           }}
@@ -578,15 +599,17 @@ export function App({
         />
       )}
 
-      {quizPoi && quizQuestions.length > 0 && (
+      {quizPoi && quizRun.length > 0 && (
         <QuizRunner
           key={quizPoi.id}
           poi={quizPoi}
-          questions={quizQuestions}
-          onAnswer={(q, c) =>
-            game.answer(quizPoi.id, q, c)
-          }
-          onClose={() => setQuizId(undefined)}
+          playerId={player.id}
+          questions={quizRun}
+          onAnswer={(q, c) => game.answer(quizPoi.id, q, c)}
+          onClose={() => {
+            setQuizId(undefined);
+            setQuizRun([]);
+          }}
         />
       )}
 

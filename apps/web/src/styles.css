@@ -139,6 +139,17 @@ textarea {
   z-index: 25;
 }
 
+.chip--offline {
+  order: 2;
+  cursor: default;
+  color: var(--alert);
+  border-color: var(--alert);
+  box-shadow: 0 2px 0 var(--alert);
+  /* Above the absolute-positioned compass/recenter buttons (z-index 20), like .chip--sync */
+  position: relative;
+  z-index: 25;
+}
+
 .sync-dot {
   width: 10px;
   height: 10px;

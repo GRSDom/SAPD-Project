@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerFact, luceraContentById, luceraPois, parseSyncRequest, STAMP_POINTS, QUIZ_POINTS, visitFact, type Clock, type OutboxEntry } from "@sapd/game-core";
+import { answerFact, luceraContentById, luceraPois, parseSyncRequest, quizWeekStart, STAMP_POINTS, QUIZ_POINTS, visitFact, weeklyQuestions, type Clock, type OutboxEntry } from "@sapd/game-core";
 import { InMemoryFactRepository } from "./factRepository.js";
 import { SyncService } from "./sync.service.js";
 
@@ -7,7 +7,8 @@ const clock: Clock = { now: () => new Date("2026-10-27T10:00:00Z") };
 let n = 0;
 const ids = { next: () => `id${++n}` };
 const poi = luceraPois[0]!;
-const question = luceraContentById.get(poi.id)!.quiz[0]!;
+// One of the questions drawn for player p1 in the week of the clock (ADR 0010).
+const question = weeklyQuestions("p1", luceraContentById.get(poi.id)!, quizWeekStart(clock.now().getTime()))[0]!;
 
 const request = (playerId: string, ...facts: OutboxEntry["fact"][]) => ({ playerId, events: facts.map((fact, i) => ({ seq: i + 1, fact })) });
 

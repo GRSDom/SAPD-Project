@@ -43,26 +43,9 @@ import { useSync } from "./useSync";
 
 const systemClock: Clock = { now: () => new Date() };
 
-// 1. Cerca il VERO ID Utente dal sistema Auth
-function getRealPlayerId(): string {
-  try {
-    const raw = localStorage.getItem("sapd_player_info");
-    if (raw) {
-      const player = JSON.parse(raw);
-      return player.id;
-    }
-  } catch {
-    // Ignore error
-  }
-  return "anonimo-" + Math.random().toString(36).substring(7);
-}
-
-// 2. Database isolato per ogni Utente (invece di uno globale)
+/** One IndexedDB database per account, so two players sharing a device never mix their facts. */
 const stores = new Map<string, LocalStore>();
-function storeFor(playerId: string | undefined): LocalStore | undefined {
-  if (!playerId) return undefined;
-
-  // Il nome del DB locale ora cambia in base all'utente!
+function storeFor(playerId: string): LocalStore {
   const key = `sapd-progress-${playerId}`;
   let store = stores.get(key);
   if (!store) {
@@ -95,7 +78,7 @@ export interface GameState {
   readonly total: Score;
   /** Points, stamps and right answers earned this calendar month (UTC), as the ranking counts them. */
   readonly monthly: Score;
-  /** Whether the quiz of a place can be played now, and which questions (ADR 0010). */
+  /** This week's quiz of a place for this player: the questions left, or locked until Monday (ADR 0010). */
   readonly quizFor: (poiId: string) => QuizState;
   readonly next: { readonly poi: Poi; readonly meters: number } | undefined;
   readonly metersTo: (poiId: string) => number | undefined;
@@ -106,7 +89,8 @@ export interface GameState {
 
 const WATCH_OPTIONS = { maxAccuracyMeters: DEFAULT_MAX_ACCURACY_METERS, exitMarginMeters: DEFAULT_EXIT_MARGIN_METERS } as const;
 
-export function useGame(): GameState {
+/** The game for the logged-in player `playerId`: the same id the server stores the facts under. */
+export function useGame(playerId: string): GameState {
   const [source, setSource] = useState<LocationSource>("gps");
   const [attempt, setAttempt] = useState(0);
   const [fix, setFix] = useState<LocationFix>();
@@ -122,10 +106,7 @@ export function useGame(): GameState {
     void browserHeading.enable().then(setCompassOn);
   }, []);
 
-  // Ottieni l'ID utente PRIMA di caricare il database
-  const playerId = useMemo(() => (source ? getRealPlayerId() : undefined), [source]);
-  const storageId = playerId;
-  const store = useMemo(() => storeFor(storageId), [storageId]);
+  const store = useMemo(() => storeFor(playerId), [playerId]);
 
   const fixRef = useRef<LocationFix | undefined>(undefined);
   const compassRef = useRef<CompassSample | undefined>(undefined);
@@ -210,14 +191,9 @@ export function useGame(): GameState {
     setSaveError(false);
     // Earlier builds kept a second copy of the facts in localStorage; IndexedDB is the only store now (ADR 0005).
     try {
-      localStorage.removeItem(`sapd_facts_backup_${storageId || "anonimo"}`);
+      localStorage.removeItem(`sapd_facts_backup_${playerId}`);
     } catch {
       // storage blocked: nothing to clean
-    }
-
-    if (!store) {
-      setLoaded(true);
-      return;
     }
 
     store
@@ -230,10 +206,10 @@ export function useGame(): GameState {
     return () => {
       cancelled = true;
     };
-  }, [store, storageId]);
+  }, [store, playerId]);
 
   // The server refused some facts: they were removed from the store, so load the facts again.
-  const reloadFacts = useCallback(() => void store?.loadFacts().then(setFacts), [store]);
+  const reloadFacts = useCallback(() => void store.loadFacts().then(setFacts), [store]);
 
   const sync = useSync(store, httpApiClient, playerId, loaded, reloadFacts);
   const requestSync = sync.request;
@@ -242,7 +218,7 @@ export function useGame(): GameState {
     (fact: ProgressFact) => {
       setFacts((f) => (f.some((x) => x.id === fact.id) ? f : [...f, fact]));
       store
-        ?.appendFact(fact)
+        .appendFact(fact)
         .then(requestSync)
         .catch(() => setSaveError(true));
     },
@@ -250,7 +226,7 @@ export function useGame(): GameState {
   );
 
   const reset = useCallback(async () => {
-    await store?.clearFacts();
+    await store.clearFacts();
     setFacts([]);
   }, [store]);
 
@@ -258,7 +234,7 @@ export function useGame(): GameState {
   // The ranking is monthly (ADR 0010): the same rule the server uses, on this device's facts.
   const total = useMemo(() => scoreSince(facts, luceraContentById), [facts]);
   const monthly = useMemo(() => scoreSince(facts, luceraContentById, monthStartUtc(systemClock.now())), [facts]);
-  const quizFor = useCallback((poiId: string) => quizState(facts, luceraContentById.get(poiId), poiId, systemClock.now()), [facts]);
+  const quizFor = useCallback((poiId: string) => quizState(playerId, facts, luceraContentById.get(poiId), systemClock.now()), [playerId, facts]);
   const position = useMemo<Position | undefined>(() => (fix ? { lat: fix.lat, lon: fix.lon } : undefined), [fix]);
   const uncertain = !!fix && !isUsableFix(fix);
 

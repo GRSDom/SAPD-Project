@@ -2,79 +2,109 @@ import type { PoiContent, Question } from "./content.js";
 import type { ProgressFact } from "./progress.js";
 
 /**
- * Quiz attempts (ADR 0010). A player answers the quiz of a place in one sitting: the first answer
- * opens an attempt that stays open for QUIZ_ATTEMPT_MINUTES, during which each question can be
- * answered once. The next attempt is possible QUIZ_COOLDOWN_DAYS after the start of the previous
- * one, so a replay can improve the score (a question scores once, the first time it is right) but
- * answers cannot be guessed by trying every option. The same functions decide on the device (what
- * to show) and on the server (what to accept), so the two cannot disagree.
+ * Weekly quiz (ADR 0010, amended). Every week each player gets QUIZ_QUESTIONS_PER_WEEK questions
+ * per place, drawn from the place's pool with a seed made of the player, the place and the week,
+ * and can answer each of them once. The week starts on Monday at 00:00 UTC, like the month of the
+ * ranking, so the device and the server always agree on which week an answer belongs to. The
+ * same functions decide on the device (what to show) and on the server (what to accept).
  */
-export const QUIZ_ATTEMPT_MINUTES = 60;
-export const QUIZ_COOLDOWN_DAYS = 7;
+export const QUIZ_QUESTIONS_PER_WEEK = 2;
 
-const ATTEMPT_MS = QUIZ_ATTEMPT_MINUTES * 60_000;
-const COOLDOWN_MS = QUIZ_COOLDOWN_DAYS * 86_400_000;
+const DAY_MS = 86_400_000;
+const WEEK_MS = 7 * DAY_MS;
 
-/** One answer as the attempt rules see it. */
+/** Start of the quiz week holding `atMs`: Monday 00:00 UTC. */
+export function quizWeekStart(atMs: number): number {
+  const day = Math.floor(atMs / DAY_MS);
+  // Day 0 (1 January 1970) was a Thursday, so Mondays are the days where (day + 3) % 7 is 0.
+  const sinceMonday = (((day + 3) % 7) + 7) % 7;
+  return (day - sinceMonday) * DAY_MS;
+}
+
+/** FNV-1a hash of a string, as the seed of the draws. */
+function hash(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/** Mulberry32: a small deterministic generator, so a seed always gives the same draw everywhere. */
+function generator(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** The indices 0..length-1 in an order fixed by `seed` (Fisher-Yates). */
+function permutation(length: number, seed: string): number[] {
+  const next = generator(hash(seed));
+  const order = Array.from({ length }, (_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  return order;
+}
+
+/** The questions of a place that this player gets in the week starting at `weekStartMs`. */
+export function weeklyQuestions(playerId: string, content: PoiContent, weekStartMs: number): readonly Question[] {
+  const pool = content.quiz;
+  if (pool.length <= QUIZ_QUESTIONS_PER_WEEK) return pool;
+  return permutation(pool.length, `${playerId}:${content.poiId}:${weekStartMs}`)
+    .slice(0, QUIZ_QUESTIONS_PER_WEEK)
+    .map((i) => pool[i]!);
+}
+
+/**
+ * The order in which the options of a question are shown to this player, as indices into
+ * `question.options`. The content often lists the right answer first; shuffling per player and
+ * question means its position gives nothing away. The answer is still recorded as the index into
+ * `question.options`, so the facts do not depend on the order shown.
+ */
+export function optionOrder(playerId: string, question: Question): readonly number[] {
+  return permutation(question.options.length, `${playerId}:${question.id}`);
+}
+
+/** One answer as the weekly rule sees it. */
 export interface AnswerTime {
   readonly questionId: string;
   readonly atMs: number;
 }
 
-export interface QuizAttempt {
-  readonly startMs: number;
-  readonly questionIds: ReadonlySet<string>;
-}
-
-/** Groups answers into attempts, in time order: an answer joins the open attempt, otherwise it starts one. */
-export function quizAttempts(answers: readonly AnswerTime[]): QuizAttempt[] {
-  const attempts: { startMs: number; questionIds: Set<string> }[] = [];
-  for (const a of [...answers].sort((x, y) => x.atMs - y.atMs)) {
-    const last = attempts.at(-1);
-    if (last && a.atMs < last.startMs + ATTEMPT_MS) last.questionIds.add(a.questionId);
-    else attempts.push({ startMs: a.atMs, questionIds: new Set([a.questionId]) });
-  }
-  return attempts;
-}
-
 /**
  * Whether an answer given at `atMs` can be accepted next to the answers already accepted for the
- * same place: inside an open attempt only for a question not answered in it yet; outside any
- * attempt only if no other attempt started less than QUIZ_COOLDOWN_DAYS before or after it.
+ * same place: the question must be one of the player's questions for that week, not answered yet
+ * in that week.
  */
-export function canAnswer(accepted: readonly AnswerTime[], atMs: number, questionId: string): boolean {
-  for (const attempt of quizAttempts(accepted)) {
-    if (atMs >= attempt.startMs && atMs < attempt.startMs + ATTEMPT_MS) return !attempt.questionIds.has(questionId);
-    if (Math.abs(atMs - attempt.startMs) < COOLDOWN_MS) return false;
-  }
-  return true;
+export function canAnswer(playerId: string, content: PoiContent, accepted: readonly AnswerTime[], atMs: number, questionId: string): boolean {
+  const week = quizWeekStart(atMs);
+  if (!weeklyQuestions(playerId, content, week).some((q) => q.id === questionId)) return false;
+  return !accepted.some((a) => a.questionId === questionId && quizWeekStart(a.atMs) === week);
 }
 
 export type QuizState =
-  /** The questions the player may answer now: all of them, or what is left of the open attempt. */
+  /** This week's questions the player has not answered yet. */
   | { readonly status: "open"; readonly questions: readonly Question[] }
-  /** Already played: the next attempt opens at `nextAt`. */
+  /** This week's questions are answered: new ones arrive at `nextAt` (next Monday, 00:00 UTC). */
   | { readonly status: "locked"; readonly nextAt: Date }
   /** The place has no quiz. */
   | { readonly status: "none" };
 
 /** What the quiz of a place looks like for this player at `now`. */
-export function quizState(facts: readonly ProgressFact[], content: PoiContent | undefined, poiId: string, now: Date): QuizState {
-  const quiz = content?.quiz ?? [];
-  if (quiz.length === 0) return { status: "none" };
-  const seen = new Set<string>();
-  const answers: AnswerTime[] = [];
+export function quizState(playerId: string, facts: readonly ProgressFact[], content: PoiContent | undefined, now: Date): QuizState {
+  if (!content || content.quiz.length === 0) return { status: "none" };
+  const week = quizWeekStart(now.getTime());
+  const answered = new Set<string>();
   for (const f of facts) {
-    if (f.type !== "quiz:answered" || f.poiId !== poiId || seen.has(f.id)) continue;
-    seen.add(f.id);
-    answers.push({ questionId: f.questionId, atMs: Date.parse(f.at) });
+    if (f.type === "quiz:answered" && f.poiId === content.poiId && quizWeekStart(Date.parse(f.at)) === week) answered.add(f.questionId);
   }
-  const nowMs = now.getTime();
-  const last = quizAttempts(answers).at(-1);
-  if (!last || nowMs >= last.startMs + COOLDOWN_MS) return { status: "open", questions: quiz };
-  if (nowMs < last.startMs + ATTEMPT_MS) {
-    const left = quiz.filter((q) => !last.questionIds.has(q.id));
-    if (left.length > 0) return { status: "open", questions: left };
-  }
-  return { status: "locked", nextAt: new Date(last.startMs + COOLDOWN_MS) };
+  const left = weeklyQuestions(playerId, content, week).filter((q) => !answered.has(q.id));
+  return left.length > 0 ? { status: "open", questions: left } : { status: "locked", nextAt: new Date(week + WEEK_MS) };
 }

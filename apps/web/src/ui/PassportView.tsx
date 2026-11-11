@@ -23,13 +23,7 @@ function Card({ poi, content, progress, onOpen }: { poi: Poi; content: PoiConten
         <span className="card__state">
           {stamped ? (
             <>
-              {/* Cerchio verde con la spunta */}
-              <span
-                aria-hidden="true"
-                
-              >
-                ✓
-              </span>
+              <span aria-hidden="true">✓</span>
               <span>Timbrato</span>
             </>
           ) : (
@@ -37,9 +31,9 @@ function Card({ poi, content, progress, onOpen }: { poi: Poi; content: PoiConten
           )}
         </span>
 
-        {stamped && result && (
+        {stamped && result && result.total > 0 && (
           <span className="card__quiz">
-            Quiz: {result.correct} su {result.total}
+            Quiz: {result.correct} su {result.total} esatte
           </span>
         )}
       </button>

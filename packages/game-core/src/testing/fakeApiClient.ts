@@ -34,7 +34,7 @@ export function fakeApiClient(content: ReadonlyMap<string, PoiContent>): ApiClie
         return Promise.reject(new Error("offline"));
       }
       const held = heldByPlayer.get(request.playerId) ?? [];
-      const { results, accepted } = reconcile(held, request.events, content);
+      const { results, accepted } = reconcile(request.playerId, held, request.events, content);
       const all = [...held, ...accepted.map((e) => e.fact)];
       heldByPlayer.set(request.playerId, all);
       if (faults.failAfterServer > 0) {

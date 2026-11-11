@@ -1,13 +1,13 @@
 import { useEffect, useRef } from "react";
-import type { Poi, PoiContent, QuizResult, QuizState } from "@sapd/game-core";
-import { PoiPhoto } from "./PoiPhoto"; // Rimosso l'import di PhotoCaption
+import { QUIZ_QUESTIONS_PER_WEEK, type Poi, type PoiContent, type QuizResult, type QuizState } from "@sapd/game-core";
+import { PoiPhoto } from "./PoiPhoto";
 
 interface Props {
   readonly poi: Poi;
   readonly content: PoiContent | undefined;
   readonly stamped: boolean;
   readonly result: QuizResult | undefined;
-  /** Whether the quiz can be played now (the weekly rule is in game-core, ADR 0010). */
+  /** This week's quiz for the player (the weekly rule is in game-core, ADR 0010). */
   readonly quiz: QuizState;
   readonly meters: number | undefined;
   readonly canStamp: boolean;
@@ -18,13 +18,14 @@ interface Props {
   readonly onClose: () => void;
 }
 
-
 export function MonumentSheet({ poi, content, stamped, result, quiz, meters, canStamp, uncertain, accuracyMeters, onStamp, onQuiz, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const radius = poi.geofence.radiusMeters;
   const hasQuiz = (content?.quiz.length ?? 0) > 0;
 
   const canTakeQuiz = quiz.status === "open";
+  const perWeek = Math.min(QUIZ_QUESTIONS_PER_WEEK, content?.quiz.length ?? 0);
+  const soFar = result && result.correct > 0 ? ` · esatte finora ${result.correct} su ${result.total}` : "";
   // Display only: the date itself comes from game-core.
   const daysLeft = quiz.status === "locked" ? Math.max(1, Math.ceil((quiz.nextAt.getTime() - Date.now()) / 86_400_000)) : 0;
 
@@ -78,19 +79,17 @@ export function MonumentSheet({ poi, content, stamped, result, quiz, meters, can
             stamped ? (
               canTakeQuiz ? (
                 <button className="btn btn--ghost" type="button" onClick={onQuiz}>
-                  {quiz.status === "open" && quiz.questions.length < content!.quiz.length
+                  {quiz.status === "open" && quiz.questions.length < perWeek
                     ? `Continua il quiz · ${quiz.questions.length} ${quiz.questions.length === 1 ? "domanda rimasta" : "domande rimaste"}`
-                    : result && result.answered > 0
-                      ? `Rifai il quiz · migliore ${result.correct} su ${result.total}`
-                      : `Fai il quiz · ${content!.quiz.length} domande`}
+                    : `Quiz della settimana · ${perWeek} ${perWeek === 1 ? "domanda" : "domande"}${soFar}`}
                 </button>
               ) : (
                 <div style={{ marginTop: "16px", textAlign: "center" }}>
                   <button className="btn btn--ghost" type="button" disabled style={{ opacity: 0.5, cursor: "not-allowed" }}>
-                    Quiz completato ({result!.correct} su {result!.total})
+                    Quiz della settimana fatto{soFar}
                   </button>
                   <p className="help" style={{ color: "#b45309", fontWeight: "600", marginTop: "8px" }}>
-                    ⏱️ Potrai ritentare tra {daysLeft} {daysLeft === 1 ? "giorno" : "giorni"}.
+                    ⏱️ Nuove domande lunedì, tra {daysLeft} {daysLeft === 1 ? "giorno" : "giorni"}.
                   </p>
                 </div>
               )

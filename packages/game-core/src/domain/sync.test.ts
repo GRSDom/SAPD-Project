@@ -4,6 +4,7 @@ import type { PoiContent, Question } from "./content.js";
 import { answerFact, deriveProgress, QUIZ_POINTS, RULES_VERSION, STAMP_POINTS, visitFact, type ProgressFact } from "./progress.js";
 import type { Poi } from "./poi.js";
 import { MAX_EVENTS_PER_REQUEST, parseSyncRequest, reconcile, retryDelayMs, snapshotOf, syncOutbox, type OutboxEntry } from "./sync.js";
+import { quizWeekStart, weeklyQuestions } from "./quiz.js";
 import { fakeApiClient } from "../testing/fakeApiClient.js";
 import { memoryLocalStore } from "../testing/memoryLocalStore.js";
 
@@ -24,21 +25,21 @@ const answerAt = (choice: number, at: string, q: Question = question): ProgressF
 
 describe("reconcile", () => {
   it("accepts a visit and then a quiz answer", () => {
-    const { results, accepted } = reconcile([], entries(visit(), answer(1)), content);
+    const { results, accepted } = reconcile("p1", [], entries(visit(), answer(1)), content);
     expect(results.map((r) => r.status)).toEqual(["accepted", "accepted"]);
     expect(accepted).toHaveLength(2);
   });
 
   it("is idempotent: the same fact again is a duplicate and is not stored twice", () => {
     const v = visit();
-    const first = reconcile([], entries(v), content);
-    const second = reconcile(first.accepted.map((e) => e.fact), entries(v), content);
+    const first = reconcile("p1", [], entries(v), content);
+    const second = reconcile("p1", first.accepted.map((e) => e.fact), entries(v), content);
     expect(second.results).toEqual([{ id: v.id, status: "duplicate" }]);
     expect(second.accepted).toEqual([]);
   });
 
   it("treats a second visit to the same place as a duplicate", () => {
-    const { results, accepted } = reconcile([], entries(visit(), visit()), content);
+    const { results, accepted } = reconcile("p1", [], entries(visit(), visit()), content);
     expect(results.map((r) => r.status)).toEqual(["accepted", "duplicate"]);
     expect(accepted).toHaveLength(1);
   });
@@ -46,12 +47,12 @@ describe("reconcile", () => {
   it("judges facts in the device's order, however the batch arrives", () => {
     const [v, a] = [visit(), answer(1)];
     const shuffled: OutboxEntry[] = [{ seq: 2, fact: a }, { seq: 1, fact: v }];
-    expect(reconcile([], shuffled, content).results.map((r) => r.status)).toEqual(["accepted", "accepted"]);
+    expect(reconcile("p1", [], shuffled, content).results.map((r) => r.status)).toEqual(["accepted", "accepted"]);
   });
 
   it("rejects what the rules cannot accept", () => {
     const v = visit();
-    const reasons = (fact: ProgressFact, held: ProgressFact[] = [v]) => reconcile(held, entries(fact), content).results[0];
+    const reasons = (fact: ProgressFact, held: ProgressFact[] = [v]) => reconcile("p1", held, entries(fact), content).results[0];
     expect(reasons({ ...answer(1), poiId: "nowhere" })).toMatchObject({ status: "rejected", reason: "unknown-poi" });
     expect(reasons({ ...answer(1), questionId: "nope" } as ProgressFact)).toMatchObject({ reason: "unknown-question" });
     expect(reasons(answer(7))).toMatchObject({ reason: "invalid-choice" });
@@ -63,29 +64,42 @@ describe("reconcile", () => {
   it("gives the same points as the client derives, from the facts it accepted", () => {
     // A wrong answer, then the right one in the next attempt a week later.
     const facts = [visit(), answerAt(0, "2026-10-27T10:00:00Z"), answerAt(1, "2026-11-04T10:00:00Z")];
-    const { accepted } = reconcile([], entries(...facts), content);
+    const { accepted } = reconcile("p1", [], entries(...facts), content);
     const snapshot = snapshotOf(accepted.map((e) => e.fact), content);
     expect(snapshot).toEqual({ points: STAMP_POINTS + QUIZ_POINTS, stampedPoiIds: ["castle"] });
     expect(snapshot.points).toBe(deriveProgress(facts, content).points);
   });
 });
 
-describe("reconcile and quiz attempts (ADR 0010)", () => {
-  it("accepts each question once per attempt and refuses guessing again within the week", () => {
+describe("reconcile and the weekly quiz (ADR 0010)", () => {
+  const outcome = (r: { status: string; reason?: string }) => (r.status === "rejected" ? r.reason : r.status);
+
+  it("accepts each question once per week, the week starting on Monday 00:00 UTC", () => {
     const v = visit();
-    const first = answerAt(0, "2026-10-27T10:00:00Z");
-    const sameAttempt = answerAt(1, "2026-10-27T10:05:00Z");
-    const nextDay = answerAt(1, "2026-10-28T10:00:00Z");
-    const nextWeek = answerAt(1, "2026-11-03T10:00:01Z");
-    const { results } = reconcile([], entries(v, first, sameAttempt, nextDay, nextWeek), content);
-    expect(results.map((r) => (r.status === "rejected" ? r.reason : r.status))).toEqual(["accepted", "accepted", "quiz-locked", "quiz-locked", "accepted"]);
+    const tuesday = answerAt(0, "2026-10-27T10:00:00Z");
+    const sunday = answerAt(1, "2026-11-01T10:00:00Z");
+    // Already Monday in Italy, still Sunday in UTC: the same week for the device and the server.
+    const sundayNightUtc = answerAt(1, "2026-11-01T23:30:00Z");
+    const monday = answerAt(1, "2026-11-02T00:00:01Z");
+    const { results } = reconcile("p1", [], entries(v, tuesday, sunday, sundayNightUtc, monday), content);
+    expect(results.map(outcome)).toEqual(["accepted", "accepted", "quiz-locked", "quiz-locked", "accepted"]);
   });
 
   it("applies the rule to facts already held, whatever the batches", () => {
     const v = visit();
     const held = [v, answerAt(0, "2026-10-27T10:00:00Z")];
     const late = answerAt(1, "2026-10-29T10:00:00Z");
-    expect(reconcile(held, entries(late), content).results[0]).toMatchObject({ status: "rejected", reason: "quiz-locked" });
+    expect(reconcile("p1", held, entries(late), content).results[0]).toMatchObject({ status: "rejected", reason: "quiz-locked" });
+  });
+
+  it("refuses a question that was not drawn for the player that week", () => {
+    const pool = Array.from({ length: 10 }, (_, i): Question => ({ id: `castle-${i + 1}`, text: "?", options: ["a", "b"], answer: 0, explanation: "" }));
+    const big = new Map<string, PoiContent>([["castle", { poiId: "castle", subtitle: "", story: "", quiz: pool, verified: false }]]);
+    const at = "2026-10-27T10:00:00Z";
+    const drawn = weeklyQuestions("p1", big.get("castle")!, quizWeekStart(Date.parse(at)));
+    const other = pool.find((q) => !drawn.includes(q))!;
+    const facts = [visit(), answerAt(0, at, drawn[0]), answerAt(0, at, other)];
+    expect(reconcile("p1", [], entries(...facts), big).results.map(outcome)).toEqual(["accepted", "accepted", "quiz-locked"]);
   });
 });
 

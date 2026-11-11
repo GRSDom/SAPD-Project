@@ -1,56 +1,108 @@
 import { describe, expect, it } from "vitest";
 import type { PoiContent, Question } from "./content.js";
 import type { ProgressFact } from "./progress.js";
-import { canAnswer, quizAttempts, quizState, QUIZ_COOLDOWN_DAYS } from "./quiz.js";
+import { canAnswer, optionOrder, quizState, quizWeekStart, QUIZ_QUESTIONS_PER_WEEK, weeklyQuestions } from "./quiz.js";
 
-const q1: Question = { id: "castle-1", text: "?", options: ["a", "b"], answer: 0, explanation: "" };
-const q2: Question = { id: "castle-2", text: "?", options: ["a", "b"], answer: 1, explanation: "" };
-const content: PoiContent = { poiId: "castle", subtitle: "", story: "", quiz: [q1, q2], verified: false };
+const question = (n: number): Question => ({ id: `castle-${n}`, text: "?", options: ["a", "b", "c", "d"], answer: 0, explanation: "" });
+const pool = Array.from({ length: 10 }, (_, i) => question(i + 1));
+const content: PoiContent = { poiId: "castle", subtitle: "", story: "", quiz: pool, verified: false };
 const ms = (iso: string) => Date.parse(iso);
 let n = 0;
 const answered = (questionId: string, at: string): ProgressFact => ({ type: "quiz:answered", id: `a${++n}`, poiId: "castle", questionId, choice: 0, at, rulesVersion: 1 });
 
-describe("quizAttempts", () => {
-  it("groups answers given in one sitting and starts a new attempt after the hour", () => {
-    const attempts = quizAttempts([
-      { questionId: "castle-2", atMs: ms("2026-10-27T10:10:00Z") },
-      { questionId: "castle-1", atMs: ms("2026-10-27T10:00:00Z") },
-      { questionId: "castle-1", atMs: ms("2026-11-05T10:00:00Z") },
-    ]);
-    expect(attempts.map((a) => [new Date(a.startMs).toISOString(), [...a.questionIds].sort()])).toEqual([
-      ["2026-10-27T10:00:00.000Z", ["castle-1", "castle-2"]],
-      ["2026-11-05T10:00:00.000Z", ["castle-1"]],
-    ]);
+describe("quizWeekStart", () => {
+  it("is Monday 00:00 UTC for any time of that week", () => {
+    const monday = ms("2026-11-02T00:00:00Z");
+    for (const at of ["2026-11-02T00:00:00Z", "2026-11-04T13:00:00Z", "2026-11-08T23:59:59Z"]) expect(quizWeekStart(ms(at))).toBe(monday);
+    expect(quizWeekStart(ms("2026-11-01T23:59:59Z"))).toBe(ms("2026-10-26T00:00:00Z"));
+  });
+});
+
+describe("weeklyQuestions", () => {
+  const week = quizWeekStart(ms("2026-11-04T10:00:00Z"));
+
+  it("draws the same questions for the same player, place and week, wherever it runs", () => {
+    const drawn = weeklyQuestions("p1", content, week);
+    expect(drawn).toHaveLength(QUIZ_QUESTIONS_PER_WEEK);
+    expect(new Set(drawn).size).toBe(QUIZ_QUESTIONS_PER_WEEK);
+    expect(weeklyQuestions("p1", content, week)).toEqual(drawn);
+  });
+
+  it("changes with the week and with the player", () => {
+    const ids = (player: string, w: number) => weeklyQuestions(player, content, w).map((q) => q.id).join();
+    const weeks = Array.from({ length: 8 }, (_, i) => ids("p1", week + i * 7 * 86_400_000));
+    expect(new Set(weeks).size).toBeGreaterThan(1);
+    const players = Array.from({ length: 8 }, (_, i) => ids(`p${i}`, week));
+    expect(new Set(players).size).toBeGreaterThan(1);
+  });
+
+  it("gives the whole pool when it is not larger than the weekly number", () => {
+    const small = { ...content, quiz: pool.slice(0, 2) };
+    expect(weeklyQuestions("p1", small, week)).toEqual(pool.slice(0, 2));
+  });
+});
+
+describe("optionOrder", () => {
+  it("is a stable permutation of the options", () => {
+    const order = optionOrder("p1", pool[0]!);
+    expect([...order].sort()).toEqual([0, 1, 2, 3]);
+    expect(optionOrder("p1", pool[0]!)).toEqual(order);
+  });
+
+  it("does not always put the first option first", () => {
+    const firsts = pool.map((q) => optionOrder("p1", q)[0]);
+    expect(firsts.some((i) => i !== 0)).toBe(true);
   });
 });
 
 describe("canAnswer", () => {
-  const held = [{ questionId: "castle-1", atMs: ms("2026-10-27T10:00:00Z") }];
-  it("allows the other questions of the open attempt, once", () => {
-    expect(canAnswer(held, ms("2026-10-27T10:20:00Z"), "castle-2")).toBe(true);
-    expect(canAnswer(held, ms("2026-10-27T10:20:00Z"), "castle-1")).toBe(false);
+  const at = ms("2026-11-04T10:00:00Z");
+  const [q1, q2] = weeklyQuestions("p1", content, quizWeekStart(at));
+  const notDrawn = pool.find((q) => q !== q1 && q !== q2)!;
+
+  it("accepts the player's questions of the week, once each", () => {
+    expect(canAnswer("p1", content, [], at, q1!.id)).toBe(true);
+    const held = [{ questionId: q1!.id, atMs: at }];
+    expect(canAnswer("p1", content, held, at + 60_000, q1!.id)).toBe(false);
+    expect(canAnswer("p1", content, held, at + 60_000, q2!.id)).toBe(true);
   });
-  it("refuses any answer during the cooldown, before or after an attempt, and allows it afterwards", () => {
-    expect(canAnswer(held, ms("2026-10-30T10:00:00Z"), "castle-2")).toBe(false);
-    expect(canAnswer(held, ms("2026-10-25T10:00:00Z"), "castle-2")).toBe(false);
-    expect(canAnswer(held, ms("2026-10-27T10:00:00Z") + QUIZ_COOLDOWN_DAYS * 86_400_000, "castle-1")).toBe(true);
+
+  it("refuses a question that was not drawn for the player", () => {
+    expect(canAnswer("p1", content, [], at, notDrawn.id)).toBe(false);
+  });
+
+  it("forgets the answers of past weeks", () => {
+    const lastWeek = [{ questionId: q1!.id, atMs: at - 7 * 86_400_000 }];
+    expect(canAnswer("p1", content, lastWeek, at, q1!.id)).toBe(true);
   });
 });
 
 describe("quizState", () => {
-  it("offers the whole quiz when never played", () => {
-    expect(quizState([], content, "castle", new Date("2026-10-27T10:00:00Z"))).toEqual({ status: "open", questions: [q1, q2] });
+  const now = new Date("2026-11-04T10:00:00Z");
+  const drawn = weeklyQuestions("p1", content, quizWeekStart(now.getTime()));
+
+  it("offers the questions of the week when none was answered", () => {
+    expect(quizState("p1", [], content, now)).toEqual({ status: "open", questions: drawn });
   });
-  it("offers what is left of the open attempt", () => {
-    const facts = [answered("castle-1", "2026-10-27T10:00:00Z")];
-    expect(quizState(facts, content, "castle", new Date("2026-10-27T10:30:00Z"))).toEqual({ status: "open", questions: [q2] });
+
+  it("offers what is left of the week", () => {
+    const facts = [answered(drawn[0]!.id, "2026-11-03T09:00:00Z")];
+    expect(quizState("p1", facts, content, now)).toEqual({ status: "open", questions: [drawn[1]] });
   });
-  it("is locked until a week after the start of the attempt, then open again", () => {
-    const facts = [answered("castle-1", "2026-10-27T10:00:00Z"), answered("castle-2", "2026-10-27T10:01:00Z")];
-    expect(quizState(facts, content, "castle", new Date("2026-10-27T10:02:00Z"))).toEqual({ status: "locked", nextAt: new Date("2026-11-03T10:00:00Z") });
-    expect(quizState(facts, content, "castle", new Date("2026-11-03T10:00:00Z"))).toEqual({ status: "open", questions: [q1, q2] });
+
+  it("is locked until next Monday 00:00 UTC once the week's questions are answered", () => {
+    const facts = drawn.map((q) => answered(q.id, "2026-11-03T09:00:00Z"));
+    expect(quizState("p1", facts, content, now)).toEqual({ status: "locked", nextAt: new Date("2026-11-09T00:00:00Z") });
+    expect(quizState("p1", facts, content, new Date("2026-11-09T00:00:00Z")).status).toBe("open");
   });
+
+  it("ignores answers given in other weeks and at other places", () => {
+    const facts = [answered(drawn[0]!.id, "2026-10-28T09:00:00Z"), { ...answered(drawn[1]!.id, "2026-11-03T09:00:00Z"), poiId: "gate" }];
+    expect(quizState("p1", facts, content, now)).toEqual({ status: "open", questions: drawn });
+  });
+
   it("says so when the place has no quiz", () => {
-    expect(quizState([], undefined, "gate", new Date())).toEqual({ status: "none" });
+    expect(quizState("p1", [], undefined, now)).toEqual({ status: "none" });
+    expect(quizState("p1", [], { ...content, quiz: [] }, now)).toEqual({ status: "none" });
   });
 });
