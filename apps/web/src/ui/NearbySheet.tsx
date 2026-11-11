@@ -8,6 +8,8 @@ interface Props {
   readonly located: boolean;
   readonly inRange: Poi | undefined;
   readonly stamped: ReadonlySet<string>;
+  /** Whether a stamp is still waiting to be sent. */
+  readonly stampPending: (poiId: string) => boolean;
   readonly next: { readonly poi: Poi; readonly meters: number } | undefined;
   readonly uncertain: boolean;
   readonly onOpen: (poiId: string) => void;
@@ -23,7 +25,7 @@ const SWIPE_PX = 35;
  * walk to the next one). It can be swiped down out of the way, and comes back up when a place is
  * reached.
  */
-export function NearbySheet({ hidden, loading, located, inRange, stamped, next, uncertain, onOpen, onStamp, onPassport }: Props) {
+export function NearbySheet({ hidden, loading, located, inRange, stamped, stampPending, next, uncertain, onOpen, onStamp, onPassport }: Props) {
   const [collapsed, setCollapsed] = useState(false);
   const touchStartY = useRef<number | null>(null);
 
@@ -99,7 +101,13 @@ export function NearbySheet({ hidden, loading, located, inRange, stamped, next, 
           <p>Serve il segnale GPS: meglio all'aperto, lontano dai palazzi alti.</p>
         ) : inRange ? (
           <>
-            <p>{stamped.has(inRange.id) ? "Timbro salvato sul telefono, in attesa di conferma." : "Sei dentro il cerchio: puoi timbrare il luogo."}</p>
+            <p>
+              {!stamped.has(inRange.id)
+                ? "Sei dentro il cerchio: puoi timbrare il luogo."
+                : stampPending(inRange.id)
+                  ? "Timbro salvato sul telefono, in attesa di invio."
+                  : "Timbro confermato."}
+            </p>
             {stamped.has(inRange.id) ? (
               <button className="btn" type="button" onClick={() => onOpen(inRange.id)}>
                 Apri la scheda

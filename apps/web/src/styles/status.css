@@ -42,6 +42,19 @@
   z-index: 25;
 }
 
+/* The ✕ that closes a notice chip: a full 44 px target, drawn small. */
+.chip__dismiss {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -6px -14px -6px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
 .danger-zone {
   margin-top: 56px;
   padding-top: 16px;

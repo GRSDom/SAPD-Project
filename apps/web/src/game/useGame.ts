@@ -62,7 +62,15 @@ export interface GameState {
   readonly ready: boolean;
   readonly saveError: boolean;
   readonly reset: () => Promise<void>;
-  readonly sync: { readonly status: "idle" | "syncing" | "offline"; readonly pending: number; readonly refused: number };
+  readonly sync: {
+    readonly status: "idle" | "syncing" | "offline";
+    readonly pending: number;
+    /** Facts the server refused since the player last dismissed the notice. */
+    readonly refused: number;
+    readonly dismissRefused: () => void;
+  };
+  /** Whether the stamp of a place is still waiting to be sent (saved here, not yet confirmed by the server). */
+  readonly stampPending: (poiId: string) => boolean;
   readonly startLocation: (source?: LocationSource) => void;
   readonly locationError: LocationErrorReason | undefined;
   readonly accuracyMeters: number | undefined;
@@ -231,6 +239,15 @@ export function useGame(playerId: string): GameState {
   }, [store]);
 
   const progress = useMemo(() => deriveProgress(facts, luceraContentById), [facts]);
+  // A place is confirmed once one of its visit facts has left the outbox (ADR 0005).
+  const pendingIds = sync.pendingIds;
+  const stampPending = useCallback(
+    (poiId: string) => {
+      const visits = facts.filter((f) => f.type === "poi:visited" && f.poiId === poiId);
+      return visits.length > 0 && visits.every((f) => pendingIds.has(f.id));
+    },
+    [facts, pendingIds],
+  );
   // The ranking is monthly (ADR 0010): the same rule the server uses, on this device's facts.
   const total = useMemo(() => scoreSince(facts, luceraContentById), [facts]);
   const monthly = useMemo(() => scoreSince(facts, luceraContentById, monthStartUtc(systemClock.now())), [facts]);
@@ -297,7 +314,8 @@ export function useGame(playerId: string): GameState {
       ready: loaded,
       saveError,
       reset,
-      sync: { status: sync.status, pending: sync.pending, refused: sync.refused },
+      sync: { status: sync.status, pending: sync.pending, refused: sync.refused, dismissRefused: sync.dismissRefused },
+      stampPending,
       startLocation,
       locationError,
       accuracyMeters: fix?.accuracyMeters,
@@ -326,6 +344,8 @@ export function useGame(playerId: string): GameState {
       sync.status,
       sync.pending,
       sync.refused,
+      sync.dismissRefused,
+      stampPending,
       startLocation,
       locationError,
       fix,
