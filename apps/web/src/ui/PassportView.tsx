@@ -33,7 +33,7 @@ function Card({ poi, content, progress, onOpen }: { poi: Poi; content: PoiConten
 
         {stamped && result && result.total > 0 && (
           <span className="card__quiz">
-            Quiz: {result.correct} risposte esatte
+            Quiz: {result.correct} su {result.total} esatte
           </span>
         )}
       </button>
@@ -41,6 +41,7 @@ function Card({ poi, content, progress, onOpen }: { poi: Poi; content: PoiConten
   );
 }
 
+/** The passport: a card per place, the centre loop first, the optional places after. */
 export function PassportView({ pois, loop, content, progress, onOpen, onReset }: Props) {
   const inLoop = pois.filter((p) => loop.includes(p.id));
   const optional = pois.filter((p) => !loop.includes(p.id));
@@ -50,8 +51,8 @@ export function PassportView({ pois, loop, content, progress, onOpen, onReset }:
     <section className="view" aria-labelledby="passport-title">
       <header className="view__header">
         <h1 id="passport-title">Passaporto · Lucera</h1>
-        <p>Punteggio accumulato: {progress.points} pt</p>
-        <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={inLoop.length} aria-valuenow={done} aria-label="Progresso timbri">
+        <p>{done} di {inLoop.length} luoghi del giro timbrati · {progress.points} punti</p>
+        <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={inLoop.length} aria-valuenow={done} aria-label="Luoghi timbrati">
           <div className="bar__fill" style={{ width: `${(done / inLoop.length) * 100}%` }} />
         </div>
       </header>

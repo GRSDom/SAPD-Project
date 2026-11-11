@@ -1,35 +1,38 @@
 import type { PoiContent, Question } from "./content.js";
 import type { ProgressFact } from "./progress.js";
 
-export const QUIZ_ATTEMPT_MINUTES = 60;
-export const QUIZ_COOLDOWN_DAYS = 7;
-export const WEEKLY_QUIZ_COUNT = 2;
-
-const COOLDOWN_MS = QUIZ_COOLDOWN_DAYS * 86_400_000;
-
 /**
- * Restituisce il timestamp di inizio della settimana corrente (Lunedì 00:00:00 locale).
+ * Weekly quiz (ADR 0010, amended). Every week each player gets QUIZ_QUESTIONS_PER_WEEK questions
+ * per place, drawn from the place's pool with a seed made of the player, the place and the week,
+ * and can answer each of them once. The week starts on Monday at 00:00 UTC, like the month of the
+ * ranking, so the device and the server always agree on which week an answer belongs to. The
+ * same functions decide on the device (what to show) and on the server (what to accept).
  */
-export function weekPeriod(date: Date): number {
-  const monday = new Date(date);
-  monday.setHours(0, 0, 0, 0);
-  const day = monday.getDay(); // Domenica = 0, Lunedì = 1
-  const diffToMonday = (day + 6) % 7;
-  monday.setDate(monday.getDate() - diffToMonday);
-  return monday.getTime();
+export const QUIZ_QUESTIONS_PER_WEEK = 2;
+
+const DAY_MS = 86_400_000;
+const WEEK_MS = 7 * DAY_MS;
+
+/** Start of the quiz week holding `atMs`: Monday 00:00 UTC. */
+export function quizWeekStart(atMs: number): number {
+  const day = Math.floor(atMs / DAY_MS);
+  // Day 0 (1 January 1970) was a Thursday, so Mondays are the days where (day + 3) % 7 is 0.
+  const sinceMonday = (((day + 3) % 7) + 7) % 7;
+  return (day - sinceMonday) * DAY_MS;
 }
 
-/**
- * Calcola la data e l'ora del prossimo Lunedì 00:00:00.
- */
-export function nextMonday(date: Date): Date {
-  const currentMondayMs = weekPeriod(date);
-  const next = new Date(currentMondayMs);
-  next.setDate(next.getDate() + 7);
-  return next;
+/** FNV-1a hash of a string, as the seed of the draws. */
+function hash(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
 }
 
-function seededRandom(seed: number): () => number {
+/** Mulberry32: a small deterministic generator, so a seed always gives the same draw everywhere. */
+function generator(seed: number): () => number {
   let s = seed >>> 0;
   return () => {
     s = (s + 0x6d2b79f5) >>> 0;
@@ -39,157 +42,69 @@ function seededRandom(seed: number): () => number {
   };
 }
 
-function stringToSeed(str: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    hash ^= str.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
+/** The indices 0..length-1 in an order fixed by `seed` (Fisher-Yates). */
+function permutation(length: number, seed: string): number[] {
+  const next = generator(hash(seed));
+  const order = Array.from({ length }, (_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
   }
-  return hash >>> 0;
+  return order;
+}
+
+/** The questions of a place that this player gets in the week starting at `weekStartMs`. */
+export function weeklyQuestions(playerId: string, content: PoiContent, weekStartMs: number): readonly Question[] {
+  const pool = content.quiz;
+  if (pool.length <= QUIZ_QUESTIONS_PER_WEEK) return pool;
+  return permutation(pool.length, `${playerId}:${content.poiId}:${weekStartMs}`)
+    .slice(0, QUIZ_QUESTIONS_PER_WEEK)
+    .map((i) => pool[i]!);
 }
 
 /**
- * Seleziona 2 domande casuali uniche per Utente + Monumento + Settimana corrente.
+ * The order in which the options of a question are shown to this player, as indices into
+ * `question.options`. The content often lists the right answer first; shuffling per player and
+ * question means its position gives nothing away. The answer is still recorded as the index into
+ * `question.options`, so the facts do not depend on the order shown.
  */
-export function weeklyQuestions(
-  playerId: string,
-  pool: readonly Question[],
-  poiId: string,
-  now: Date,
-  count = WEEKLY_QUIZ_COUNT
-): readonly Question[] {
-  if (pool.length <= count) return pool;
-  const period = weekPeriod(now);
-  const seed = stringToSeed(`${playerId}:${poiId}:w:${period}`);
-  const rand = seededRandom(seed);
-
-  const indices = pool.map((_, i) => i);
-  for (let i = indices.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    const tmp = indices[i]!;
-    indices[i] = indices[j]!;
-    indices[j] = tmp;
-  }
-  return indices.slice(0, count).map((i) => pool[i]!);
+export function optionOrder(playerId: string, question: Question): readonly number[] {
+  return permutation(question.options.length, `${playerId}:${question.id}`);
 }
 
+/** One answer as the weekly rule sees it. */
 export interface AnswerTime {
   readonly questionId: string;
   readonly atMs: number;
 }
 
-export interface QuizAttempt {
-  readonly startMs: number;
-  readonly questionIds: ReadonlySet<string>;
-}
-
 /**
- * Raggruppa i tentativi per settimana di calendario (Lunedì-Domenica)
+ * Whether an answer given at `atMs` can be accepted next to the answers already accepted for the
+ * same place: the question must be one of the player's questions for that week, not answered yet
+ * in that week.
  */
-export function quizAttempts(answers: readonly AnswerTime[]): QuizAttempt[] {
-  const attempts: { startMs: number; questionIds: Set<string> }[] = [];
-  for (const a of [...answers].sort((x, y) => x.atMs - y.atMs)) {
-    const period = weekPeriod(new Date(a.atMs));
-    let found = attempts.find(att => att.startMs === period);
-    if (!found) {
-      found = { startMs: period, questionIds: new Set() };
-      attempts.push(found);
-    }
-    found.questionIds.add(a.questionId);
-  }
-  return attempts;
-}
-
-/**
- * Validazione Server-Side: Questa funzione autorizza i salvataggi.
- * Ora accetta i punteggi basandosi sulla regola "2 domande a settimana azzerate il Lunedì".
- */
-export function canAnswer(accepted: readonly AnswerTime[], atMs: number, questionId: string): boolean {
-  const currentWeekStart = weekPeriod(new Date(atMs));
-  const currentWeekEnd = currentWeekStart + COOLDOWN_MS; // Lunedì successivo
-
-  let answersInCurrentWeek = 0;
-
-  for (const a of accepted) {
-    // Conta solo le risposte date nella settimana in corso
-    if (a.atMs >= currentWeekStart && a.atMs < currentWeekEnd) {
-      if (a.questionId === questionId) return false; // Evita risposte doppie alla stessa domanda
-      answersInCurrentWeek++;
-    }
-  }
-
-  // Il server accetta la risposta solo se non si è superato il limite di 2 per questa settimana
-  return answersInCurrentWeek < WEEKLY_QUIZ_COUNT;
+export function canAnswer(playerId: string, content: PoiContent, accepted: readonly AnswerTime[], atMs: number, questionId: string): boolean {
+  const week = quizWeekStart(atMs);
+  if (!weeklyQuestions(playerId, content, week).some((q) => q.id === questionId)) return false;
+  return !accepted.some((a) => a.questionId === questionId && quizWeekStart(a.atMs) === week);
 }
 
 export type QuizState =
+  /** This week's questions the player has not answered yet. */
   | { readonly status: "open"; readonly questions: readonly Question[] }
-  | { readonly status: "locked"; readonly nextAt: Date; readonly daysLeft: number }
+  /** This week's questions are answered: new ones arrive at `nextAt` (next Monday, 00:00 UTC). */
+  | { readonly status: "locked"; readonly nextAt: Date }
+  /** The place has no quiz. */
   | { readonly status: "none" };
 
-export function quizState(
-  playerId: string,
-  facts: readonly ProgressFact[],
-  content: PoiContent | undefined,
-  poiId: string,
-  now: Date
-): QuizState {
-  const pool = content?.quiz ?? [];
-  if (pool.length === 0) return { status: "none" };
-
-  const selected = weeklyQuestions(playerId, pool, poiId, now);
-  const weekStart = weekPeriod(now);
-
-  const answeredIds = new Set<string>();
-  let totalAnswersThisWeek = 0;
-
-  for (const fact of facts) {
-    const fType = String((fact as any).type || "");
-    if (!fType.includes("quiz") && fType !== "answer") continue;
-
-    const fPoiId = (fact as any).poiId || (fact as any).poi || (fact as any).poi_id;
-    if (fPoiId !== poiId) continue;
-
-    const rawAt = (fact as any).at ?? (fact as any).atMs ?? (fact as any).timestamp;
-    let answeredAt: number;
-    if (typeof rawAt === "number") {
-      answeredAt = rawAt;
-    } else if (typeof rawAt === "string") {
-      answeredAt = Date.parse(rawAt);
-    } else if (rawAt instanceof Date) {
-      answeredAt = rawAt.getTime();
-    } else {
-      answeredAt = now.getTime();
-    }
-
-    // Scarta le risposte date nelle settimane passate
-    if (Number.isFinite(answeredAt) && answeredAt < weekStart) continue;
-
-    const qId = (fact as any).questionId || (fact as any).question || (fact as any).id;
-    if (qId) {
-      answeredIds.add(qId);
-    }
-    totalAnswersThisWeek++;
+/** What the quiz of a place looks like for this player at `now`. */
+export function quizState(playerId: string, facts: readonly ProgressFact[], content: PoiContent | undefined, now: Date): QuizState {
+  if (!content || content.quiz.length === 0) return { status: "none" };
+  const week = quizWeekStart(now.getTime());
+  const answered = new Set<string>();
+  for (const f of facts) {
+    if (f.type === "quiz:answered" && f.poiId === content.poiId && quizWeekStart(Date.parse(f.at)) === week) answered.add(f.questionId);
   }
-
-  const nextMon = nextMonday(now);
-  const diffMs = nextMon.getTime() - now.getTime();
-  const daysLeft = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
-
-  // Blocco automatico appena si raggiungono le 2 risposte
-  if (
-    totalAnswersThisWeek >= WEEKLY_QUIZ_COUNT ||
-    answeredIds.size >= WEEKLY_QUIZ_COUNT ||
-    (selected.length > 0 && selected.every((q) => answeredIds.has(q.id)))
-  ) {
-    return { status: "locked", nextAt: nextMon, daysLeft };
-  }
-
-  const remaining = selected.filter((q) => !answeredIds.has(q.id));
-
-  if (remaining.length === 0) {
-    return { status: "locked", nextAt: nextMon, daysLeft };
-  }
-
-  return { status: "open", questions: remaining };
+  const left = weeklyQuestions(playerId, content, week).filter((q) => !answered.has(q.id));
+  return left.length > 0 ? { status: "open", questions: left } : { status: "locked", nextAt: new Date(week + WEEK_MS) };
 }

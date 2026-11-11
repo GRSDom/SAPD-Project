@@ -9,7 +9,7 @@ export class SyncService {
 
   async sync(request: SyncRequest): Promise<SyncResponse> {
     const held = await this.facts.load(request.playerId);
-    const { results, accepted } = reconcile(held, request.events, luceraContentById);
+    const { results, accepted } = reconcile(request.playerId, held, request.events, luceraContentById);
     await this.facts.save(request.playerId, accepted);
     return { results, snapshot: snapshotOf([...held, ...accepted.map((e) => e.fact)], luceraContentById) };
   }

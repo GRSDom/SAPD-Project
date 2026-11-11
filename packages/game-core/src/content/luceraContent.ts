@@ -1,5 +1,11 @@
 import type { PhotoCredit, PoiContent, Question } from "../domain/content.js";
 
+/**
+ * Stories and quizzes for the Lucera places, written in Italian from `docs/city/lucera/history-and-monuments.md`.
+ * DRAFT: every item has `verified: false` until a team member has checked each statement against
+ * its source (the sources are listed next to each place in that document). Disputed facts (the
+ * canonisation year of Fasani, the start of the Saracen colony) are deliberately not used.
+ */
 const q = (poiId: string, n: number, text: string, options: readonly string[], answer: number, explanation: string): Question => ({
   id: `${poiId}-${n}`,
   text,
@@ -23,7 +29,8 @@ export const luceraContent: readonly PoiContent[] = [
   draft({
     poiId: "fasani",
     subtitle: "Piazza Tribunali · XIV secolo",
-    story: "La chiesa di San Francesco, del Trecento, fu la casa di frate Francesco Antonio Fasani, nato a Lucera il 6 agosto 1681 e chiamato dai lucerini «Padre Maestro». Predicò, aiutò i poveri e fece restaurare la chiesa dopo il terremoto del 20 marzo 1731; morì il 29 novembre 1742. Il suo corpo riposa sotto l'altare maggiore.",
+    story:
+      "La chiesa di San Francesco, del Trecento, fu la casa di frate Francesco Antonio Fasani, nato a Lucera il 6 agosto 1681 e chiamato dai lucerini «Padre Maestro». Predicò, aiutò i poveri e fece restaurare la chiesa dopo il terremoto del 20 marzo 1731; morì il 29 novembre 1742. Il suo corpo riposa sotto l'altare maggiore.",
     quiz: [
       q("fasani", 1, "Con quale soprannome i lucerini chiamano Francesco Antonio Fasani?", ["Fra Francesco", "Padre Maestro", "Padre Pio"], 1, "Il frate è ricordato a Lucera come «Padre Maestro»."),
       q("fasani", 2, "Per quanti anni l'amministrazione carceraria ha tenuto la sua cella prima di restituirla ai frati nel 2010?", ["44 anni", "99 anni", "144 anni"], 2, "La cella tornò ai frati il 16 novembre 2010, dopo 144 anni."),
@@ -36,15 +43,16 @@ export const luceraContent: readonly PoiContent[] = [
       q("fasani", 9, "Dove riposa oggi il suo corpo?", ["Sotto l'altare maggiore della chiesa", "In una cripta segreta", "Al cimitero cittadino"], 0, "Il suo corpo riposa sotto l'altare maggiore del santuario."),
       q("fasani", 10, "Cosa usava fare Padre Maestro per aiutare i poveri?", ["Distribuiva aiuti e raccoglieva fondi", "Costruiva case di tasca sua", "Donava terre coltivate"], 0, "Si dedicò alla predicazione e all'aiuto concreto per i più poveri e i carcerati."),
     ],
-    photo: commons("fasani", "Facciata del santuario di San Francesco Antonio Fasani a Lucera", "Sim85", "Pubblico dominio", undefined, "Santuario_di_San_Francesco_Antonio_Fasani.JPG"),
+    photo: commons("fasani", "Facciata del santuario di San Francesco Antonio Fasani a Lucera", "Sim85 (Wikipedia in italiano)", "Pubblico dominio", undefined, "Santuario_di_San_Francesco_Antonio_Fasani.JPG"),
   }),
   draft({
     poiId: "cattedrale",
     subtitle: "Piazza Duomo",
-    story: "Dopo la fine della colonia saracena, nel 1300, Carlo II d'Angiò fece costruire una nuova cattedrale, forse dove sorgeva una moschea demolita; fu consacrata il 14 ottobre 1302. All'interno c'è l'icona lignea della Vergine che è la patrona della città. Secondo la tradizione, nel 1304 Carlo II donò simbolicamente alla Vergine le chiavi di Lucera.",
+    story:
+      "Dopo la fine della colonia saracena, nel 1300, Carlo II d'Angiò fece costruire una nuova cattedrale, forse dove sorgeva una moschea demolita; fu consacrata il 14 ottobre 1302. All'interno c'è l'icona lignea della Vergine che è la patrona della città. Secondo la tradizione, nel 1304 Carlo II donò simbolicamente alla Vergine le chiavi di Lucera.",
     quiz: [
       q("cattedrale", 1, "Quale sovrano fece costruire la cattedrale dopo la fine della colonia saracena?", ["Federico II", "Carlo II d'Angiò", "Carlo I d'Angiò"], 1, "Fu Carlo II d'Angiò; la cattedrale fu consacrata nel 1302."),
-      q("cattedrale", 2, "Che cosa offrì Carlo II simbolicamente all'icona della Vergine nel 1304?", ["Le chiavi della città", "La sua corona", "Il tesoro reale"], 0, "Secondo la tradizione consegnò alla Vergine le chiavi della città."),
+      q("cattedrale", 2, "Che cosa offrì Carlo II simbolicamente all'icona della Vergine nel 1304, secondo la tradizione?", ["Le chiavi della città", "La sua corona", "Il tesoro reale"], 0, "Secondo la tradizione consegnò alla Vergine le chiavi della città."),
       q("cattedrale", 3, "In quale anno fu solennemente consacrata la Cattedrale?", ["Nel 1302", "Nel 1250", "Nel 1400"], 0, "La cattedrale fu consacrata il 14 ottobre 1302."),
       q("cattedrale", 4, "Quale stile architettonico gotico contraddistingue l'edificio sacro?", ["Gotico-angioino", "Gotico fiammeggiante", "Romanico puro"], 0, "È un capolavoro dello stile gotico-angioino nell'Italia meridionale."),
       q("cattedrale", 5, "Quale evento segnò la fine della colonia saracena prima della costruzione della Cattedrale?", ["La distruzione della colonia da parte angioina", "Una migrazione pacifica", "Una pestilenza diffusa"], 0, "La cattedrale fu voluta per celebrare l'annientamento della colonia saracena nel 1300."),
@@ -54,15 +62,16 @@ export const luceraContent: readonly PoiContent[] = [
       q("cattedrale", 9, "A chi è dedicata ufficialmente la Cattedrale di Lucera?", ["A Santa Maria Assunta", "A San Pietro", "A Santa Lucia"], 0, "È intitolata alla Vergine, Santa Maria Assunta patrona cittadina."),
       q("cattedrale", 10, "Quale statua sacra è particolarmente venerata al suo interno?", ["L'icona lignea della Vergine patrona", "La statua di San Michele", "Il crocefisso di Giotto"], 0, "Conserva l'antica e veneratissima icona lignea trecentesca della Vergine."),
     ],
-    photo: commons("cattedrale", "Facciata della cattedrale a Lucera", "Antonio Carbone", "Pubblico dominio", undefined, "Façade_of_Lucera%27s_Cathedral.jpg"),
+    photo: commons("cattedrale", "Facciata della cattedrale di Santa Maria Assunta a Lucera", "Antonio Carbone (caricata da Rg2550 su Wikipedia in italiano)", "Pubblico dominio", undefined, "Façade_of_Lucera%27s_Cathedral.jpg"),
   }),
   draft({
     poiId: "museo-diocesano",
     subtitle: "Palazzo Vescovile · Piazza Duomo",
-    story: "Ospitato all'interno del Palazzo Vescovile adiacente alla Cattedrale, il Museo Diocesano conserva preziose opere d'arte sacra provenienti dalle chiese della ex diocesi di Lucera-Troia. Tra le sue sale spiccano dipinti, reliquiari, paramenti sacri e statue lignee medievali.",
+    story:
+      "Ospitato all'interno del Palazzo Vescovile adiacente alla Cattedrale, il Museo Diocesano conserva preziose opere d'arte sacra provenienti dalle chiese della ex diocesi di Lucera-Troia. Tra le sue sale spiccano dipinti, reliquiari, paramenti sacri e statue lignee medievali.",
     quiz: [
-      q("museo-diocesano", 1, "Dove si trova il Museo Diocesano di Lucera?", ["Nel Palazzo Vescovile", "Nel Castello Svevo", "Nella Fortezza"], 0, "Ha sede all'interno del Palazzo Vescovile."),
-      q("museo-diocesano", 2, "Quale tipo di collezioni custodisce principalmente il museo?", ["Reperti romani", "Opere d'arte sacra e arredi liturgici", "Armi medievali"], 1, "Custodisce opere d'arte sacra e paramenti sacri della diocesi."),
+      q("museo-diocesano", 1, "Dove si trova il Museo Diocesano di Lucera?", ["Nel Palazzo Vescovile", "Nel Castello Svevo", "Nella Fortezza"], 0, "Il Museo Diocesano ha sede all'interno del Palazzo Vescovile."),
+      q("museo-diocesano", 2, "Quale tipo di collezioni custodisce principalmente il museo?", ["Reperti romani", "Opere d'arte sacra e arredi liturgici", "Armi medievali"], 1, "Custodisce opere d'arte sacra, pittura, scultura e paramenti sacri della diocesi."),
       q("museo-diocesano", 3, "Da quale storica diocesi provengono le opere d'arte custodite?", ["Dall'ex diocesi di Lucera-Troia", "Dalla diocesi di Manfredonia", "Dall'arcidiocesi di Bari"], 0, "Provengono dall'antica diocesi di Lucera-Troia."),
       q("museo-diocesano", 4, "Quale importante piazza cittadina ospita l'ingresso?", ["Piazza Duomo", "Piazza Matteotti", "Piazza del Carmine"], 0, "Il Palazzo Vescovile affianca la Cattedrale in Piazza Duomo."),
       q("museo-diocesano", 5, "Che tipo di oggetti sono i 'paramenti sacri' esposti?", ["Abiti decorati usati dai vescovi e sacerdoti", "Armi cerimoniali svizzere", "Strumenti musicali antichi"], 0, "Sono preziose vesti liturgiche ricamate d'oro e seta."),
@@ -72,15 +81,16 @@ export const luceraContent: readonly PoiContent[] = [
       q("museo-diocesano", 9, "A quale edificio sacro è letteralmente adiacente il museo?", ["Alla Cattedrale", "Al Convento dei Cappuccini", "Alla Fortezza Sveva"], 0, "È direttamente adiacente alla mole della Cattedrale."),
       q("museo-diocesano", 10, "Lo scopo principale di questo museo è salvaguardare cosa?", ["Il patrimonio artistico ecclesiastico del territorio", "L'arte contemporanea astratta", "I reperti bellici della seconda guerra mondiale"], 0, "Nasce per tutelare e mostrare l'arte sacra delle parrocchie della zona."),
     ],
-    photo: commons("museo-diocesano", "Museo Diocesano", "Autore locale", "Pubblico dominio", undefined, "Museo_Diocesano_Lucera.jpg"),
+    photo: commons("museo-diocesano", "Museo Diocesano di Lucera", "Autore locale", "Pubblico dominio", undefined, "Museo_Diocesano_Lucera.jpg"),
   }),
   draft({
     poiId: "vico-ciacianella",
     subtitle: "Centro Storico · Il vicolo più stretto",
-    story: "Vico Ciacianella è famoso per essere il vicolo più stretto di Lucera e uno dei più stretti d'Europa, con una larghezza che nei punti più stretti misura solo circa 45 centimetri. Secondo la tradizione popolare, consentiva il passaggio di una sola persona alla volta ed era luogo di incontri e leggende.",
+    story:
+      "Vico Ciacianella è famoso per essere il vicolo più stretto di Lucera e uno dei più stretti d'Europa, con una larghezza che nei punti più stretti misura solo circa 45 centimetri. Secondo la tradizione popolare, consentiva il passaggio di una sola persona alla volta ed era luogo di incontri e leggende cittadine.",
     quiz: [
-      q("vico-ciacianella", 1, "Per quale caratteristica è famoso Vico Ciacianella?", ["È la strada più lunga", "È il vicolo più stretto della città", "È coperto a volta per l'intera lunghezza"], 1, "È famoso per essere il vicolo più stretto di Lucera (circa 45 cm)."),
-      q("vico-ciacianella", 2, "Quante persone alla volta possono passare nei punti più stretti?", ["Una sola persona", "Due persone affiancate", "Gruppi di turisti"], 0, "Nelle sezioni più strette può passare soltanto una persona per volta."),
+      q("vico-ciacianella", 1, "Per quale caratteristica è famoso Vico Ciacianella?", ["È la strada più lunga di Lucera", "È il vicolo più stretto della città", "È una piazza coperta"], 1, "È famoso per essere il vicolo più stretto di Lucera e d'Europa (circa 45 cm)."),
+      q("vico-ciacianella", 2, "Quante persone alla volta possono passare nei punti più stretti del vicolo?", ["Una sola persona", "Due persone affiancate", "Gruppi turistici"], 0, "Nelle sezioni più strette può passare soltanto una persona alla volta."),
       q("vico-ciacianella", 3, "Qual è la larghezza minima riscontrata?", ["Circa 45 centimetri", "Circa 90 centimetri", "Circa 120 centimetri"], 0, "Misura appena 45 centimetri di larghezza minima."),
       q("vico-ciacianella", 4, "A cosa servivano storicamente vicoli così stretti nelle città medievali?", ["A ostacolare le incursioni a cavallo dei nemici", "A far scorrere le barche", "A dividere le classi nobiliari"], 0, "Rappresentavano un deterrente difensivo contro gli invasori a cavallo."),
       q("vico-ciacianella", 5, "Cosa succede se due passanti si incrociano al centro del vicolo?", ["Devono stringersi o uno deve cedere il passo", "Devono pagare una multa", "Possono camminare affiancati"], 0, "Viste le dimensioni, uno dei due deve mettersi di profilo o cedere il passo."),
@@ -90,14 +100,15 @@ export const luceraContent: readonly PoiContent[] = [
       q("vico-ciacianella", 9, "Che materiale pavimenta tradizionalmente i vicoli antichi di Lucera come questo?", ["Basolato e pietra locale", "Asfalto moderno drenante", "Sabbia pressata"], 0, "Conservano la tipica pavimentazione in lastre di pietra."),
       q("vico-ciacianella", 10, "In Europa come si posiziona Vico Ciacianella per le sue dimensioni?", ["Tra i vicoli in assoluto più stretti", "È nella media dei vicoli", "È in realtà considerato molto largo per l'epoca"], 0, "È considerato uno dei vicoli più stretti d'Italia e d'Europa."),
     ],
-    photo: commons("vico-ciacianella", "Vico Ciacianella", "Autore locale", "Pubblico dominio", undefined, "Vico_Ciacianella.jpg"),
+    photo: commons("vico-ciacianella", "Vico Ciacianella a Lucera", "Autore locale", "Pubblico dominio", undefined, "Vico_Ciacianella.jpg"),
   }),
   draft({
     poiId: "porta-troia",
     subtitle: "Inizio di Corso Manfredi",
-    story: "La porta si trova all'inizio di Corso Manfredi, all'ingresso sud della città vecchia. In età romana lo stesso punto era Porta Ecana, l'uscita verso Aecae, l'odierna Troia; l'arco a sesto acuto con grandi conci rettangolari che si vede oggi risale agli ultimi anni di Roberto d'Angiò.",
+    story:
+      "La porta si trova all'inizio di Corso Manfredi, all'ingresso sud della città vecchia. In età romana lo stesso punto era Porta Ecana, l'uscita verso Aecae, l'odierna Troia; l'arco a sesto acuto con grandi conci rettangolari che si vede oggi risale agli ultimi anni di Roberto d'Angiò.",
     quiz: [
-      q("porta-troia", 1, "Con quale nome romano era nota questa porta?", ["Porta Sacra", "Porta Albana", "Porta Ecana"], 2, "In età romana era chiamata Porta Ecana."),
+      q("porta-troia", 1, "Con quale nome romano era nota questa porta?", ["Porta Sacra", "Porta Albana", "Porta Ecana"], 2, "In età romana era Porta Ecana."),
       q("porta-troia", 2, "Verso quale città conduceva la porta romana?", ["Arpi", "Aecae (l'odierna Troia)", "Tiati"], 1, "Conduceva ad Aecae, oggi Troia."),
       q("porta-troia", 3, "A quale sovrano angioino risale l'arco a sesto acuto giunto fino a noi?", ["Roberto d'Angiò", "Carlo Martello", "Filippo di Taranto"], 0, "L'arco attuale fu realizzato negli ultimi anni di Roberto d'Angiò."),
       q("porta-troia", 4, "Quale corso del centro storico inizia proprio da Porta Troia?", ["Corso Manfredi", "Corso Garibaldi", "Via Zuppetta"], 0, "Segna l'accesso meridionale a Corso Manfredi."),
@@ -108,15 +119,16 @@ export const luceraContent: readonly PoiContent[] = [
       q("porta-troia", 9, "A quale periodo stilistico è riconducibile la modifica angioina dell'arco?", ["Architettura gotica", "Architettura rinascimentale", "Architettura barocca"], 0, "Il sesto acuto e le forme robuste sono tipiche del gotico angioino fortificato."),
       q("porta-troia", 10, "Da dove partivano coloro che uscivano da questa porta in antichità?", ["Dal centro urbano per andare in direzione della via Appia-Traiana", "Dal porto marittimo cittadino", "Dal castello verso la pianura nord"], 0, "Uscivano dalla città verso Troia per intercettare i grandi collegamenti consolari."),
     ],
-    photo: commons("porta-troia", "Porta Troia a Lucera", "Ra Boe", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0", "Lucera_-_Porta_Troia.jpg"),
+    photo: commons("porta-troia", "Porta Troia a Lucera, arco angioino", "Ra Boe", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0", "Lucera_-_Porta_Troia.jpg"),
   }),
   draft({
     poiId: "teatro-garibaldi",
     subtitle: "Corso Garibaldi",
-    story: "Il Comune comprò il palazzo Mozzagrugno nel 1826 per farne il municipio, e al suo interno nacque un teatro che aprì il 7 giugno 1838 con «Lucia di Lammermoor» di Donizetti e «La sonnambula» di Bellini. Prese prima il nome di Maria Teresa Isabella di Borbone, poi quello di Giuseppe Garibaldi. Dopo decenni di abbandono, è stato riaperto nel marzo 2005.",
+    story:
+      "Il Comune comprò il palazzo Mozzagrugno nel 1826 per farne il municipio, e al suo interno nacque un teatro che aprì il 7 giugno 1838 con «Lucia di Lammermoor» di Donizetti e «La sonnambula» di Bellini. Prese prima il nome di Maria Teresa Isabella di Borbone, poi quello di Giuseppe Garibaldi. Dopo decenni di abbandono, è stato riaperto nel marzo 2005.",
     quiz: [
       q("teatro-garibaldi", 1, "Con quale opera di Donizetti aprì il teatro il 7 giugno 1838?", ["L'elisir d'amore", "Lucia di Lammermoor", "Don Pasquale"], 1, "Si aprì con «Lucia di Lammermoor» e «La sonnambula»."),
-      q("teatro-garibaldi", 2, "Chi diede per primo il nome al teatro, prima di Garibaldi?", ["Maria Teresa Isabella di Borbone", "La regina Margherita", "Ruggiero Bonghi"], 0, "Fu originariamente intitolato a Maria Teresa Isabella di Borbone."),
+      q("teatro-garibaldi", 2, "Chi diede per primo il nome al teatro, prima di Garibaldi?", ["Maria Teresa Isabella di Borbone", "La regina Margherita", "Ruggiero Bonghi"], 0, "Fu intitolato a Maria Teresa Isabella di Borbone."),
       q("teatro-garibaldi", 3, "In quale palazzo nobiliare ottocentesco fu inserito il teatro?", ["Palazzo Mozzagrugno", "Palazzo de Nicastri", "Palazzo Vescovile"], 0, "Fu ricavato all'interno del monumentale Palazzo Mozzagrugno."),
       q("teatro-garibaldi", 4, "In quale anno è stato riaperto al pubblico dopo lunghi restauri?", ["2005", "1990", "2015"], 0, "Il teatro è tornato in attività nel marzo 2005."),
       q("teatro-garibaldi", 5, "Che ruolo istituzionale ha l'edificio che ospita il teatro?", ["Ospita anche il Municipio cittadino", "È la stazione di polizia", "È una scuola superiore"], 0, "Il Palazzo Mozzagrugno è la sede del Comune di Lucera."),
@@ -131,10 +143,11 @@ export const luceraContent: readonly PoiContent[] = [
   draft({
     poiId: "biblioteca-comunale",
     subtitle: "Ex Convento del SS. Salvatore",
-    story: "La Biblioteca Comunale «Ruggiero Bonghi» è una delle più antiche e ricche istituzioni culturali della Daunia. Custodisce decine di migliaia di volumi, preziosi incunaboli, cinquecentine, manoscritti rari e un'ampia sezione dedicata alla storia locale di Lucera e della Capitanata.",
+    story:
+      "La Biblioteca Comunale «Ruggiero Bonghi» è una delle più antiche e ricche istituzioni culturali della Daunia. Custodisce decine di migliaia di volumi, preziosi incunaboli, cinquecentine, manoscritti rari e un'ampia sezione dedicata alla storia locale di Lucera e della Capitanata.",
     quiz: [
-      q("biblioteca-comunale", 1, "A chi è intitolata la Biblioteca Comunale di Lucera?", ["Ruggiero Bonghi", "Padre Maestro", "Giuseppe Di Vagno"], 0, "È intitolata allo statista e intellettuale ottocentesco Ruggiero Bonghi."),
-      q("biblioteca-comunale", 2, "Quali volumi estremamente rari sono conservati?", ["Incunaboli e cinquecentine", "Quotidiani sportivi del '900", "Mappe militari segrete del KGB"], 0, "Ospita importantissimi incunaboli, cinquecentine e manoscritti."),
+      q("biblioteca-comunale", 1, "A chi è intitolata la Biblioteca Comunale di Lucera?", ["Ruggiero Bonghi", "Padre Maestro", "Federico II"], 0, "È intitolata allo statista e letterato Ruggiero Bonghi."),
+      q("biblioteca-comunale", 2, "Quali volumi rari sono conservati nella biblioteca?", ["Manoscritti e incunaboli", "Quotidiani sportivi", "Mappe militari moderne"], 0, "Ospita importanti incunaboli, cinquecentine e manoscritti di valore storico."),
       q("biblioteca-comunale", 3, "In quale complesso storico ha sede la biblioteca?", ["Ex Convento del SS. Salvatore", "Castello Svevo", "Stadio Comunale"], 0, "Ha sede negli ampi ambienti dell'ex Convento del Santissimo Salvatore."),
       q("biblioteca-comunale", 4, "Cosa si intende con il termine 'incunabolo'?", ["Libro stampato prima del 1501", "Un antico papiro egizio", "Una pergamena moderna finta"], 0, "Gli incunaboli sono i primi libri a stampa a caratteri mobili (entro l'anno 1500)."),
       q("biblioteca-comunale", 5, "Cosa sono le 'cinquecentine' custodite in archivio?", ["Libri stampati nel XVI secolo", "Dipinti di paesaggi del 1500", "Monete medievali in argento"], 0, "Si definiscono così le preziose edizioni a stampa realizzate nel 1500."),
@@ -144,15 +157,16 @@ export const luceraContent: readonly PoiContent[] = [
       q("biblioteca-comunale", 9, "Di quale antico territorio pugliese la biblioteca rappresenta un fulcro culturale?", ["Della Daunia", "Del Salento", "Della Terra di Bari"], 0, "È considerata una delle più ricche istituzioni culturali della Daunia (nord Puglia)."),
       q("biblioteca-comunale", 10, "Quale tipologia di documenti scritti a mano vi si trova?", ["Manoscritti rari", "Solo libri digitalizzati", "Nessun documento scritto a mano"], 0, "Conserva preziosi codici e manoscritti rari non stampati."),
     ],
-    photo: commons("biblioteca-comunale", "Biblioteca Comunale", "Autore locale", "Pubblico dominio", undefined, "Biblioteca_Comunale.jpg"),
+    photo: commons("biblioteca-comunale", "Biblioteca Comunale di Lucera", "Autore locale", "Pubblico dominio", undefined, "Biblioteca_Comunale.jpg"),
   }),
   draft({
     poiId: "villa-comunale",
     subtitle: "Piazza Matteotti · Giardini Pubblici",
-    story: "La Villa Comunale di Lucera, intitolata a Giuseppe Mazzini, è un parco pubblico realizzato nella seconda metà dell'Ottocento. Con i suoi alberi secolari e le sue passeggiate, offre un celebre panorama affacciato sull'ampia pianura del Tavoliere delle Puglie.",
+    story:
+      "La Villa Comunale di Lucera, intitolata a Giuseppe Mazzini, è un parco pubblico realizzato nella seconda metà dell'Ottocento. Con i suoi alberi secolari e le sue passeggiate, offre un celebre panorama affacciato sull'ampia pianura del Tavoliere delle Puglie.",
     quiz: [
-      q("villa-comunale", 1, "A chi è intitolata la Villa Comunale di Lucera?", ["Giuseppe Mazzini", "Giuseppe Garibaldi", "Camillo Benso di Cavour"], 0, "La Villa Comunale è ufficialmente intitolata a Giuseppe Mazzini."),
-      q("villa-comunale", 2, "Su quale paesaggio della Puglia si affaccia la vista panoramica?", ["Tavoliere delle Puglie", "Gargano centrale", "Salento"], 0, "Offre uno scorcio mozzafiato sulla vasta e piatta distesa del Tavoliere."),
+      q("villa-comunale", 1, "A chi è intitolata la Villa Comunale di Lucera?", ["Giuseppe Mazzini", "Giuseppe Garibaldi", "Camillo Benso di Cavour"], 0, "La Villa Comunale è intitolata a Giuseppe Mazzini."),
+      q("villa-comunale", 2, "Su quale paesaggio della Puglia si affaccia la vista panoramica della Villa?", ["Gargano", "Tavoliere delle Puglie", "Salento"], 1, "Offre uno scorcio panoramico sul Tavoliere delle Puglie."),
       q("villa-comunale", 3, "In quale periodo storico sono stati istituiti i giardini della villa?", ["Seconda metà dell'Ottocento", "Nel Medioevo angioino", "Nel primo Novecento"], 0, "Furono progettati e realizzati come passeggio pubblico nell'Ottocento."),
       q("villa-comunale", 4, "Quale piazza costituisce l'ingresso principale alla villa?", ["Piazza Matteotti", "Piazza Duomo", "Piazza Tribunali"], 0, "L'accesso monumentale avviene da Piazza Giacomo Matteotti."),
       q("villa-comunale", 5, "Cosa caratterizza storicamente la vegetazione del parco?", ["La presenza di alberi secolari", "Esclusivamente piccoli arbusti fioriti", "È priva di alberi per favorire la visuale"], 0, "È ricca di grandi alberi secolari e viali ombrosi."),
@@ -162,15 +176,16 @@ export const luceraContent: readonly PoiContent[] = [
       q("villa-comunale", 9, "Giuseppe Mazzini, a cui è dedicata, è una figura chiave di quale epoca?", ["Del Risorgimento italiano", "Dell'Impero Romano", "Del Rinascimento letterario"], 0, "Mazzini fu uno dei padri della patria del periodo risorgimentale."),
       q("villa-comunale", 10, "Quale sensazione paesaggistica tipica pugliese evoca l'affaccio sul Tavoliere?", ["Quella di un vastissimo 'mare d'erba' e grano", "Quella di una fitta foresta pluviale", "Quella di alte cime rocciose inaccessibili"], 0, "Il Tavoliere, piatto e sconfinato, è spesso definito come un vasto mare giallo di grano."),
     ],
-    photo: commons("villa-comunale", "Villa Comunale", "Autore locale", "Pubblico dominio", undefined, "Villa_Comunale.jpg"),
+    photo: commons("villa-comunale", "Villa Comunale di Lucera", "Autore locale", "Pubblico dominio", undefined, "Villa_Comunale.jpg"),
   }),
   draft({
     poiId: "porta-foggia",
     subtitle: "Inizio di Corso Garibaldi",
-    story: "È l'ingresso sud-est della città vecchia, davanti a piazza di Vagno. La porta medievale, in rovina, fu demolita nel 1842 e ricostruita; i lavori finirono nel giugno 1844. Ogni 16 agosto l'icona di Santa Maria Patrona, portata in processione, arriva a questa porta.",
+    story:
+      "È l'ingresso sud-est della città vecchia, davanti a piazza di Vagno. La porta medievale, in rovina, fu demolita nel 1842 e ricostruita; i lavori finirono nel giugno 1844. Ogni 16 agosto l'icona di Santa Maria Patrona, portata in processione, arriva a questa porta.",
     quiz: [
-      q("porta-foggia", 1, "Insieme a Porta Troia, qual è l'altra porta storica superstite in muratura?", ["Porta Foggia", "Porta San Severo", "Porta Ciacianella"], 0, "Le uniche due grandi porte rimaste sono Porta Troia e Porta Foggia."),
-      q("porta-foggia", 2, "In quale secolo fu ricostruita l'attuale Porta Foggia abbattendo quella antica?", ["Nel XIX secolo (Ottocento)", "Nel XIII secolo (Duecento)", "Nel XVI secolo (Cinquecento)"], 0, "Fu abbattuta e ricostruita tra il 1842 e il 1844."),
+      q("porta-foggia", 1, "Quale porta, insieme a Porta Troia, si conserva oggi dopo la demolizione ottocentesca delle mura?", ["Porta Croce", "Porta San Severo", "Porta Foggia"], 2, "Porta Foggia e Porta Troia sono le porte che restano."),
+      q("porta-foggia", 2, "In quale secolo fu ricostruita l'attuale Porta Foggia?", ["Nel XIII secolo", "Nel XIX secolo", "Nel XVII secolo"], 1, "Fu demolita nel 1842 e ricostruita fino al 1844: Ottocento."),
       q("porta-foggia", 3, "Quale evento religioso coinvolge la porta ogni 16 agosto?", ["L'arrivo della processione dell'icona di Santa Maria Patrona", "Il rogo delle effigi del carnevale", "Una rievocazione cavalleresca medievale"], 0, "Il 16 agosto la solenne processione patronale giunge tradizionalmente alla porta."),
       q("porta-foggia", 4, "Quale piazza si apre proprio davanti a Porta Foggia?", ["Piazza Giuseppe Di Vagno", "Piazza Duomo", "Piazza Matteotti"], 0, "La porta affaccia direttamente sullo slargo di Piazza Di Vagno."),
       q("porta-foggia", 5, "In quale anno terminarono i lavori di ricostruzione ottocentesca?", ["1844", "1905", "1800"], 0, "I lavori terminarono nel giugno del 1844."),
@@ -185,10 +200,11 @@ export const luceraContent: readonly PoiContent[] = [
   draft({
     poiId: "piazza-san-giacomo",
     subtitle: "Centro Storico",
-    story: "Piazza San Giacomo prende il nome dallo storico luogo di culto dedicato a San Giacomo Maggiore. Rappresenta uno degli scorci più caratteristici del centro antico di Lucera, contornata da vicoli storici e architetture tradizionali.",
+    story:
+      "Piazza San Giacomo prende il nome dallo storico luogo di culto dedicato a San Giacomo Maggiore. Rappresenta uno degli scorci più caratteristici del centro antico di Lucera, contornata da vicoli storici e architetture tradizionali.",
     quiz: [
-      q("piazza-san-giacomo", 1, "A quale santo è intitolata la piazza?", ["San Giacomo Maggiore", "San Francesco", "San Gennaro"], 0, "Prende il nome dalla storica chiesa di San Giacomo Maggiore."),
-      q("piazza-san-giacomo", 2, "Quale atmosfera caratterizza questa zona di Lucera?", ["L'atmosfera raccolta dei vicoli e del centro antico", "L'architettura ipermoderna con grattacieli", "È un'area commerciale industriale"], 0, "È un punto molto caratteristico del centro storico più antico e tradizionale."),
+      q("piazza-san-giacomo", 1, "A quale santo è intitolata la piazza?", ["San Giacomo Maggiore", "San Francesco", "San Gennaro"], 0, "La piazza prende il nome dalla chiesa di San Giacomo Maggiore."),
+      q("piazza-san-giacomo", 2, "Quale atmosfera caratterizza questa zona di Lucera?", ["Centro antico e vicoli storici", "Zona industriale moderna", "Area portuale"], 0, "È un punto caratteristico del centro antico cittadino."),
       q("piazza-san-giacomo", 3, "Quale materiale compone la tradizionale pavimentazione pedonale della piazza?", ["Basolato in lastre di pietra locale", "Asfalto drenante", "Sabbia marina pressata"], 0, "La piazza, come le vie attigue, conserva il tipico basolato in pietra."),
       q("piazza-san-giacomo", 4, "A quale celebre itinerario europeo si lega il culto di San Giacomo?", ["Al Cammino di Santiago (per i pellegrini in transito)", "Alla Via della Seta asiatica", "Alla rotta delle spezie di Venezia"], 0, "Le chiese intitolate a San Giacomo sorgevano spesso sulle rotte dei pellegrinaggi."),
       q("piazza-san-giacomo", 5, "In quale contesto geografico della città si trova la piazza?", ["All'interno del perimetro delle vecchie mura del centro", "In piena campagna", "Accanto alla nuova zona industriale"], 0, "Si trova stretta nel tessuto urbano della Lucera intra moenia (dentro le mura)."),
@@ -198,15 +214,16 @@ export const luceraContent: readonly PoiContent[] = [
       q("piazza-san-giacomo", 9, "Che ruolo hanno oggi piazze del genere nel centro storico?", ["Sono silenziose piazzette residenziali e scorci suggestivi", "Ospitano aeroporti per elicotteri", "Sono ampi snodi per mezzi pesanti"], 0, "Offrono scorci molto pittoreschi ed evocativi della vita di un tempo."),
       q("piazza-san-giacomo", 10, "A quale santo apostolo (il Maggiore) fa riferimento San Giacomo?", ["Giacomo figlio di Zebedeo, fratello di Giovanni", "Giacomo il Minore, figlio di Alfeo", "Giuda Taddeo"], 0, "La devozione classica pellegrina è per San Giacomo il Maggiore (quello di Compostela)."),
     ],
-    photo: commons("piazza-san-giacomo", "Piazza San Giacomo", "Autore locale", "Pubblico dominio", undefined, "Piazza_San_Giacomo.jpg"),
+    photo: commons("piazza-san-giacomo", "Piazza San Giacomo a Lucera", "Autore locale", "Pubblico dominio", undefined, "Piazza_San_Giacomo.jpg"),
   }),
   draft({
     poiId: "piazza-del-carmine",
     subtitle: "Chiesa di Santa Maria del Carmine",
-    story: "Piazza del Carmine è dominata dalla presenza della Chiesa di Santa Maria del Carmine, edificata dai Padri Carmelitani. La piazza costituisce un importante punto di passaggio nel centro storico e un luogo legato a ricorrenze storiche e religiose lucerine, abbellito dall'architettura barocca napoletana all'interno dell'edificio sacro.",
+    story:
+      "Piazza del Carmine è dominata dalla presenza della Chiesa di Santa Maria del Carmine, edificata dai Padri Carmelitani. La piazza costituisce un importante punto di passaggio nel centro storico e un luogo legato a ricorrenze storiche e religiose lucerine.",
     quiz: [
-      q("piazza-del-carmine", 1, "Quale ordine religioso ha fondato la chiesa che domina la piazza?", ["Padri Carmelitani", "Ordine Francescano", "Ordine Domenicano"], 0, "La chiesa omonima fu voluta ed edificata dai frati Carmelitani."),
-      q("piazza-del-carmine", 2, "Dove si trova esattamente Piazza del Carmine?", ["Tra le vie del centro storico di Lucera", "Lungo la statale fuori città", "Sulla cima esatta del colle Albano"], 0, "Si apre come importante snodo tra i vicoli del centro cittadino."),
+      q("piazza-del-carmine", 1, "Quale ordine religioso ha fondato la chiesa che si affaccia sulla piazza?", ["Carmelitani", "Francescano", "Domenicano"], 0, "La chiesa fu edificata dai Carmelitani."),
+      q("piazza-del-carmine", 2, "Dove si trova Piazza del Carmine?", ["Nel centro storico di Lucera", "Fuori dalle mura esterne", "Presso la stazione"], 0, "Si trova nel cuore del centro storico cittadino."),
       q("piazza-del-carmine", 3, "In che mese cade la solenne festività rionale legata alla piazza?", ["Luglio (il 16)", "Ottobre", "Marzo"], 0, "Il 16 luglio si festeggia in onore della Beata Vergine del Monte Carmelo."),
       q("piazza-del-carmine", 4, "Quale stile architettonico caratterizza i ricchi interni della chiesa affacciata sulla piazza?", ["Barocco napoletano", "Gotico francese a guglie", "Architettura romanica nuda"], 0, "L'interno è impreziosito da altari e stucchi di chiaro gusto barocco del Regno di Napoli."),
       q("piazza-del-carmine", 5, "La chiesa del Carmine a chi è ufficialmente dedicata?", ["Alla Beata Vergine del Monte Carmelo", "A San Pietro e Paolo", "A Santa Rita da Cascia"], 0, "È dedicata al culto mariano legato al Monte Carmelo in Terra Santa."),
@@ -216,15 +233,16 @@ export const luceraContent: readonly PoiContent[] = [
       q("piazza-del-carmine", 9, "Oltre all'aspetto religioso, qual è la funzione urbanistica della piazza?", ["Slargo di passaggio e snodo viario del centro storico", "Isola ecologica per lo smaltimento dei rifiuti", "Sede dei mercati rionali all'ingrosso per camion"], 0, "Funge da piccolo respiro urbano nell'intricata maglia del centro storico."),
       q("piazza-del-carmine", 10, "Molti degli altari interni, tipici di quel periodo (XVII-XVIII sec.), venivano commissionati da chi?", ["Dalle nobili famiglie locali come patronato", "Da mercanti vichinghi", "Dal re di Spagna in persona"], 0, "Le cappelle gentilizie venivano abbellite a spese delle facoltose famiglie del quartiere."),
     ],
-    photo: commons("piazza-del-carmine", "Piazza del Carmine", "Autore locale", "Pubblico dominio", undefined, "Piazza_del_Carmine.jpg"),
+    photo: commons("piazza-del-carmine", "Piazza del Carmine a Lucera", "Autore locale", "Pubblico dominio", undefined, "Piazza_del_Carmine.jpg"),
   }),
   draft({
     poiId: "piazza-ruggero-bonghi",
     subtitle: "Centro cittadino",
-    story: "Dedicata all'illustre uomo politico, accademico e saggista dell'Ottocento Ruggiero Bonghi (legato a Lucera dove fu eletto deputato), Piazza Bonghi è un punto nevralgico della vita sociale e commerciale del centro cittadino.",
+    story:
+      "Dedicata all'illustre uomo politico, accademico e saggista dell'Ottocento Ruggiero Bonghi (legato a Lucera dove fu eletto deputato), Piazza Bonghi è un punto nevralgico della vita sociale e commerciale del centro cittadino.",
     quiz: [
-      q("piazza-ruggero-bonghi", 1, "Chi era Ruggiero Bonghi a cui la piazza è dedicata?", ["Un politico, saggista e accademico ottocentesco", "Un re di Napoli del Duecento", "Un condottiero rinascimentale"], 0, "Fu un intellettuale, filosofo e statista di primo piano nell'Italia post-unitaria."),
-      q("piazza-ruggero-bonghi", 2, "Quale profondo legame ebbe Ruggiero Bonghi con Lucera?", ["Fu eletto deputato al Parlamento per il collegio cittadino", "Fu il primo sindaco della città", "Costruì il municipio"], 0, "Lucera lo elesse come suo rappresentante alla Camera dei Deputati."),
+      q("piazza-ruggero-bonghi", 1, "Chi era Ruggiero Bonghi?", ["Un politico, saggista e accademico dell'Ottocento", "Un re di Napoli", "Un pittore medievale"], 0, "Ruggiero Bonghi fu un celebre politico e uomo di cultura."),
+      q("piazza-ruggero-bonghi", 2, "Quale legame politico ebbe Bonghi con la città di Lucera?", ["Fu eletto deputato nel suo collegio", "Fu il primo podestà", "Fu il progettista del Duomo"], 0, "Legò il suo nome a Lucera rappresentandola in Parlamento come deputato."),
       q("piazza-ruggero-bonghi", 3, "Quale importante ministero guidò Bonghi nel governo nazionale?", ["Ministero della Pubblica Istruzione", "Ministero degli Esteri", "Ministero della Guerra"], 0, "Fu Ministro della Pubblica Istruzione tra il 1874 e il 1876."),
       q("piazza-ruggero-bonghi", 4, "Quale ruolo ha oggi Piazza Bonghi nella mappa urbana di Lucera?", ["È un punto nevralgico della vita sociale e commerciale cittadina", "È una zona militare chiusa al pubblico", "È un sobborgo rurale periferico"], 0, "Ospita passeggiate e attività, fungendo da salotto cittadino."),
       q("piazza-ruggero-bonghi", 5, "In quale fazione politica del neonato Regno d'Italia si distinse Bonghi?", ["Nella Destra Storica", "Nel Partito Socialista", "Nel Movimento Repubblicano Mazziniano"], 0, "Fu uno degli esponenti di spicco e moderati della Destra Storica post-cavouriana."),
@@ -234,15 +252,16 @@ export const luceraContent: readonly PoiContent[] = [
       q("piazza-ruggero-bonghi", 9, "A livello estetico, le piazze intitolate a tali statisti a fine '800 assumevano che forma?", ["Piazze di rappresentanza borghese, ariose e regolarizzate", "Slarghetti sterrati", "Castra militari fortificati"], 0, "Rispondono al gusto ottocentesco per il 'salotto buono' e ordinato della borghesia cittadina."),
       q("piazza-ruggero-bonghi", 10, "Cosa scrisse Bonghi durante la sua lunga carriera letteraria e giornalistica?", ["Moltissimi saggi storici, filosofici e fondò riviste", "Esclusivamente poesie d'amore in rima", "Manuali di agricoltura intensiva"], 0, "Fu un autore prolifico, traduttore di Platone e fondatore di periodici come 'La Cultura'."),
     ],
-    photo: commons("piazza-ruggero-bonghi", "Piazza Ruggero Bonghi", "Autore locale", "Pubblico dominio", undefined, "Piazza_Ruggero_Bonghi.jpg"),
+    photo: commons("piazza-ruggero-bonghi", "Piazza Ruggero Bonghi a Lucera", "Autore locale", "Pubblico dominio", undefined, "Piazza_Ruggero_Bonghi.jpg"),
   }),
   draft({
     poiId: "museo-fiorelli",
     subtitle: "Via de Nicastri",
-    story: "Il museo nacque come piccola raccolta civica di antichità locali e aprì il 9 gennaio 1905; dal 1936 è in un palazzo del Settecento. Prende il nome da Giuseppe Fiorelli (1823-1896), l'archeologo nato a Lucera. Tra i pezzi: il deposito votivo del santuario di Atena Iliàs sul Colle Belvedere e un mosaico romano a tema marino trovato nel 1899. Il celebre «carrello di Lucera» in bronzo è esposto solo in copia.",
+    story:
+      "Il museo nacque come piccola raccolta civica di antichità locali e aprì il 9 gennaio 1905; dal 1936 è in un palazzo del Settecento. Prende il nome da Giuseppe Fiorelli (1823-1896), l'archeologo nato a Lucera. Tra i pezzi: il deposito votivo del santuario di Atena Iliàs sul Colle Belvedere e un mosaico romano a tema marino trovato nel 1899. Il celebre «carrello di Lucera» in bronzo è esposto solo in copia.",
     quiz: [
-      q("museo-fiorelli", 1, "Dove si trovano oggi i bronzi originali del «carrello di Lucera»?", ["All'Ashmolean Museum di Oxford (Inghilterra)", "Al Louvre di Parigi", "Al Museo Archeologico di Napoli"], 0, "Furono venduti in passato e oggi gli originali sono custoditi in Inghilterra ad Oxford."),
-      q("museo-fiorelli", 2, "In quale data e anno fu inaugurato per la prima volta il museo civico?", ["9 gennaio 1905", "4 novembre 1918", "1 maggio 1936"], 0, "Fu fondato agli inizi del Novecento, il 9 gennaio 1905."),
+      q("museo-fiorelli", 1, "Dove si trovano oggi i bronzi originali del «carrello di Lucera»?", ["Al Louvre di Parigi", "All'Ashmolean Museum di Oxford", "Al Museo Nazionale di Napoli"], 1, "Gli originali sono all'Ashmolean Museum di Oxford."),
+      q("museo-fiorelli", 2, "In quale anno fu inaugurato il museo civico di Lucera?", ["1905", "1860", "1936"], 0, "Fu inaugurato il 9 gennaio 1905; il 1936 è l'anno del trasferimento nel palazzo attuale."),
       q("museo-fiorelli", 3, "Quale rivoluzionaria tecnica archeologica a Pompei è legata al lucerino Giuseppe Fiorelli?", ["Il metodo dei calchi in gesso dei corpi delle vittime", "L'uso della dinamite per scavare in fretta", "L'impiego del sonar sottomarino"], 0, "Fiorelli inventò il celebre e drammatico metodo per ricavare i calchi in gesso versandolo nei vuoti lasciati dai corpi."),
       q("museo-fiorelli", 4, "A quale divinità classica apparteneva il santuario sul Colle Belvedere (i cui reperti sono qui)?", ["Ad Atena Iliàs (Pallade Atena)", "A Venere Ericina", "A Giove Ottimo Massimo"], 0, "Sul colle sorgeva l'antico tempio italico dedicato ad Atena Iliàs."),
       q("museo-fiorelli", 5, "Quale tema raffigura il grande mosaico romano rinvenuto nel 1899 a Lucera?", ["Presenta soggetti a tema marino e acquatico", "Raffigura una celebre battaglia di gladiatori", "Mostra il volto dell'imperatore Augusto"], 0, "È un notevole mosaico pavimentale decorato con creature ed elementi marini."),
@@ -259,11 +278,11 @@ export const luceraContent: readonly PoiContent[] = [
     subtitle: "Resti romani",
     story: "I resti di antichi impianti termali testimoniano l'importanza della città durante l'età imperiale romana, quando il centro fu elevato a colonia romana. Gli scavi portarono alla luce grandi vasche per bagni pubblici, resti di murature, pavimenti a mosaico, condutture idrauliche e un'iscrizione dedicatoria all'imperatore Divo Commodo.",
     quiz: [
-      q("terme-romane", 1, "A quale epoca risale questo complesso monumentale?", ["All'età imperiale romana (I-II secolo d.C.)", "All'età angioina medievale", "Al periodo barocco seicentesco"], 0, "Risale ai primi secoli dell'età imperiale di Roma (I e II secolo d.C.)."),
-      q("terme-romane", 2, "Quale status giuridico aveva Lucera in epoca imperiale che giustificava questi lussi pubblici?", ["Era elevata a fiorente 'Colonia Romana'", "Era una remota e povera provincia barbara", "Era un regno indipendente ostile a Roma"], 0, "Come Colonia godeva di cittadinanza, diritti e ricche infrastrutture sul modello della capitale."),
+      q("terme-romane", 1, "A quale epoca risale il complesso delle Terme Romane di Lucera?", ["All'età angioina (XIV secolo)", "All'età imperiale romana (I-II sec. d.C.)", "Al periodo barocco (XVII secolo)"], 1, "Le terme risalgono all'età imperiale romana, tra il I e il II secolo d.C."),
+      q("terme-romane", 2, "Quale elemento decorativo caratteristico è stato rinvenuto nella pavimentazione delle terme?", ["Mosaici romani", "Piastrelle in maiolica", "Affreschi rinascimentali"], 0, "I pavimenti degli ambienti termali erano decorati con mosaici romani."),
       q("terme-romane", 3, "A quale imperatore fa esplicitamente riferimento l'iscrizione trovata negli scavi?", ["All'imperatore Divo Commodo", "All'imperatore Nerone", "All'imperatore Giulio Cesare (che non fu mai imperatore)"], 0, "L'epigrafe dedicatoria superstite menziona espressamente l'imperatore Commodo, figlio di Marco Aurelio."),
       q("terme-romane", 4, "Quale ambiente tipico e caldissimo non mancava mai nelle terme romane e qui rinvenuto?", ["Il Calidarium (sala calda)", "Il Senato", "Il circo per i cavalli"], 0, "Il calidarium era la sala dotata di riscaldamento a pavimento per i bagni di vapore."),
-      q("terme-romane", 5, "Cosa rivestiva il fondo e i pavimenti degli ambienti più lussuosi dell'impianto?", ["Eleganti mosaici romani", "Laminati di legno massello moderno", "Strati di catrame isolante"], 0, "Come da tradizione, gli ambienti erano impreziositi da raffinati mosaici pavimentali."),
+      q("terme-romane", 5, "Quale status giuridico aveva Lucera in epoca imperiale che giustificava questi lussi pubblici?", ["Era elevata a fiorente 'Colonia Romana'", "Era una remota e povera provincia barbara", "Era un regno indipendente ostile a Roma"], 0, "Come Colonia godeva di cittadinanza, diritti e ricche infrastrutture sul modello della capitale."),
       q("terme-romane", 6, "Oltre alle murature in laterizio, quale altro reperto tecnico è emerso?", ["Le antiche condutture idrauliche (fistulae) in piombo o terracotta", "I fili elettrici per l'illuminazione", "Tubi in PVC per gli scarichi"], 0, "Sono state rinvenute le intricate condotte (tubature) che alimentavano e scaricavano l'acqua delle enormi vasche."),
       q("terme-romane", 7, "A chi era destinato abitualmente l'uso delle terme nelle città romane?", ["Erano bagni pubblici aperti a tutti i cittadini, a prezzi irrisori o gratuiti", "Solo al governatore e ai generali", "Erano carceri in cui i prigionieri venivano torturati con l'acqua calda"], 0, "Le terme erano centri di socialità e igiene quotidiana accessibili a quasi tutta la popolazione, spesso sovvenzionati da ricchi benefattori."),
       q("terme-romane", 8, "Cosa comportava la pratica del bagno termale ideale?", ["Un percorso alternato in stanze con temperature progressivamente calde e poi fredde", "Bagnarsi unicamente in acqua ghiacciata per un'ora", "Nuotare bendati in vasche buie"], 0, "Prevedeva un iter: apodyterium (spogliatoio), tepidarium, calidarium (sudore e acqua calda) e infine frigidarium (immersione fredda tonificante)."),
@@ -275,31 +294,33 @@ export const luceraContent: readonly PoiContent[] = [
   draft({
     poiId: "fortezza",
     subtitle: "Colle Albano",
-    story: "Intorno al 1233 Federico II fece costruire sul colle un palazzo, il Palatium, sopra la città dove vivevano i musulmani deportati dalla Sicilia. Dopo la conquista angioina, Carlo I lo chiuse, dal 1269-1270 al 1283, dentro una cinta di circa 900 metri con molte torri, le maggiori delle quali sono la Torre del Leone e la Torre della Leonessa. Nel Settecento l'interno fu smontato per recuperare materiale; nel 1871 la fortezza fu dichiarata monumento nazionale.",
+    story:
+      "Intorno al 1233 Federico II fece costruire sul colle un palazzo, il Palatium, sopra la città dove vivevano i musulmani deportati dalla Sicilia. Dopo la conquista angioina, Carlo I lo chiuse, dal 1269-1270 al 1283, dentro una cinta di circa 900 metri con molte torri, le maggiori delle quali sono la Torre del Leone e la Torre della Leonessa. Nel Settecento l'interno fu smontato per recuperare materiale; nel 1871 la fortezza fu dichiarata monumento nazionale.",
     quiz: [
-      q("fortezza", 1, "Quale sovrano fece originariamente edificare il Palatium sul colle Albano intorno al 1233?", ["Federico II di Svevia", "Carlo I d'Angiò", "Costante II l'Imperatore Bizantino"], 0, "Fu lo Stupor Mundi, l'imperatore Federico II."),
-      q("fortezza", 2, "Chi fu deportato in massa per popolare la piana sotto la collina imperiale?", ["Le popolazioni musulmane ribelli deportate dalla Sicilia", "I Normanni provenienti dalla Francia", "Gli ebrei scappati dalla Spagna"], 0, "Federico vi fondò una fiorente colonia popolata da decine di migliaia di Saraceni siciliani (la 'Lucera Saracenorum')."),
+      q("fortezza", 1, "Quale sovrano fece costruire il Palatium sul colle Albano intorno al 1233?", ["Carlo I d'Angiò", "Federico II", "Costante II"], 1, "Fu Federico II, imperatore e re di Sicilia."),
+      q("fortezza", 2, "Come si chiamano le due grandi torri cilindriche della fortezza?", ["Torre Saracena e Torre Imperiale", "Torre Maggiore e Torre Troia", "Torre del Leone e Torre della Leonessa"], 2, "Sono la Torre del Leone e la Torre della Leonessa."),
       q("fortezza", 3, "Quale dinastia subentrò sconfiggendo gli Svevi e volle rafforzare il controllo costruendo le enormi mura?", ["Gli Angioini (Carlo I d'Angiò)", "Gli Aragonesi", "I Borbone"], 0, "Furono i re francesi d'Angiò, per schiacciare i focolai di ribellione."),
       q("fortezza", 4, "Quanto misura la circonferenza dell'imponente e ininterrotta cinta muraria in mattoni?", ["Circa 900 metri", "Poco meno di 300 metri", "Oltre 4 chilometri"], 0, "Sviluppa un impressionante perimetro pentagonale di quasi un chilometro (900m)."),
-      q("fortezza", 5, "Come si chiamano le due svettanti e inconfondibili torri maggiori della fortezza?", ["Torre del Leone e Torre della Leonessa", "Torre Nera e Torre Bianca", "Torre Saracena e Torre Franca"], 0, "Sono i mastodontici torrioni cilindrici angioini noti come 'Leone' e 'Leonessa'."),
+      q("fortezza", 5, "Chi fu deportato in massa per popolare la piana sotto la collina imperiale?", ["Le popolazioni musulmane ribelli deportate dalla Sicilia", "I Normanni provenienti dalla Francia", "Gli ebrei scappati dalla Spagna"], 0, "Federico vi fondò una fiorente colonia popolata da decine di migliaia di Saraceni siciliani (la 'Lucera Saracenorum')."),
       q("fortezza", 6, "In quale secolo il complesso subì un tragico smantellamento interno per farne una cava di materiali edili?", ["Nel Settecento (XVIII sec.)", "Appena dopo la morte di Federico II", "Durante la seconda guerra mondiale dai bombardieri alleati"], 0, "Fu sistematicamente spoliata e usata come cava cittadina nel Settecento, cancellando quasi del tutto i palazzi interni."),
       q("fortezza", 7, "In quale anno il Regno d'Italia riconobbe il valore del rudere salvandolo dalla distruzione definitiva?", ["Fu dichiarata monumento nazionale nel 1871", "Fu protetta solo nel 1948", "Venne recintata nel 1999"], 0, "Nel 1871 entrò nella lista dei monumenti nazionali da tutelare."),
       q("fortezza", 8, "Perché Carlo I d'Angiò decise di inglobare il vecchio palazzo federiciano in queste smisurate mura militari?", ["Per difendersi dalle rivolte della stessa Lucera, ancora legata alla memoria sveva e popolata da musulmani ostili", "Perché voleva proteggere il palazzo dagli assalti navali saraceni", "Per usarlo come prigione per il figlio"], 0, "La fortezza angioina nasce contro la città ribelle, come presidio militare permanente."),
       q("fortezza", 9, "Che materiale edile spicca nel colore e nella compattezza dell'intera muraglia esterna?", ["I massicci e innumerevoli mattoni in cotto rosso intervallati da conci in pietra", "Il granito grigio nordico d'importazione", "Solo ciottoli di fiume impilati a secco"], 0, "L'estesa cortina è un mirabile capolavoro dell'ingegneria in laterizio medievale, unita a zoccoli e torri in pietra."),
       q("fortezza", 10, "Che tragica fine fece, nel 1300 esatto, la grande e operosa colonia saracena che abitava ai piedi del colle?", ["Venne annientata, massacrata o venduta in schiavitù per ordine del re angioino", "I saraceni si convertirono volontariamente in massa e vissero felici", "Migrarono in Marocco pacificamente fondando una nuova Lucera"], 0, "Carlo II d'Angiò decretò la pulizia etnica totale: distruzione dell'insediamento, uccisioni e vendita dei superstiti come schiavi."),
     ],
-    photo: commons("fortezza", "La Fortezza svevo-angioina", "Biagiofg", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "Fortezza_svevo-angioina.jpg"),
+    photo: commons("fortezza", "La Fortezza svevo-angioina di Lucera sul colle Albano", "Biagiofg", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "Fortezza_svevo-angioina.jpg"),
   }),
   draft({
     poiId: "anfiteatro",
     subtitle: "Viale Augusto",
-    story: "In età augustea il magistrato locale Marco Vecilio Campo pagò di tasca propria un enorme anfiteatro ai margini orientali di Luceria, nell'incavo naturale del terreno. Poteva ospitare, secondo le stime, 16.000-18.000 spettatori. Dopo i danni della conquista del 663 fu abbandonato, usato come cava e lentamente interrato; gli scavi lo riportarono alla luce dal 13 ottobre 1932.",
+    story:
+      "In età augustea il magistrato locale Marco Vecilio Campo pagò di tasca propria un enorme anfiteatro ai margini orientali di Luceria, nell'incavo naturale del terreno. Poteva ospitare, secondo le stime, 16.000-18.000 spettatori. Dopo i danni della conquista del 663 fu abbandonato, usato come cava e lentamente interrato; gli scavi lo riportarono alla luce dal 13 ottobre 1932.",
     quiz: [
-      q("anfiteatro", 1, "Chi pagò per intero i lavori di costruzione del monumentale anfiteatro in età antica?", ["Il ricco e generoso magistrato locale Marco Vecilio Campo", "Il Senato di Roma e l'Imperatore Ottaviano in persona", "L'esercito romano con il bottino di guerra"], 0, "L'iscrizione monumentale conferma che fu un dono munifico del magistrato Marco Vecilio Campo."),
-      q("anfiteatro", 2, "A quale preciso periodo imperiale risale la sua costruzione?", ["All'età augustea (intorno all'anno zero/primo secolo d.C.)", "Alla tarda antichità sotto Costantino", "All'età repubblicana arcaica"], 0, "L'anfiteatro è cronologicamente inquadrato nella fiorente epoca dell'imperatore Augusto."),
+      q("anfiteatro", 1, "Chi pagò la costruzione dell'anfiteatro?", ["L'imperatore Augusto in persona", "Il magistrato locale Marco Vecilio Campo", "Il generale Pompeo"], 1, "Fu il magistrato lucerino Marco Vecilio Campo."),
+      q("anfiteatro", 2, "Che cosa gli accadde dopo la conquista del 663?", ["Fu trasformato in un castello", "Fu abbandonato, usato come cava e interrato", "Fu trasformato in una chiesa"], 1, "Fu abbandonato, usato come cava di pietre e si interrò."),
       q("anfiteatro", 3, "Qual era la capienza stimata di folla che poteva riversarsi sugli spalti per assistere ai giochi?", ["Tra i 16.000 e i 18.000 spettatori", "Non più di mille persone in tutto", "Almeno 60.000 spettatori, come il Colosseo"], 0, "Rientra tra i più grandi del meridione, potendo accogliere circa 18 mila persone."),
       q("anfiteatro", 4, "Per ridurre enormemente costi e fatiche, come ingegnerizzarono lo scavo delle gradinate (la cavea)?", ["Sfruttarono e modellarono un incavo o avvallamento naturale del terreno (come le pendenze di una valle)", "Costruirono finte montagne di terra trasportata da Napoli", "Usarono enormi pilastri in titanio per tenere su gli spalti"], 0, "La forma ellittica fu adagiata sfruttando saggiamente la depressione orografica naturale del suolo."),
-      q("anfiteatro", 5, "Cosa successe al monumento nel Medioevo e nei secoli bui, sparendo dal panorama cittadino?", ["Fu progressivamente spoliato (usato come cava) e col tempo i detriti e la terra lo interrarono quasi del tutto", "Venne sommerso da un enorme lago vulcanico formatosi lì vicino", "Rimase sempre visibile e utilizzato per tornei di cavalieri fino all'Ottocento"], 0, "Esaurita la sua funzione romana, fu saccheggiato delle pietre nobili e pian piano sepolto dalla stratificazione del suolo (oblio)."),
+      q("anfiteatro", 5, "A quale preciso periodo imperiale risale la sua costruzione?", ["All'età augustea (intorno all'anno zero/primo secolo d.C.)", "Alla tarda antichità sotto Costantino", "All'età repubblicana arcaica"], 0, "L'anfiteatro è cronologicamente inquadrato nella fiorente epoca dell'imperatore Augusto."),
       q("anfiteatro", 6, "In quale decennio e anno esatto furono inaugurati gli scavi sistematici che lo hanno restituito al mondo?", ["Dal 13 ottobre 1932", "Agli inizi dell'Ottocento sotto i Borbone", "Solo nel 1999 con fondi europei"], 0, "La mastodontica campagna di scavo per svuotarlo dalla terra cominciò nel 1932 sotto il periodo fascista."),
       q("anfiteatro", 7, "Quale evento militare accelerò drasticamente il declino dell'edificio già nel 663 d.C.?", ["I danni provocati dalla violenta conquista da parte dell'imperatore bizantino Costante II", "Lo scoppio di una bomba angioina fortuita", "Un'invasione di pirati vichinghi arrivati via mare fino in collina"], 0, "La conquista della città da parte di Costante II comportò saccheggi, distruzioni e un brusco declino urbano della zona."),
       q("anfiteatro", 8, "Cosa vi si svolgeva all'interno nel corso della sua gloriosa vita romana?", ["Gladiatori, cacce ad animali esotici (venationes) e macabri spettacoli esecutivi", "Esclusivamente recitazione di commedie teatrali greche in versi", "Gare di nuoto olimpioniche e battaglie navali fisse"], 0, "L'anfiteatro era il regno dei munera (combattimenti cruenti tra gladiatori) e degli spettacoli sanguinosi che eccitavano le folle."),
@@ -312,8 +333,10 @@ export const luceraContent: readonly PoiContent[] = [
 
 const byPoi = new Map(luceraContent.map((c) => [c.poiId, c]));
 
+/** The content of a place, or undefined if none was written. */
 export function luceraContentFor(poiId: string): PoiContent | undefined {
   return byPoi.get(poiId);
 }
 
+/** The same content as a map, for deriveProgress. */
 export const luceraContentById: ReadonlyMap<string, PoiContent> = byPoi;

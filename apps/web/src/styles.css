@@ -139,6 +139,17 @@ textarea {
   z-index: 25;
 }
 
+.chip--offline {
+  order: 2;
+  cursor: default;
+  color: var(--alert);
+  border-color: var(--alert);
+  box-shadow: 0 2px 0 var(--alert);
+  /* Above the absolute-positioned compass/recenter buttons (z-index 20), like .chip--sync */
+  position: relative;
+  z-index: 25;
+}
+
 .sync-dot {
   width: 10px;
   height: 10px;
@@ -1132,8 +1143,7 @@ textarea {
   justify-content: center;
   font-size: 18px;
   font-weight: 900;
-  color: #1e293b;
-  /* dark on the gold, silver and bronze bars: white was under 3:1 */
+  color: #1e293b; /* dark on the gold, silver and bronze bars: white was under 3:1 */
 }
 
 .podium__bar--1 {
@@ -1781,7 +1791,6 @@ textarea {
 /* A device that asks for less motion gets it everywhere, including the animations added later
    (avatars, loader, city key, stamp) and the inline ones. */
 @media (prefers-reduced-motion: reduce) {
-
   *,
   *::before,
   *::after {

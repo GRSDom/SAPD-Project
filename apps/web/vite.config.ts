@@ -10,21 +10,9 @@ export default defineConfig({
   worker: { format: "es" },
   // game-core is consumed from its TypeScript source here (no build step); the API uses its compiled output (ADR 0007).
   resolve: { conditions: ["@sapd/source", ...defaultClientConditions] },
-  // Lets a Cloudflare or Serveo tunnel reach the dev and preview servers, to try the GPS on a phone (see the README).
-  server: {
-    allowedHosts: [
-      ".serveousercontent.com",
-      "bceb0a1faddb0092-193-204-48-66.serveousercontent.com"
-    ],
-    proxy: api
-  },
-  preview: {
-    allowedHosts: [
-      ".serveousercontent.com",
-      "bceb0a1faddb0092-193-204-48-66.serveousercontent.com"
-    ],
-    proxy: api
-  },
+  // Lets a Cloudflare quick tunnel reach the dev and preview servers, to try the GPS on a phone (see the README).
+  server: { allowedHosts: [".trycloudflare.com"], proxy: api },
+  preview: { allowedHosts: [".trycloudflare.com"], proxy: api },
   plugins: [
     react(),
     VitePWA({

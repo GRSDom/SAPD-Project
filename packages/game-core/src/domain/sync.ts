@@ -88,8 +88,10 @@ export interface Reconciliation {
  * player. Facts are processed in the device's own order, and each one is judged only on the
  * facts accepted before it, so the outcome does not depend on how the client split its batches.
  * Idempotent: a fact whose id is known is a `duplicate`, and a second visit to a place is too.
+ * `playerId` is the owner of the facts: the weekly quiz questions are drawn for that player.
  */
 export function reconcile(
+  playerId: string,
   held: readonly ProgressFact[],
   events: readonly OutboxEntry[],
   content: ReadonlyMap<string, PoiContent>,
@@ -146,7 +148,7 @@ export function reconcile(
         continue;
       }
       const atMs = Date.parse(fact.at);
-      if (!canAnswer(answersOf(fact.poiId), atMs, fact.questionId)) {
+      if (!canAnswer(playerId, poiContent, answersOf(fact.poiId), atMs, fact.questionId)) {
         reject("quiz-locked");
         continue;
       }

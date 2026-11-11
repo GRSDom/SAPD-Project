@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { QUIZ_POINTS, type Poi, type Question } from "@sapd/game-core";
+import { optionOrder, QUIZ_POINTS, type Poi, type Question } from "@sapd/game-core";
 
 interface Props {
   readonly poi: Poi;
+  /** The options are shown in an order drawn for this player (game-core), not as the content lists them. */
+  readonly playerId: string;
   readonly questions: readonly Question[];
   readonly onAnswer: (question: Question, choice: number) => void;
   readonly onClose: () => void;
 }
 
 /** Runs the quiz of one place: feedback after each answer (text and icon, not colour alone) and a summary. */
-export function QuizRunner({ poi, questions: offered, onAnswer, onClose }: Props) {
+export function QuizRunner({ poi, playerId, questions: offered, onAnswer, onClose }: Props) {
   // The questions of this sitting are fixed when the quiz opens: each answer changes what game-core
-  // would offer next (the open attempt shrinks), and the runner must not skip ahead because of it.
+  // would offer next (fewer questions left this week), and the runner must not skip ahead because of it.
   const [questions] = useState(offered);
   const [index, setIndex] = useState(0);
   const [choice, setChoice] = useState<number>();
@@ -43,7 +45,7 @@ export function QuizRunner({ poi, questions: offered, onAnswer, onClose }: Props
           {finished ? (
             <>
               <h2 id="quiz-heading">Quiz finito</h2>
-              <p className="detail__story">Risposte esatte: {right} su {questions.length}. Ogni domanda vale {QUIZ_POINTS} punti la prima volta che la azzecchi; puoi rifare il quiz per migliorare il risultato.</p>
+              <p className="detail__story">Risposte esatte: {right} su {questions.length}. Ogni domanda vale {QUIZ_POINTS} punti la prima volta che la azzecchi; lunedì arrivano nuove domande.</p>
               <button className="btn" type="button" onClick={onClose}>Continua</button>
             </>
           ) : (
@@ -51,7 +53,8 @@ export function QuizRunner({ poi, questions: offered, onAnswer, onClose }: Props
               <p className="help" aria-live="polite">Domanda {index + 1} di {questions.length}</p>
               <h2 id="quiz-heading">{question!.text}</h2>
               <ul className="options">
-                {question!.options.map((text, i) => {
+                {optionOrder(playerId, question!).map((i) => {
+                  const text = question!.options[i]!;
                   const answered = choice !== undefined;
                   const isRight = i === question!.answer;
                   return (
