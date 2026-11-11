@@ -79,3 +79,29 @@ Still to do for the rest of this ADR: the **outbox** proper (a device id, a per-
 ## Amendment 2026-10-27: the outbox and the sync endpoint exist
 
 The rest of this ADR is implemented as described in [ADR 0007](0007-consuming-game-core-from-the-api.md): facts carry the rules version, the client keeps an outbox and sends it to `POST /sync`, the server answers one result per fact plus a snapshot, and both sides run the same `reconcile`. Differences from the text above: the identity is an **anonymous player id** and the sequence number is **per player** (no separate device id until multi-device is designed); a second visit to a place is answered `duplicate` and not stored; a quiz answer is rejected as `visit-missing` if the place was not visited; the mission and exclusive-challenge operations, badges and the leaderboard are not implemented. The migration of stored facts is the Dexie schema upgrade to version 2 (the first one); the retention of acknowledged facts is still open (they stay stored).
+
+## Amendment 2026-11-11: the progress is restored from the server
+
+Until now sync went one way, from the device to the server. A player who logged in on a new phone, or whose browser cleared its storage, saw an empty passport and could stamp everything again. The leaderboard then showed the server's points on the podium and the device's points in the player's own banner, on the same screen. The UI audit of 2026-11-11 found this. Now that players have accounts ([ADR 0008](0008-authentication.md)), one player on several devices is the normal case, so the assumption "one active device per player" above no longer holds.
+
+**Decision:** the facts confirmed on a device are a **copy of the server's**, and the outbox holds the device's **proposals**.
+
+- **Endpoint.** `GET /sync` returns every fact accepted for the player of the token. The client checks its shape with `parseFactList`; malformed entries are dropped.
+- **Restore.** The `restoreProgress` use case (`game-core`) fetches that list and calls `LocalStore.replaceConfirmed`:
+  - facts the device does not have are added as confirmed;
+  - confirmed facts the server no longer has are removed (a reset made on another device);
+  - a fact still in the outbox that the server already has leaves it (the answer to an earlier sync was lost);
+  - the other outbox facts are kept and judged by `reconcile` when they are sent, exactly as before.
+
+  Running it twice changes nothing, and if the server cannot be reached nothing changes.
+- **When.** `useSync` restores before sending the outbox: on start, and again every 10 minutes while the app is open (the page becoming visible or the network coming back wakes it). If the restore fails, it backs off like a failed sync.
+- **Reset.** With the progress on the account, a reset that only cleared the device would be undone by the next restore. `resetProgress` now erases the server's copy first (`DELETE /sync`, 5 every 15 minutes per address) and then the device's. Offline it changes nothing and says so. The passport button is now "Azzera i progressi", and the confirmation says it applies to every phone and to the ranking. Deleting the account still erases everything (ADR 0008).
+
+**Patterns:** **replica of authoritative state plus outbox of pending operations**, the same split as optimistic replication with a server arbiter. The server's set of facts only grows, except through an explicit reset or account deletion. The device mirrors it, and its own facts wait in the outbox until the server judges them, so a merge never has to compare two totals.
+
+**Consequences:**
+
+- **Two devices at once.** The quiz answers of two devices used in the same week are judged in arrival order, and the second one may be refused (`quiz-locked`); the facts are still never lost or counted twice. Facts still in another device's outbox at the moment of a reset are sent afterwards and count again. This is accepted: a reset is a rare, deliberate action.
+- **Cost.** Each restore downloads all the player's facts (a few hundred at most for this game). An incremental `since` cursor can be added if that grows.
+- **The interface is consistent by construction.** After a restore, the passport, the profile and the leaderboard banner are derived from the same facts the server ranks, except for what is still pending.
+- **Verification.** Covered by unit tests in `game-core`: a new device, outbox facts kept, a lost sync answer, a reset from another device, idempotence, and an unreachable server. The API has a test for the restore and the reset. The two-phone scenario was checked end to end in Chrome: phone A stamps; phone B logs in and sees the stamp, then stamps another place, which A sees on reload; B's reset is refused offline and then works online, and A follows it on reload.

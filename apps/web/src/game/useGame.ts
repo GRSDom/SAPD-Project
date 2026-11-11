@@ -16,6 +16,7 @@ import {
   luceraContentById,
   monthStartUtc,
   placeHere,
+  resetProgress,
   quizState,
   scoreSince,
   type Clock,
@@ -62,6 +63,7 @@ export interface GameState {
   readonly source: LocationSource | undefined;
   readonly ready: boolean;
   readonly saveError: boolean;
+  /** Erases the player's progress on the server and on this device; rejects, changing nothing, when offline. */
   readonly reset: () => Promise<void>;
   readonly sync: { readonly status: "idle" | "syncing" | "offline"; readonly pending: number; readonly refused: number };
   readonly startLocation: (source?: LocationSource) => void;
@@ -214,10 +216,10 @@ export function useGame(playerId: string): GameState {
     };
   }, [store, playerId]);
 
-  // The server refused some facts: they were removed from the store, so load the facts again.
+  // The server refused some facts, or the restore changed the confirmed ones: the store is the truth, load it again.
   const reloadFacts = useCallback(() => void store.loadFacts().then(setFacts), [store]);
 
-  const sync = useSync(store, httpApiClient, playerId, loaded, reloadFacts);
+  const sync = useSync(store, httpApiClient, playerId, loaded, reloadFacts, reloadFacts);
   const requestSync = sync.request;
 
   const record = useCallback(
@@ -232,9 +234,9 @@ export function useGame(playerId: string): GameState {
   );
 
   const reset = useCallback(async () => {
-    await store.clearFacts();
+    await resetProgress(store, httpApiClient, playerId);
     setFacts([]);
-  }, [store]);
+  }, [store, playerId]);
 
   const progress = useMemo(() => deriveProgress(facts, luceraContentById), [facts]);
   // The ranking is monthly (ADR 0010): the same rule the server uses, on this device's facts.
