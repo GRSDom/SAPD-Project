@@ -344,3 +344,13 @@
 .auth-body-container .input-group input[aria-invalid="true"] {
   border-color: #b91c1c;
 }
+
+/* Why the player is back on the login screen (an expired session). */
+.auth-body-container .auth-notice {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #eef0fb;
+  color: #1e293b;
+  font-size: 14px;
+}

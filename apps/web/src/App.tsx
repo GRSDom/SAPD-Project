@@ -3,6 +3,7 @@ import type { Question } from "@sapd/game-core";
 import type { Player } from "./auth/authClient";
 import { useGame } from "./game/useGame";
 import { useCityKeyReward } from "./app/useCityKeyReward";
+import { useOfflineReady } from "./app/useOfflineReady";
 import { usePersistedTab } from "./app/usePersistedTab";
 import { useStampMark } from "./app/useStampMark";
 import { useTutorial } from "./app/useTutorial";
@@ -41,6 +42,7 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
   const tutorial = useTutorial(player, onUpdatePlayer, setTab);
   const [cityKey, advanceCityKey] = useCityKeyReward(game.progress, game.loop, player.id);
   const [stampMark, showStampMark] = useStampMark();
+  const offlineReady = useOfflineReady();
 
   const [flat, setFlat] = useState(false);
   const [northUp, setNorthUp] = useState(false);
@@ -203,6 +205,12 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
       {confirmReset && <ConfirmReset onCancel={() => setConfirmReset(false)} onConfirm={() => game.reset().then(() => setConfirmReset(false))} />}
 
       {stampMark && <StampMark name={stampMark.name} date={stampMark.date} />}
+
+      {offlineReady && (
+        <p className="toast" role="status">
+          ArtDex è pronta anche senza connessione.
+        </p>
+      )}
     </div>
   );
 }

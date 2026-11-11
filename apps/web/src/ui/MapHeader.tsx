@@ -18,7 +18,7 @@ interface Props {
  */
 export function MapHeader({ player, sync, saveError, flat, onToggleFlat, onProfile }: Props) {
   const pendingText = `${sync.pending} da inviare`;
-  const offlineText = sync.pending > 0 ? `Offline · ${pendingText}` : "Offline · progressi salvati";
+  const offlineText = sync.pending > 0 ? `Offline · ${pendingText}` : "Offline · tutto salvato";
   const refusedText = sync.refused === 1 ? "1 azione rifiutata dal server: non conta" : `${sync.refused} azioni rifiutate dal server: non contano`;
 
   return (

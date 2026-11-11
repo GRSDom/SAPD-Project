@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatedAvatar } from "./avatars";
-import { authedGet, type Player } from "../auth/authClient";
+import { authedGet, type Player, isOfflineError } from "../auth/authClient";
 import { LoadingScreen } from "./LoadingScreen";
 
 interface LeaderboardEntry {
@@ -35,15 +35,8 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
     try {
       setLeaderboardData(await authedGet<LeaderboardEntry[]>("/leaderboard"));
     } catch (err) {
-      // Distinguish network/offline errors from other failures (e.g. server 5xx).
-      const isNetworkError =
-        err instanceof TypeError ||
-        (err instanceof Error &&
-          (err.message.toLowerCase().includes("network") ||
-            err.message.toLowerCase().includes("fetch") ||
-            err.message.toLowerCase().includes("failed to fetch") ||
-            !navigator.onLine));
-      setIsOffline(isNetworkError || !navigator.onLine);
+      // Offline is not a failure of the server: say so, and the ranking comes back with the connection.
+      setIsOffline(isOfflineError(err));
       setFailed(true);
     } finally {
       setIsLoading(false);

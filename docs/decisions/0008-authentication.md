@@ -124,3 +124,29 @@ The tokens are intentionally left in `localStorage` in the offline case. When th
 **UI.** The HUD chip `.chip--sync` now appears whenever `sync.status === "offline"` (not only when there are pending facts), with the text "Offline · progressi salvati" to reassure the player. `.chip--sync` and `.chip--warn` received `position: relative; z-index: 25` so they render above the absolute-positioned compass and recenter buttons (`z-index: 20`).
 
 **Leaderboard.** The leaderboard distinguishes a network error (offline) from other server errors and shows a dedicated "📡 Sei offline" banner instead of the generic retry message, consistent with the project brief note that leaderboards need connectivity.
+
+## Amendment 2026-11-11: an offline session is not a refused session
+
+The amendment of 2026-11-09 kept the cached profile whenever the refresh failed, and expected "the app can prompt re-login" if the refresh token had expired. Nothing did. Tested on the production build with the service worker:
+
+- When the server **refused** the refresh token (expired after 7 days, or the account deleted from another device), the player stayed in the game with a dead session. Every sync failed, and the header said "Offline" although the network worked. The player was never asked to log in again.
+- A token without a player id gave the session invented values (`player-1`, `esploratore@lucera.it`), so two players could share one local store.
+- Calls without network showed the browser's "Failed to fetch".
+
+**Decision** (`authClient.ts`):
+
+- **Two kinds of failure.** `fetch` failing without an answer becomes `ApiError` with status 0, carrying an Italian message ("Sei offline: …"), and `isOfflineError` tells it apart from a refusal.
+- **Refused refresh.** When the server answers 401 or 403 to the refresh, at start or during any authenticated call, `endSession` clears the tokens and fires `sapd:session-expired`. The app goes back to the login, which says "La sessione è scaduta: accedi di nuovo. I progressi salvati su questo telefono non si perdono." The facts in the device store are sent after the next login.
+- **Offline.** If the refresh fails only because the network is missing, the cached profile keeps the player in the game, as before.
+- **No invented identity.** A token without `sub` means no session.
+- **Offline-ready notice.** A one-time "ArtDex è pronta anche senza connessione" appears when the service worker is active, which means the app, the map and the photos are precached. Before that moment, going offline would leave the player without the app.
+
+**Verified** with web unit tests (the first web tests: offline restore, refused refresh, missing `sub`, offline errors, a refresh lost to the network) and on the production build with the service worker in Chrome:
+
+1. A reload offline shows the app, session, progress, photos and map from the cache.
+2. A stamp made offline survives closing the app.
+3. An access token that expired while offline keeps the player in.
+4. Back online, the token is refreshed and the stamp is sent and confirmed.
+5. The leaderboard explains that it is offline.
+6. Login offline explains why it fails.
+7. A refused session with a stamp waiting goes back to the login with the notice, and after the login the stamp is sent.

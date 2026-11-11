@@ -11,7 +11,6 @@ export interface Player {
   avatarId?: string;
   introSeen?: boolean;
   securityQuestion?: string;
-  securityAnswer?: string;
 }
 
 export interface AuthTokens {
@@ -100,6 +99,10 @@ function isExpired(token: string): boolean {
 }
 
 /** A request the server refused; `status` lets the caller tell an expired session (401) from other errors. */
+/**
+ * A failed call. `status` is the HTTP status, or 0 when the server could not be reached at all
+ * (offline, or the network dropped): the caller can then tell "try later" from "refused".
+ */
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -109,6 +112,19 @@ export class ApiError extends Error {
   }
 }
 
+const OFFLINE_MESSAGE = "Sei offline: per questa operazione serve la connessione.";
+
+/** Whether the error means the server could not be reached (as opposed to an answer that refused the call). */
+export function isOfflineError(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 0;
+}
+
+/** Fired on `window` when the server refuses the refresh token: the player must log in again. */
+export const SESSION_EXPIRED_EVENT = "sapd:session-expired";
+
+/** The refresh token was refused (expired after 7 days, or the account no longer exists). */
+const refused = (error: unknown) => error instanceof ApiError && (error.status === 401 || error.status === 403);
+
 type Method = "GET" | "POST" | "DELETE";
 
 async function request<T>(method: Method, path: string, body?: unknown, accessToken?: string | null): Promise<T> {
@@ -116,11 +132,17 @@ async function request<T>(method: Method, path: string, body?: unknown, accessTo
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
 
-  const res = await fetch(`${API}${path}`, {
-    method,
-    headers,
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API}${path}`, {
+      method,
+      headers,
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+  } catch {
+    // fetch rejects only when no answer arrived: no network, or the connection dropped.
+    throw new ApiError(OFFLINE_MESSAGE, 0);
+  }
 
   const data = (await res.json().catch(() => ({}))) as { message?: string };
 
@@ -144,7 +166,12 @@ async function authed<T>(method: Method, path: string, body?: unknown): Promise<
     return await request<T>(method, path, body, getAccessToken());
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401 || !getRefreshToken()) throw error;
-    await apiRefresh();
+    try {
+      await apiRefresh();
+    } catch (refreshError) {
+      if (refused(refreshError)) endSession();
+      throw refreshError;
+    }
     return request<T>(method, path, body, getAccessToken());
   }
 }
@@ -249,48 +276,53 @@ async function apiRefresh(): Promise<AuthTokens> {
   return t;
 }
 
+/**
+ * The tokens are no longer accepted: they are removed and the app goes back to the login screen.
+ * The facts recorded on this device stay in its store and are sent after the next login (ADR 0008).
+ */
+function endSession(): void {
+  clearTokens();
+  window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+}
+
+/**
+ * The player of the stored session, or null when there is none. Offline-first (ADR 0008): when the
+ * access token has expired and the server cannot be reached, the cached profile keeps the player in
+ * the game; when the server answers and refuses the refresh token, the session is over.
+ */
 export async function restoreSession(): Promise<Player | null> {
   const access = getAccessToken();
-
   if (!access) return null;
 
   let cached: Partial<Player> | null = null;
-
   try {
     const raw = localStorage.getItem(PLAYER_INFO_KEY);
-
-    if (raw) {
-      cached = JSON.parse(raw) as Partial<Player>;
-    }
+    if (raw) cached = JSON.parse(raw) as Partial<Player>;
   } catch {
-    // Ignora errori di lettura
+    // unreadable cache: decided from the token alone
   }
 
   if (!isExpired(access)) {
     const payload = decodePayload(access);
-
-    if (!payload) return null;
-
+    const id = payload?.["sub"];
+    if (typeof id !== "string" || !id) return null;
     return {
-      id: (payload["sub"] as string) || cached?.id || "player-1",
-      nickname: (payload["nickname"] as string) || cached?.nickname || "Esploratore",
-      email: (payload["email"] as string) || cached?.email || "esploratore@lucera.it",
-      avatarId: payload["avatarId"] ? (payload["avatarId"] as string) : cached?.avatarId,
-      introSeen: typeof payload["introSeen"] === "boolean" ? (payload["introSeen"] as boolean) : cached?.introSeen,
-      securityQuestion: cached?.securityQuestion,
-      securityAnswer: cached?.securityAnswer,
-    };
+      ...cached,
+      id,
+      nickname: typeof payload?.["nickname"] === "string" ? payload["nickname"] : (cached?.nickname ?? ""),
+      email: typeof payload?.["email"] === "string" ? payload["email"] : (cached?.email ?? ""),
+      avatarId: typeof payload?.["avatarId"] === "string" ? payload["avatarId"] : cached?.avatarId,
+      introSeen: typeof payload?.["introSeen"] === "boolean" ? payload["introSeen"] : cached?.introSeen,
+    } as Player;
   }
 
   try {
     return (await apiRefresh()).player;
-  } catch {
-    // If we are offline but have a cached profile, let the player keep playing.
-    // Only wipe tokens when there is genuinely nothing left to restore.
-    if (cached && cached.id) {
-      return cached as Player;
-    }
-    clearTokens();
+  } catch (error) {
+    // Offline (or the server is down): keep playing with the cached profile; sync retries later.
+    if (!refused(error) && cached?.id && cached.nickname) return cached as Player;
+    if (refused(error)) endSession();
+    else clearTokens();
     return null;
   }
 }
