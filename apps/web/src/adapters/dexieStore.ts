@@ -66,6 +66,18 @@ export function dexieLocalStore(name: string): LocalStore {
         .anyOf(ids as string[])
         .delete();
     },
+    async replaceConfirmed(facts) {
+      await db.transaction("rw", db.facts, async () => {
+        const onServer = new Map(facts.map((f) => [f.id, f]));
+        const rows = await db.facts.toArray();
+        const gone = rows.filter((row) => row.sent === 1 && !onServer.has(row.id)).map((row) => row.seq);
+        const nowConfirmed = rows.filter((row) => row.sent === 0 && onServer.has(row.id)).map((row) => row.seq);
+        const stored = new Set(rows.map((row) => row.id));
+        await db.facts.bulkDelete(gone);
+        await db.facts.where("seq").anyOf(nowConfirmed).modify({ sent: 1 });
+        await db.facts.bulkAdd([...onServer.values()].filter((f) => !stored.has(f.id)).map((f) => ({ ...f, sent: 1 }) as Row));
+      });
+    },
   };
 }
 

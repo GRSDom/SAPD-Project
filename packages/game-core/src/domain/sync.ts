@@ -16,7 +16,7 @@ export interface OutboxEntry {
 }
 
 export interface SyncRequest {
-  /** Anonymous id of the player, generated on the device (one active device per player, ADR 0005). */
+  /** The player's account id (ADR 0008); the server refuses a body that names another player. */
   readonly playerId: string;
   readonly events: readonly OutboxEntry[];
 }
@@ -74,6 +74,12 @@ export function parseSyncRequest(input: unknown): { readonly request: SyncReques
     events.push({ seq: raw.seq, fact });
   }
   return { request: { playerId: input.playerId, events } };
+}
+
+/** Checks the shape of the server's list of facts (`GET /sync`); malformed entries are dropped. */
+export function parseFactList(input: unknown): readonly ProgressFact[] | undefined {
+  if (!isRecord(input) || !Array.isArray(input.facts)) return undefined;
+  return input.facts.map(parseFact).filter((f): f is ProgressFact => f !== undefined);
 }
 
 export interface Reconciliation {
@@ -202,4 +208,32 @@ export async function syncOutbox(store: LocalStore, api: ApiClient, playerId: st
 /** Wait before the next attempt after `failures` consecutive failures: 2 s, 4 s, 8 s ... up to 5 minutes. */
 export function retryDelayMs(failures: number): number {
   return Math.min(5 * 60_000, 2_000 * 2 ** Math.max(0, failures));
+}
+
+/**
+ * Client use case: brings this device in line with the facts the server holds for the player (a
+ * new phone, cleared storage, play or a reset on another device). The server is the authority on
+ * accepted facts, so the confirmed facts on the device become a copy of its list; the facts still
+ * in the outbox are kept and judged by the server when they are sent, as before (ADR 0005).
+ * Running it twice changes nothing. Resolves with how many facts were added or removed here;
+ * rejects, changing nothing, when the server cannot be reached.
+ */
+export async function restoreProgress(store: LocalStore, api: ApiClient, playerId: string): Promise<number> {
+  const server = await api.facts(playerId);
+  const before = new Set((await store.loadFacts()).map((f) => f.id));
+  await store.replaceConfirmed(server);
+  const after = new Set((await store.loadFacts()).map((f) => f.id));
+  let changed = 0;
+  for (const id of after) if (!before.has(id)) changed++;
+  for (const id of before) if (!after.has(id)) changed++;
+  return changed;
+}
+
+/**
+ * Client use case: the player's reset. The server copy is erased first, so a reset that cannot
+ * reach the server changes nothing (otherwise the next restore would bring everything back).
+ */
+export async function resetProgress(store: LocalStore, api: ApiClient, playerId: string): Promise<void> {
+  await api.clearFacts(playerId);
+  await store.clearFacts();
 }

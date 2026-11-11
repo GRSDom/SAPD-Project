@@ -156,6 +156,11 @@ textarea {
 
 .chip--offline {
   order: 2;
+  min-height: 34px;
+  border-radius: 17px;
+  font-size: 13px;
+  font-weight: 700;
+  gap: 6px;
   cursor: default;
   color: var(--alert);
   border-color: var(--alert);

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
-import type { Poi } from "@sapd/game-core";
+import type { LocationErrorReason, Poi } from "@sapd/game-core";
 
 interface Props {
   /**
@@ -8,14 +8,21 @@ interface Props {
    */
   readonly hidden: boolean;
   readonly loading: boolean;
+  /** Whether the position is being watched (the player may have chosen "later"). */
+  readonly locating: boolean;
+  readonly locationError: LocationErrorReason | undefined;
   readonly located: boolean;
   readonly inRange: Poi | undefined;
   readonly stamped: ReadonlySet<string>;
+  /** Whether a stamp is still waiting to be sent. */
+  readonly stampPending: (poiId: string) => boolean;
   readonly next: { readonly poi: Poi; readonly meters: number } | undefined;
   readonly uncertain: boolean;
   readonly onOpen: (poiId: string) => void;
   readonly onStamp: (poiId: string) => void;
   readonly onPassport: () => void;
+  /** Starts the position, or tries again after an error. */
+  readonly onStartLocation: () => void;
 }
 
 /** A drag of more than this, in pixels, collapses or raises the sheet. */
@@ -26,7 +33,22 @@ const SWIPE_PX = 35;
  * walk to the next one). It can be swiped down out of the way, and comes back up when a place is
  * reached.
  */
-export function NearbySheet({ hidden, loading, located, inRange, stamped, next, uncertain, onOpen, onStamp, onPassport }: Props) {
+export function NearbySheet({
+  hidden,
+  loading,
+  locating,
+  locationError,
+  located,
+  inRange,
+  stamped,
+  stampPending,
+  next,
+  uncertain,
+  onOpen,
+  onStamp,
+  onPassport,
+  onStartLocation,
+}: Props) {
   const [collapsed, setCollapsed] = useState(false);
   const touchStartY = useRef<number | null>(null);
 
@@ -57,10 +79,12 @@ export function NearbySheet({ hidden, loading, located, inRange, stamped, next, 
   };
   const toggleLabel = collapsed ? "Alza la scheda" : "Abbassa la scheda";
 
+  // Without a position the sheet explains why and offers the way out (ADR 0003).
+  const locationProblem = loading || located ? undefined : locationState(locating, locationError);
   const title = loading
     ? "Carico i tuoi progressi…"
-    : !located
-      ? "Cerco la tua posizione…"
+    : locationProblem
+      ? locationProblem.title
       : inRange
         ? inRange.name
         : next
@@ -68,7 +92,7 @@ export function NearbySheet({ hidden, loading, located, inRange, stamped, next, 
           : "Giro completato";
 
   return (
-    <section className={`sheet ${collapsed ? "sheet--collapsed" : ""}`} hidden={hidden} aria-live="polite" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+    <section className={`sheet ${collapsed ? "sheet--collapsed" : ""}`} hidden={hidden} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <div
         className="sheet__header"
         onClick={collapsed ? () => setCollapsed(false) : undefined}
@@ -91,16 +115,33 @@ export function NearbySheet({ hidden, loading, located, inRange, stamped, next, 
         </button>
 
         <h2>{title}</h2>
+        {/* Announced when the state changes (a place reached, a GPS problem), not at every new distance. */}
+        <p className="sr-only" aria-live="polite">
+          {title}
+        </p>
       </div>
 
       <div className="sheet__content">
         {loading ? (
           <p>Un momento.</p>
-        ) : !located ? (
-          <p>Serve il segnale GPS: meglio all'aperto, lontano dai palazzi alti.</p>
+        ) : locationProblem ? (
+          <>
+            <p>{locationProblem.text}</p>
+            {locationProblem.action && (
+              <button className="btn" type="button" onClick={onStartLocation}>
+                {locationProblem.action}
+              </button>
+            )}
+          </>
         ) : inRange ? (
           <>
-            <p>{stamped.has(inRange.id) ? "Timbro salvato sul telefono, in attesa di conferma." : "Sei dentro il cerchio: puoi timbrare il luogo."}</p>
+            <p>
+              {!stamped.has(inRange.id)
+                ? "Sei dentro il cerchio: puoi timbrare il luogo."
+                : stampPending(inRange.id)
+                  ? "Timbro salvato sul telefono, in attesa di invio."
+                  : "Timbro confermato."}
+            </p>
             {stamped.has(inRange.id) ? (
               <button className="btn" type="button" onClick={() => onOpen(inRange.id)}>
                 Apri la scheda
@@ -136,4 +177,33 @@ export function NearbySheet({ hidden, loading, located, inRange, stamped, next, 
       </div>
     </section>
   );
+}
+
+interface LocationProblem {
+  readonly title: string;
+  readonly text: string;
+  readonly action?: string;
+}
+
+/** What to tell a player who has no position yet, and what they can do about it. */
+function locationState(locating: boolean, error: LocationErrorReason | undefined): LocationProblem {
+  if (!locating)
+    return {
+      title: "Posizione non attiva",
+      text: "Il gioco usa la posizione solo per capire se sei vicino a un luogo; resta sul telefono.",
+      action: "Attiva la posizione",
+    };
+  if (error === "denied")
+    return {
+      title: "Posizione non consentita",
+      text: "Consenti la posizione a questo sito nelle impostazioni del browser (su iPhone: Impostazioni › Privacy › Localizzazione), poi tocca Riprova.",
+      action: "Riprova",
+    };
+  if (error === "unsupported")
+    return window.isSecureContext
+      ? { title: "Posizione non disponibile", text: "Questo browser non fornisce la posizione: apri il gioco con Chrome o Safari aggiornati." }
+      : { title: "Posizione non disponibile", text: "La posizione funziona solo su una connessione sicura: apri il gioco da un indirizzo https." };
+  if (error === "timeout" || error === "unavailable")
+    return { title: "Cerco la tua posizione…", text: "Il segnale GPS non arriva: meglio all'aperto, lontano dai palazzi alti.", action: "Riprova" };
+  return { title: "Cerco la tua posizione…", text: "Serve il segnale GPS: meglio all'aperto, lontano dai palazzi alti." };
 }

@@ -79,7 +79,7 @@ export function PassportView({ pois, loop, content, progress, onOpen, onReset }:
 
       <div className="danger-zone">
         <button className="btn btn--danger" type="button" onClick={onReset}>
-          Azzera i progressi su questo telefono
+          Azzera i progressi
         </button>
       </div>
     </section>

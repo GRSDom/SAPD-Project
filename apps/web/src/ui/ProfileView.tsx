@@ -12,9 +12,15 @@ interface Props {
   readonly quizCount: number;
   readonly onUpdatePlayer: (updated: Player) => void;
   readonly onLogout: () => void;
+  /**
+   * Why logging out now is risky (offline, or actions not sent yet): logging in again needs the
+   * network. When set, "Esci" asks for a confirmation first.
+   */
+  readonly logoutWarning?: string | undefined;
 }
 
-export function ProfileView({ player, playerPoints, stampedCount, quizCount, onUpdatePlayer, onLogout }: Props) {
+export function ProfileView({ player, playerPoints, stampedCount, quizCount, onUpdatePlayer, onLogout, logoutWarning }: Props) {
+  const [confirmLogout, setConfirmLogout] = useState(false);
   // Stato form dati personali
   const [nickname, setNickname] = useState(player.nickname || "");
   const [email, setEmail] = useState(player.email || "");
@@ -356,9 +362,27 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
       {/* SEZIONE 4: ELIMINAZIONE E LOGOUT */}
       <section className="profile-section profile-section--danger">
         <h2 className="view__section">Gestione Account</h2>
-        <button type="button" className="btn btn--ghost" onClick={onLogout} style={{ marginBottom: 10 }} disabled={isSaving}>
-          Esci dall'Account
-        </button>
+        {confirmLogout && logoutWarning ? (
+          <div className="logout-confirm" role="alert">
+            <p className="help help--alert">{logoutWarning}</p>
+            <button type="button" className="btn btn--ghost" onClick={() => setConfirmLogout(false)}>
+              Resta connesso
+            </button>
+            <button type="button" className="btn btn--danger" onClick={onLogout} style={{ marginBottom: 10 }}>
+              Esci comunque
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="btn btn--ghost"
+            onClick={() => (logoutWarning ? setConfirmLogout(true) : onLogout())}
+            style={{ marginBottom: 10 }}
+            disabled={isSaving}
+          >
+            Esci dall'Account
+          </button>
+        )}
 
         {!showDelModal ? (
           <button type="button" className="btn btn--danger" onClick={() => setShowDelModal(true)} disabled={isSaving}>

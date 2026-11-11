@@ -15,6 +15,8 @@ import {
   luceraCentreLoop,
   luceraContentById,
   monthStartUtc,
+  placeHere,
+  resetProgress,
   quizState,
   scoreSince,
   type Clock,
@@ -55,15 +57,24 @@ function storeFor(playerId: string): LocalStore {
   return store;
 }
 
-export type LocationSource = "gps" | "demo";
-
 export interface GameState {
-  readonly source: LocationSource | undefined;
+  /** Whether the position is being watched: it starts only when the player agrees (or already did). */
+  readonly locating: boolean;
   readonly ready: boolean;
   readonly saveError: boolean;
+  /** Erases the player's progress on the server and on this device; rejects, changing nothing, when offline. */
   readonly reset: () => Promise<void>;
-  readonly sync: { readonly status: "idle" | "syncing" | "offline"; readonly pending: number; readonly refused: number };
-  readonly startLocation: (source?: LocationSource) => void;
+  readonly sync: {
+    readonly status: "idle" | "syncing" | "offline";
+    readonly pending: number;
+    /** Facts the server refused since the player last dismissed the notice. */
+    readonly refused: number;
+    readonly dismissRefused: () => void;
+  };
+  /** Whether the stamp of a place is still waiting to be sent (saved here, not yet confirmed by the server). */
+  readonly stampPending: (poiId: string) => boolean;
+  /** Starts watching the position, or tries again after an error. */
+  readonly startLocation: () => void;
   readonly locationError: LocationErrorReason | undefined;
   readonly accuracyMeters: number | undefined;
   readonly uncertain: boolean;
@@ -91,13 +102,14 @@ const WATCH_OPTIONS = { maxAccuracyMeters: DEFAULT_MAX_ACCURACY_METERS, exitMarg
 
 /** The game for the logged-in player `playerId`: the same id the server stores the facts under. */
 export function useGame(playerId: string): GameState {
-  const [source, setSource] = useState<LocationSource>("gps");
+  const [locating, setLocating] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [fix, setFix] = useState<LocationFix>();
   const [locationError, setLocationError] = useState<LocationErrorReason>();
   const [heading, setHeading] = useState(0);
   const [compassOn, setCompassOn] = useState(false);
-  const [inRangeId, setInRangeId] = useState<string>();
+  // The places whose circle the player is in (with the watcher's hysteresis); several when circles overlap.
+  const [insideIds, setInsideIds] = useState<ReadonlySet<string>>(new Set());
   const [facts, setFacts] = useState<readonly ProgressFact[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -117,23 +129,20 @@ export function useGame(playerId: string): GameState {
     setHeading(degrees);
   }, []);
 
-  const startLocation = useCallback((next: LocationSource = "gps") => {
+  const startLocation = useCallback(() => {
     void browserHeading.enable().then(setCompassOn);
     compassRef.current = undefined;
     movementRef.current = undefined;
     setFix(undefined);
     fixRef.current = undefined;
     setLocationError(undefined);
-    setInRangeId(undefined);
-    setSource(next);
+    setInsideIds(new Set());
+    setLocating(true);
     setAttempt((n) => n + 1);
   }, []);
 
   useEffect(() => {
-    if (!source) return;
-    // Di default usa esclusivamente la posizione GPS reale.
-    // In sviluppo, per riattivare il percorso demo simulato:
-    // const base: LocationProvider = source === "demo" ? simulatedLocation(luceraDemoRoute(10), 500) : browserLocation;
+    if (!locating) return;
     const base: LocationProvider = browserLocation;
     const fixListeners = new Set<(f: LocationFix) => void>();
     const stopBase = base.watch(
@@ -163,8 +172,12 @@ export function useGame(playerId: string): GameState {
       shared,
       systemClock,
       (e: GeofenceEvent) => {
-        if (e.type === "poi:entered") setInRangeId(e.poi.id);
-        else setInRangeId((id) => (id === e.poi.id ? undefined : id));
+        setInsideIds((ids) => {
+          const next = new Set(ids);
+          if (e.type === "poi:entered") next.add(e.poi.id);
+          else next.delete(e.poi.id);
+          return next;
+        });
       },
       WATCH_OPTIONS,
     );
@@ -174,15 +187,15 @@ export function useGame(playerId: string): GameState {
       stopView();
       stopBase();
     };
-  }, [source, attempt, showHeading]);
+  }, [locating, attempt, showHeading]);
 
   useEffect(() => {
-    if (!compassOn || source !== "gps") return;
+    if (!compassOn || !locating) return;
     return browserHeading.watch((degrees) => {
       compassRef.current = { degrees, atMs: systemClock.now().getTime() };
       showHeading(degrees);
     });
-  }, [compassOn, source, showHeading]);
+  }, [compassOn, locating, showHeading]);
 
   useEffect(() => {
     let cancelled = false;
@@ -208,10 +221,10 @@ export function useGame(playerId: string): GameState {
     };
   }, [store, playerId]);
 
-  // The server refused some facts: they were removed from the store, so load the facts again.
+  // The server refused some facts, or the restore changed the confirmed ones: the store is the truth, load it again.
   const reloadFacts = useCallback(() => void store.loadFacts().then(setFacts), [store]);
 
-  const sync = useSync(store, httpApiClient, playerId, loaded, reloadFacts);
+  const sync = useSync(store, httpApiClient, playerId, loaded, reloadFacts, reloadFacts);
   const requestSync = sync.request;
 
   const record = useCallback(
@@ -226,16 +239,35 @@ export function useGame(playerId: string): GameState {
   );
 
   const reset = useCallback(async () => {
-    await store.clearFacts();
+    await resetProgress(store, httpApiClient, playerId);
     setFacts([]);
-  }, [store]);
+  }, [store, playerId]);
 
   const progress = useMemo(() => deriveProgress(facts, luceraContentById), [facts]);
+  // A place is confirmed once one of its visit facts has left the outbox (ADR 0005).
+  const pendingIds = sync.pendingIds;
+  const stampPending = useCallback(
+    (poiId: string) => {
+      const visits = facts.filter((f) => f.type === "poi:visited" && f.poiId === poiId);
+      return visits.length > 0 && visits.every((f) => pendingIds.has(f.id));
+    },
+    [facts, pendingIds],
+  );
   // The ranking is monthly (ADR 0010): the same rule the server uses, on this device's facts.
   const total = useMemo(() => scoreSince(facts, luceraContentById), [facts]);
   const monthly = useMemo(() => scoreSince(facts, luceraContentById, monthStartUtc(systemClock.now())), [facts]);
   const quizFor = useCallback((poiId: string) => quizState(playerId, facts, luceraContentById.get(poiId), systemClock.now()), [playerId, facts]);
   const position = useMemo<Position | undefined>(() => (fix ? { lat: fix.lat, lon: fix.lon } : undefined), [fix]);
+  // Overlapping circles: the place not stamped yet, then the nearest (game-core, ADR 0003).
+  const inRange = useMemo(
+    () =>
+      placeHere(
+        luceraPois.filter((p) => insideIds.has(p.id)),
+        position,
+        progress.stamped,
+      ),
+    [insideIds, position, progress.stamped],
+  );
   const uncertain = !!fix && !isUsableFix(fix);
 
   const metersTo = useCallback(
@@ -293,11 +325,12 @@ export function useGame(playerId: string): GameState {
 
   return useMemo(
     () => ({
-      source,
+      locating,
       ready: loaded,
       saveError,
       reset,
-      sync: { status: sync.status, pending: sync.pending, refused: sync.refused },
+      sync: { status: sync.status, pending: sync.pending, refused: sync.refused, dismissRefused: sync.dismissRefused },
+      stampPending,
       startLocation,
       locationError,
       accuracyMeters: fix?.accuracyMeters,
@@ -307,7 +340,7 @@ export function useGame(playerId: string): GameState {
       content: luceraContentById,
       position,
       heading,
-      inRange: luceraPois.find((p) => p.id === inRangeId),
+      inRange,
       progress,
       total,
       monthly,
@@ -319,20 +352,22 @@ export function useGame(playerId: string): GameState {
       answer,
     }),
     [
-      source,
+      locating,
       loaded,
       saveError,
       reset,
       sync.status,
       sync.pending,
       sync.refused,
+      sync.dismissRefused,
+      stampPending,
       startLocation,
       locationError,
       fix,
       position,
       uncertain,
       heading,
-      inRangeId,
+      inRange,
       progress,
       total,
       monthly,

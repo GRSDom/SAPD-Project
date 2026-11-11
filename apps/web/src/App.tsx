@@ -12,6 +12,7 @@ import { ConfirmReset } from "./ui/ConfirmReset";
 import { LeaderboardView } from "./ui/LeaderboardView";
 import { LoadingScreen } from "./ui/LoadingScreen";
 import { MapHeader } from "./ui/MapHeader";
+import { LocationPrompt, rememberLocationAsked } from "./ui/LocationPrompt";
 import { MonumentSheet } from "./ui/MonumentSheet";
 import { NearbySheet } from "./ui/NearbySheet";
 import { PassportView } from "./ui/PassportView";
@@ -53,6 +54,12 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
   const { progress, content, inRange } = game;
   const openPoi = game.pois.find((p) => p.id === openId);
   const quizPoi = game.pois.find((p) => p.id === quizId);
+  const logoutWarning =
+    game.sync.status === "offline"
+      ? "Sei offline: per rientrare servirà la connessione. Le azioni non ancora inviate restano su questo telefono."
+      : game.sync.pending > 0
+        ? "Alcune azioni non sono ancora state inviate: restano su questo telefono e partono al prossimo accesso."
+        : undefined;
   const modalOpen = !!openPoi || !!quizPoi || !!tutorial.step || cityKey !== "none";
 
   const stamp = (poiId: string) => {
@@ -93,6 +100,9 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
       )}
       {cityKey === "animation" && <CityKeyAnimation onFinish={advanceCityKey} />}
 
+      {/* After the tutorial, so the browser's permission prompt never covers the mayor. */}
+      {!game.locating && !tutorial.step && <LocationPrompt onStart={game.startLocation} />}
+
       <MapView
         pois={game.pois}
         position={game.position}
@@ -114,20 +124,26 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
           flat={flat}
           onToggleFlat={() => setFlat((v) => !v)}
           onProfile={() => setTab("profile")}
-          onLogout={onLogout}
         />
       )}
       <NearbySheet
         hidden={tab !== "map" || modalOpen}
-        loading={!!game.source && !game.ready}
+        loading={!game.ready}
+        locating={game.locating}
+        locationError={game.locationError}
         located={!!game.position}
         inRange={inRange}
         stamped={progress.stamped}
+        stampPending={game.stampPending}
         next={game.next}
         uncertain={game.uncertain}
         onOpen={setOpenId}
         onStamp={stamp}
         onPassport={() => setTab("passport")}
+        onStartLocation={() => {
+          rememberLocationAsked();
+          game.startLocation();
+        }}
       />
 
       {tab === "passport" && (
@@ -146,6 +162,7 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
           quizCount={game.total.correctAnswers}
           onUpdatePlayer={onUpdatePlayer ?? (() => {})}
           onLogout={onLogout}
+          logoutWarning={logoutWarning}
         />
       )}
 
@@ -156,6 +173,7 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
           poi={openPoi}
           content={content.get(openPoi.id)}
           stamped={progress.stamped.has(openPoi.id)}
+          stampPending={game.stampPending(openPoi.id)}
           result={progress.quiz.get(openPoi.id)}
           quiz={game.quizFor(openPoi.id)}
           meters={game.metersTo(openPoi.id)}
@@ -182,15 +200,7 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
         />
       )}
 
-      {confirmReset && (
-        <ConfirmReset
-          onCancel={() => setConfirmReset(false)}
-          onConfirm={() => {
-            setConfirmReset(false);
-            void game.reset();
-          }}
-        />
-      )}
+      {confirmReset && <ConfirmReset onCancel={() => setConfirmReset(false)} onConfirm={() => game.reset().then(() => setConfirmReset(false))} />}
 
       {stampMark && <StampMark name={stampMark.name} date={stampMark.date} />}
     </div>

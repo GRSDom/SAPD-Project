@@ -7,6 +7,8 @@ interface Props {
   readonly poi: Poi;
   readonly content: PoiContent | undefined;
   readonly stamped: boolean;
+  /** The stamp is saved on this device but not confirmed by the server yet. */
+  readonly stampPending: boolean;
   readonly result: QuizResult | undefined;
   /** This week's quiz for the player (the weekly rule is in game-core, ADR 0010). */
   readonly quiz: QuizState;
@@ -19,7 +21,21 @@ interface Props {
   readonly onClose: () => void;
 }
 
-export function MonumentSheet({ poi, content, stamped, result, quiz, meters, canStamp, uncertain, accuracyMeters, onStamp, onQuiz, onClose }: Props) {
+export function MonumentSheet({
+  poi,
+  content,
+  stamped,
+  stampPending,
+  result,
+  quiz,
+  meters,
+  canStamp,
+  uncertain,
+  accuracyMeters,
+  onStamp,
+  onQuiz,
+  onClose,
+}: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const radius = poi.geofence.radiusMeters;
   const hasQuiz = (content?.quiz.length ?? 0) > 0;
@@ -51,7 +67,7 @@ export function MonumentSheet({ poi, content, stamped, result, quiz, meters, can
 
           {stamped ? (
             <p className="state state--stamped">
-              <span aria-hidden="true">✓</span> Luogo timbrato
+              <span aria-hidden="true">✓</span> Luogo timbrato{stampPending ? " · in attesa di invio" : ""}
             </p>
           ) : (
             <>
