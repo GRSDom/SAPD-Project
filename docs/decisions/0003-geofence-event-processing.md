@@ -68,3 +68,33 @@ Two places can be closer than their radii: the cathedral and the diocesan museum
 At the cathedral the sheet offers the cathedral. Once it is stamped, it offers the museum next door. Once both are stamped, it opens the nearest one. Unit tests use the real coordinates of the two places, and the sequence was checked end to end in Chrome.
 
 **Pattern:** the selection is a **policy** separate from the event source, so changing it (for example, listing every place in range) does not touch the watcher.
+
+## Amendment 2026-11-11: asking for the position, and saying when there is none
+
+The UI audit of 2026-11-11 found three problems with the position:
+
+- **Cold prompt.** The browser asked for the position as soon as the app opened, on top of the mayor's tutorial.
+- **Denied position looked like weak GPS.** A player who denied the permission saw "Cerco la tua posizione… meglio all'aperto" forever, with no cause and no way out.
+- **Fake puck.** Without a fix, the map drew "La tua posizione" at a fixed point in the old town.
+
+**Decision:**
+
+- **The position starts only after an explanation.** `useGame` no longer watches the position on mount (`locating` starts false). After the tutorial, `LocationPrompt` explains in one screen why the game needs the position and that it stays on the phone, then starts it. It shows nothing when the permission is already granted, or when the player was already asked on this device: the browser remembers the answer. "Più tardi" is allowed.
+- **The map sheet names the problem and the way out**, from `locationError`:
+  - not started: "Attiva la posizione";
+  - denied: "Posizione non consentita", how to allow it, and "Riprova";
+  - unsupported: an insecure connection or a browser without geolocation;
+  - timeout or unavailable: the outdoor hint and "Riprova".
+- **No position, no puck.** The marker stays hidden until the first real fix.
+- **The sheet no longer re-announces every distance to a screen reader.** Only its title, which changes with the state, is a live region (audit finding P1-9).
+
+The old `LocationGate`, unused since the demo mode was removed, is replaced by `LocationPrompt`, which has no demo option.
+
+**Verified in Chrome:**
+
+1. No prompt during the tutorial; the explanation appears after it, with no puck on the map.
+2. "Più tardi" leaves "Attiva la posizione" in the sheet.
+3. A denied permission shows the cause and "Riprova".
+4. After allowing it, "Riprova" finds the place.
+5. A reload starts the position without the explanation.
+6. A browser that already granted the permission never sees the explanation.

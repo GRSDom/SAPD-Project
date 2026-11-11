@@ -121,6 +121,8 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
   const map = useRef<MapLibreMap | undefined>(undefined);
   const markers = useRef(new Map<string, HTMLDivElement>());
   const puck = useRef<{ marker: Marker; beam: SVGElement } | undefined>(undefined);
+  const lastPosition = useRef(position);
+  lastPosition.current = position;
   const ready = useRef(false);
   const afterLoad = useRef<(() => void)[]>([]);
   const onSelect = useRef(onSelectPoi);
@@ -205,9 +207,12 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
         new Marker({ element: el, anchor: "bottom" }).setLngLat([p.geofence.center.lon, p.geofence.center.lat]).addTo(m);
       }
 
+      // The puck shows only a real position: before the first fix it is hidden, not parked somewhere in the town.
       const el = puckElement();
+      const known = lastPosition.current;
+      el.style.visibility = known ? "visible" : "hidden";
       const marker = new Marker({ element: el, anchor: "center", pitchAlignment: "viewport", rotationAlignment: "viewport" })
-        .setLngLat([15.3336, 41.5081])
+        .setLngLat(known ? [known.lon, known.lat] : [15.3336, 41.5081])
         .addTo(m);
       puck.current = { marker, beam: el.querySelector<SVGElement>(".puck__beam")! };
     });
@@ -253,6 +258,7 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
 
   useEffect(() => {
     const m = map.current;
+    if (puck.current) puck.current.marker.getElement().style.visibility = position ? "visible" : "hidden";
     if (!m || !position) return;
     const bearing = northUp ? 0 : heading;
     puck.current?.marker.setLngLat([position.lon, position.lat]);
