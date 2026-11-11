@@ -1,6 +1,6 @@
 export type Tab = "map" | "passport" | "leaderboard" | "profile";
 
-const TABS: readonly { readonly id: Tab; readonly label: string }[] = [
+export const TABS: readonly { readonly id: Tab; readonly label: string }[] = [
   { id: "map", label: "Mappa" },
   { id: "passport", label: "Passaporto" },
   { id: "leaderboard", label: "Classifica" },

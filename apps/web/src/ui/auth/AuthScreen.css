@@ -269,3 +269,41 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* =========================================
+   SECURITY QUESTION, SUCCESS, PASSWORD RESET LINKS
+   ========================================= */
+.auth-body-container .auth-question {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.auth-body-container .auth-success {
+  color: var(--alert);
+  font-size: 14px;
+  margin: 8px 0;
+  font-weight: 600;
+}
+
+.auth-body-container .forgot-password-container {
+  text-align: center;
+  margin: 12px 0 6px;
+}
+
+.auth-body-container .forgot-link {
+  background: none;
+  border: none;
+  color: var(--alert);
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 13px;
+  min-height: 44px;
+  padding: 0 12px;
+}
+
+.auth-body-container .toggle-view .toggle-view__back {
+  width: 100%;
+  text-align: center;
+}
