@@ -191,3 +191,29 @@
   font-weight: 700;
   white-space: nowrap;
 }
+
+/* The privacy notice: a long text in the detail dialog. */
+.privacy h3 {
+  margin: 16px 0 4px;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.privacy p,
+.privacy li {
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.privacy ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.privacy li + li {
+  margin-top: 6px;
+}
+
+.privacy .btn {
+  margin-top: 16px;
+}

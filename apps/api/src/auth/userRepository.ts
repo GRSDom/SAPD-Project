@@ -37,6 +37,14 @@ ADD COLUMN IF NOT EXISTS security_question text;
 
 ALTER TABLE players
 ADD COLUMN IF NOT EXISTS security_answer_hash text;
+
+-- Which privacy notice the player accepted at registration, and when (GDPR art. 7(1): the consent
+-- must be demonstrable). Accounts created before the notice existed have NULL.
+ALTER TABLE players
+ADD COLUMN IF NOT EXISTS privacy_version text;
+
+ALTER TABLE players
+ADD COLUMN IF NOT EXISTS privacy_accepted_at timestamptz;
 `;
 
 @Injectable()
@@ -107,19 +115,28 @@ export class UserRepository {
     return rows[0]?.exists ?? false;
   }
 
-  async create(id: string, nickname: string, email: string, passwordHash: string, securityQuestion: string, securityAnswerHash: string): Promise<PlayerRow> {
+  async create(
+    id: string,
+    nickname: string,
+    email: string,
+    passwordHash: string,
+    securityQuestion: string,
+    securityAnswerHash: string,
+    privacyVersion: string,
+  ): Promise<PlayerRow> {
     await this.init();
 
     const { rows } = await this.pool.query<PlayerRow>(
       `INSERT INTO players (
         id, nickname, email, password_hash,
-        security_question, security_answer_hash
+        security_question, security_answer_hash,
+        privacy_version, privacy_accepted_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, now())
       RETURNING id, nickname, email, password_hash,
                 avatar_id, intro_seen, security_question,
                 security_answer_hash, created_at`,
-      [id, nickname, email, passwordHash, securityQuestion, securityAnswerHash],
+      [id, nickname, email, passwordHash, securityQuestion, securityAnswerHash, privacyVersion],
     );
 
     return rows[0]!;

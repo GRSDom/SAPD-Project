@@ -59,7 +59,15 @@ export class AuthService {
     private readonly facts: FactRepository,
   ) {}
 
-  async register(nickname: string, email: string, password: string, securityQuestion: string, securityAnswer: string): Promise<AuthTokens> {
+  /** `privacyVersion` is the notice the player accepted; it is stored with the time of acceptance. */
+  async register(
+    nickname: string,
+    email: string,
+    password: string,
+    securityQuestion: string,
+    securityAnswer: string,
+    privacyVersion: string,
+  ): Promise<AuthTokens> {
     const emailExists = await this.users.emailExists(email);
 
     if (emailExists) {
@@ -77,7 +85,7 @@ export class AuthService {
     const id = crypto.randomUUID();
 
     try {
-      const player = await this.users.create(id, nickname, email, passwordHash, securityQuestion.trim(), securityAnswerHash);
+      const player = await this.users.create(id, nickname, email, passwordHash, securityQuestion.trim(), securityAnswerHash, privacyVersion);
 
       return makeTokens({
         sub: player.id,

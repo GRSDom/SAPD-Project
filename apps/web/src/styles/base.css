@@ -6,7 +6,8 @@
   --alert: #b83a0b;
   --puck: #3b5bdb;
   --puck-rgb: 59 91 219;
-  --tabbar: 60px;
+  /* The tab bar's height: 60 px of tabs plus the iPhone home indicator area, so everything above it clears both. */
+  --tabbar: calc(60px + env(safe-area-inset-bottom));
   color-scheme: light;
 }
 

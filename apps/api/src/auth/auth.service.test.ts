@@ -54,3 +54,23 @@ describe("AuthService.deleteAccount", () => {
     expect(await facts.load("me")).toHaveLength(1);
   });
 });
+
+describe("AuthService.register", () => {
+  it("stores the version of the privacy notice the player accepted", async () => {
+    process.env.JWT_ACCESS_SECRET ??= "test-access-secret";
+    process.env.JWT_REFRESH_SECRET ??= "test-refresh-secret";
+    const created: unknown[][] = [];
+    const users = {
+      emailExists: () => Promise.resolve(false),
+      nicknameTaken: () => Promise.resolve(false),
+      create: (...args: unknown[]) => {
+        created.push(args);
+        const [id, nickname, email] = args as string[];
+        return Promise.resolve({ id, nickname, email, avatar_id: "esploratore", intro_seen: false });
+      },
+    } as unknown as UserRepository;
+    const service = new AuthService(users, new InMemoryFactRepository());
+    await service.register("Nuovo", "nuovo@example.com", "Password1", "Colore?", "blu", "2026-11-11");
+    expect(created[0]?.at(-1)).toBe("2026-11-11");
+  });
+});

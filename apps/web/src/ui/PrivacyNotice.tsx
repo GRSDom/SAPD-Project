@@ -1,0 +1,92 @@
+import { useRef } from "react";
+import { useDialog } from "./useDialog";
+
+/**
+ * Version of the notice below. The registration sends it and the server stores it with the time of
+ * acceptance (GDPR art. 7(1)); change it whenever the text changes in substance.
+ */
+export const PRIVACY_VERSION = "2026-11-11";
+
+const CONTACT = "d.grasso4@studenti.poliba.it";
+const KEEP_UNTIL = "30/02/2027";
+
+const TO_DEFINE = "[da definire prima della beta]";
+
+/** The privacy notice of the beta, in a dialog: from the registration form and from the profile. */
+export function PrivacyNotice({ onClose }: { readonly onClose: () => void }) {
+  const panel = useRef<HTMLDivElement>(null);
+  useDialog(panel, onClose);
+
+  return (
+    <div className="backdrop" onClick={onClose}>
+      <div
+        ref={panel}
+        className="detail privacy"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="privacy-title"
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button className="detail__close" type="button" aria-label="Chiudi l'informativa" onClick={onClose}>
+          ✕
+        </button>
+        <div className="detail__body">
+          <h2 id="privacy-title">Informativa sulla privacy</h2>
+          <p className="help">ArtDex, versione di prova (beta) · aggiornata al {PRIVACY_VERSION}</p>
+
+          <h3>Chi tratta i tuoi dati</h3>
+          <p>
+            Domenico Grasso e Samuel Piras, studenti del Politecnico di Bari, per il progetto del corso <em>Software Architecture and Pattern Design</em> (A.A.
+            2026/2027). Per qualsiasi richiesta sui tuoi dati: {CONTACT || TO_DEFINE}.
+          </p>
+
+          <h3>Quali dati e perché</h3>
+          <ul>
+            <li>
+              <strong>Account</strong>: nickname, email, avatar, la domanda di sicurezza e la password. La password e la risposta alla domanda sono salvate solo
+              in forma cifrata (non leggibile). Servono per entrare e per recuperare la password.
+            </li>
+            <li>
+              <strong>Progressi</strong>: per ogni timbro, il luogo e la data e ora; per ogni risposta a un quiz, la domanda, la risposta scelta e la data e
+              ora. Servono per i punti, il passaporto e la classifica, e per ritrovarli su un altro telefono. Un timbro dice che eri presso quel monumento in
+              quel momento.
+            </li>
+            <li>
+              <strong>Posizione</strong>: il GPS è usato solo sul telefono, per capire se sei dentro il cerchio di un luogo. Le tue coordinate non vengono
+              inviate né salvate.
+            </li>
+            <li>
+              <strong>Classifica</strong>: nickname, avatar e punti del mese sono visibili agli altri giocatori.
+            </li>
+            <li>
+              <strong>Sul telefono</strong> restano i progressi e alcune preferenze (la scheda aperta, il tutorial già visto), nella memoria del browser.
+            </li>
+          </ul>
+
+          <h3>Dove e con chi</h3>
+          <p>
+            I dati sono su un server Microsoft Azure nell'Unione europea (Spagna). Non vengono venduti né ceduti, non c'è pubblicità e l'app non usa servizi di
+            tracciamento: mappe e foto sono servite dal nostro server.
+          </p>
+
+          <h3>Base giuridica e durata</h3>
+          <p>
+            Trattiamo i dati con il tuo consenso (art. 6.1.a del GDPR), che puoi ritirare in qualsiasi momento eliminando l'account. I dati restano finché non
+            elimini l'account e comunque non oltre {KEEP_UNTIL || TO_DEFINE}. Le copie di sicurezza notturne del server si cancellano da sole dopo 14 giorni.
+          </p>
+
+          <h3>I tuoi diritti</h3>
+          <p>
+            Puoi vedere e correggere i tuoi dati dal Profilo, e cancellarli tutti con «Elimina Account» (account e progressi). Puoi chiederci una copia dei tuoi
+            dati o la loro limitazione, e hai diritto di presentare reclamo al Garante per la protezione dei dati personali (garanteprivacy.it).
+          </p>
+
+          <button className="btn" type="button" onClick={onClose}>
+            Ho capito
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -125,6 +125,20 @@ The tokens are intentionally left in `localStorage` in the offline case. When th
 
 **Leaderboard.** The leaderboard distinguishes a network error (offline) from other server errors and shows a dedicated "📡 Sei offline" banner instead of the generic retry message, consistent with the project brief note that leaderboards need connectivity.
 
+## Amendment 2026-11-11: privacy notice and recorded consent
+
+The beta collects personal data of people outside the team, so registration now requires accepting a privacy notice.
+
+- **Notice.** `PrivacyNotice` (Italian, in the app) states:
+  - who processes the data;
+  - what is stored and why: the account; the stamps and answers with their time, which reveal that a player was at a place at a given time; the position never leaves the phone;
+  - what other players see in the ranking;
+  - where the data live (Azure, EU) and that there are no third parties or trackers;
+  - consent as the legal basis, retention, the 14-day backups, and the player's rights, including deletion from the profile.
+
+  It is reachable from the registration form and from the profile. The contact address and the latest deletion date are left for the team to fill before the beta.
+- **Recorded consent.** `POST /auth/register` requires `privacyVersion`. The server stores it in `players.privacy_version` with `privacy_accepted_at`, so the consent can be demonstrated (GDPR art. 7(1)). Accounts created earlier have `NULL`. When the notice changes in substance, `PRIVACY_VERSION` changes too.
+
 ## Amendment 2026-11-11: an offline session is not a refused session
 
 The amendment of 2026-11-09 kept the cached profile whenever the refresh failed, and expected "the app can prompt re-login" if the refresh token had expired. Nothing did. Tested on the production build with the service worker:
