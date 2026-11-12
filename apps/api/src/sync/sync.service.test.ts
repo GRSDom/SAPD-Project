@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { UnauthorizedException } from "@nestjs/common";
 import {
   answerFact,
   luceraContentById,
@@ -62,5 +63,16 @@ describe("SyncService", () => {
     const parsed = parseSyncRequest(JSON.parse(JSON.stringify(request("p1", visit))));
     if (!("request" in parsed)) throw new Error("should parse");
     expect((await service.sync(parsed.request)).results[0]?.status).toBe("accepted");
+  });
+});
+
+describe("SyncService and a deleted account", () => {
+  it("stores nothing and answers 401 when the account was deleted while a device still synced", async () => {
+    // PostgreSQL refuses the insert with a foreign-key violation (facts belong to players, ON DELETE CASCADE).
+    const repository = new InMemoryFactRepository();
+    repository.save = () => Promise.reject(Object.assign(new Error("insert violates foreign key"), { code: "23503" }));
+    const service = new SyncService(repository);
+    const visit = visitFact(poi, poi.geofence.center, clock, ids)!;
+    await expect(service.sync(request("gone", visit))).rejects.toThrow(UnauthorizedException);
   });
 });

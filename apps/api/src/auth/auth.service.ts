@@ -1,9 +1,17 @@
-import { BadRequestException, ConflictException, Inject, Injectable, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from "@nestjs/common";
 
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
-import type { AuthTokens, GoogleProfileNeeded, JwtPayload } from "./auth.types.js";
+import type { AuthTokens, GoogleLinkNeeded, GoogleProfileNeeded, JwtPayload } from "./auth.types.js";
 import { USER_REPOSITORY } from "./auth.tokens.js";
 import type { PlayerRow, UserRepository } from "./userRepository.js";
 import { GOOGLE_VERIFIER, type GoogleTokenVerifier } from "./googleIdentity.js";
@@ -17,6 +25,13 @@ interface PgError {
 }
 
 const BCRYPT_ROUNDS = 12;
+
+/**
+ * A wrong password inside a signed-in session (change password, change email, delete account) is
+ * 403, not 401: the client reads 401 as "the access token expired", refreshes and sends the request
+ * again, so one typo cost two attempts against the rate limit and could even end the session.
+ */
+const wrongPassword = () => new ForbiddenException("Password attuale non corretta");
 const ACCESS_TTL = "15m";
 const REFRESH_TTL = "7d";
 
@@ -144,7 +159,20 @@ export class AuthService {
     return tokensFor(player);
   }
 
-  async updateProfile(id: string, nickname: string, email: string, avatarId: string, introSeen?: boolean): Promise<AuthTokens> {
+  /**
+   * Changing the email of an account with a password needs that password: the email is how the
+   * account is recovered and how Google finds it (ADR 0011), so a stolen session must not be able
+   * to move it. An account that signs in with Google keeps Google's email.
+   */
+  async updateProfile(id: string, nickname: string, email: string, avatarId: string, introSeen?: boolean, currentPassword?: string): Promise<AuthTokens> {
+    const player = await this.users.findById(id);
+    if (!player) throw new UnauthorizedException("Account non trovato");
+
+    if (email !== player.email) {
+      if (player.password_hash === null) throw new BadRequestException("Il tuo account entra con Google: l'email è quella del tuo account Google");
+      if (currentPassword === undefined || !(await bcrypt.compare(currentPassword, player.password_hash))) throw wrongPassword();
+    }
+
     const existingEmail = await this.users.findByEmail(email);
 
     if (existingEmail && existingEmail.id !== id) {
@@ -156,9 +184,9 @@ export class AuthService {
     }
 
     try {
-      const player = await this.users.updateProfile(id, nickname, email, avatarId, introSeen);
-
-      return tokensFor(player);
+      const updated = await this.users.updateProfile(id, nickname, email, avatarId, introSeen);
+      if (!updated) throw new UnauthorizedException("Account non trovato");
+      return tokensFor(updated);
     } catch (error) {
       const pgError = error as PgError;
       if (pgError.code === "23505") {
@@ -185,7 +213,7 @@ export class AuthService {
     }
 
     if (!(await bcrypt.compare(oldPass, player.password_hash))) {
-      throw new UnauthorizedException("Password attuale non corretta");
+      throw wrongPassword();
     }
 
     const newHash = await bcrypt.hash(newPass, BCRYPT_ROUNDS);
@@ -196,7 +224,9 @@ export class AuthService {
   /**
    * Deletes the account of the authenticated player after the password is confirmed, together
    * with every fact of that player: erasing only the account would leave the personal data
-   * (visits and answers with dates) in the leaderboard.
+   * (visits and answers with dates) in the leaderboard. The player row goes first and its facts go
+   * with it (foreign key ON DELETE CASCADE, one statement); from then on a sync still in flight
+   * from another device is refused instead of writing the facts back.
    */
   async deleteAccount(id: string, password: string | undefined, confirmEmail?: string): Promise<void> {
     const player = await this.users.findById(id);
@@ -208,12 +238,12 @@ export class AuthService {
         ? password !== undefined && (await bcrypt.compare(password, player.password_hash))
         : confirmEmail !== undefined && confirmEmail.trim().toLowerCase() === player.email);
 
-    if (!player || !confirmed) {
-      throw new UnauthorizedException("Credenziali non valide");
-    }
+    if (!player) throw new UnauthorizedException("Account non trovato");
+    if (!confirmed) throw new ForbiddenException("Credenziali non valide");
 
-    await this.facts.deleteAll(player.id);
     await this.users.deleteAccount(player.id);
+    // Already gone with the cascade in PostgreSQL; the in-memory repository (tests) needs it.
+    await this.facts.deleteAll(player.id);
   }
 
   async getSecurityQuestion(email: string): Promise<{ securityQuestion: string }> {
@@ -264,10 +294,16 @@ export class AuthService {
 
   /**
    * Sign in with Google (ADR 0011). The ID token proves who the player is; the session is then ours,
-   * as for a password login. A Google account is found by its id, or linked to the existing player
-   * with the same (verified) email; a new player first chooses a nickname and accepts the notice.
+   * as for a password login. A Google account is found by its id. A new player first chooses a
+   * nickname and accepts the notice (`profile`). When the verified Google email belongs to an
+   * account created with a password, Google is linked only with that account's password (`link`):
+   * the email of a password account was never verified, so linking on the email alone let whoever
+   * registered someone's address first take over that person's Google sign-in.
    */
-  async googleSignIn(credential: string, profile?: { nickname: string; privacyVersion: string }): Promise<AuthTokens | GoogleProfileNeeded> {
+  async googleSignIn(
+    credential: string,
+    options: { profile?: { nickname: string; privacyVersion: string }; link?: { password: string; privacyVersion: string } } = {},
+  ): Promise<AuthTokens | GoogleProfileNeeded | GoogleLinkNeeded> {
     if (!this.google) throw new ServiceUnavailableException("L'accesso con Google non è attivo");
 
     let identity;
@@ -282,10 +318,14 @@ export class AuthService {
 
     const sameEmail = await this.users.findByEmail(identity.email);
     if (sameEmail) {
-      if (sameEmail.google_sub !== null) throw new ConflictException("Questa email è collegata a un altro account Google");
-      return tokensFor(await this.users.linkGoogle(sameEmail.id, identity.sub));
+      if (sameEmail.google_sub !== null || sameEmail.password_hash === null) throw new ConflictException("Questa email è collegata a un altro account Google");
+      if (!options.link) return { needsPassword: true, email: sameEmail.email };
+      if (!(await bcrypt.compare(options.link.password, sameEmail.password_hash))) throw new ForbiddenException("Password non corretta");
+      // Google is a new way in: the notice that covers it is accepted now, and recorded.
+      return tokensFor(await this.users.linkGoogle(sameEmail.id, identity.sub, options.link.privacyVersion));
     }
 
+    const profile = options.profile;
     if (!profile) return { needsProfile: true, suggestedNickname: nicknameFrom(identity.name, identity.email) };
 
     if (await this.users.nicknameTaken(profile.nickname)) {

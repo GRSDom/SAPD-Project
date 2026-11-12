@@ -42,13 +42,13 @@ import { browserHeading } from "../adapters/browserHeading";
 import { browserLocation } from "../adapters/browserLocation";
 import { httpApiClient } from "../adapters/httpApiClient";
 import { useSync } from "./useSync";
+import { progressStoreName } from "./storeName";
 
 const systemClock: Clock = { now: () => new Date() };
 
-/** One IndexedDB database per account, so two players sharing a device never mix their facts. */
 const stores = new Map<string, LocalStore>();
 function storeFor(playerId: string): LocalStore {
-  const key = `sapd-progress-${playerId}`;
+  const key = progressStoreName(playerId);
   let store = stores.get(key);
   if (!store) {
     store = dexieLocalStore(key);

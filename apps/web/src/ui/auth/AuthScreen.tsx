@@ -3,6 +3,7 @@ import "./AuthScreen.css";
 import logoSvg from "../../assets/logo.svg";
 import { apiGoogleSignIn, type Player } from "../../auth/authClient";
 import { ForgotPasswordFlow } from "./ForgotPasswordFlow";
+import { GoogleLinkForm } from "./GoogleLinkForm";
 import { GoogleProfileForm } from "./GoogleProfileForm";
 import { GoogleSignIn } from "./GoogleSignIn";
 import { LoginForm } from "./LoginForm";
@@ -14,9 +15,15 @@ interface AuthScreenProps {
   readonly notice?: string | undefined;
 }
 
-type Mode = "login" | "register" | "forgot" | "google";
+type Mode = "login" | "register" | "forgot" | "google" | "google-link";
 
-const TITLES: Record<Mode, string> = { login: "Bentornato", register: "Crea un profilo", forgot: "Recupero Password", google: "Benvenuto" };
+const TITLES: Record<Mode, string> = {
+  login: "Bentornato",
+  register: "Crea un profilo",
+  forgot: "Recupero Password",
+  google: "Benvenuto",
+  "google-link": "Collega Google",
+};
 
 /** How long the logo stays alone before the sheet with the form slides up. */
 const SPLASH_MS = 1200;
@@ -31,6 +38,8 @@ export function AuthScreen({ onContinue, notice }: AuthScreenProps) {
   const [email, setEmail] = useState("");
   // A first Google sign-in waiting for the nickname and the consent (ADR 0011).
   const [googleProfile, setGoogleProfile] = useState<{ credential: string; suggestedNickname: string }>();
+  // A Google email that belongs to an account with a password: linking needs that password (ADR 0011).
+  const [googleLink, setGoogleLink] = useState<{ credential: string; email: string }>();
   const [googleError, setGoogleError] = useState<string>();
 
   const onGoogleCredential = (credential: string) => {
@@ -40,6 +49,10 @@ export function AuthScreen({ onContinue, notice }: AuthScreenProps) {
         if ("needsProfile" in answer) {
           setGoogleProfile({ credential, suggestedNickname: answer.suggestedNickname });
           setMode("google");
+        } else if ("needsPassword" in answer) {
+          setGoogleLink({ credential, email: answer.email });
+          setEmail(answer.email);
+          setMode("google-link");
         } else onContinue(answer.player);
       })
       .catch((err: unknown) => setGoogleError(err instanceof Error ? err.message : "Accesso con Google non riuscito"));
@@ -79,6 +92,9 @@ export function AuthScreen({ onContinue, notice }: AuthScreenProps) {
         {mode === "google" && googleProfile && (
           <GoogleProfileForm credential={googleProfile.credential} suggestedNickname={googleProfile.suggestedNickname} onSignedIn={onContinue} />
         )}
+        {mode === "google-link" && googleLink && (
+          <GoogleLinkForm credential={googleLink.credential} email={googleLink.email} onSignedIn={onContinue} onForgot={() => setMode("forgot")} />
+        )}
         {mode === "login" && <LoginForm email={email} onEmail={setEmail} onLoggedIn={onContinue} />}
         {mode === "register" && <RegisterForm email={email} onEmail={setEmail} onRegistered={onContinue} />}
         {mode === "forgot" && <ForgotPasswordFlow email={email} onEmail={setEmail} onDone={backToLogin} />}
@@ -110,7 +126,7 @@ export function AuthScreen({ onContinue, notice }: AuthScreenProps) {
             </>
           )}
 
-          {(mode === "forgot" || mode === "google") && (
+          {(mode === "forgot" || mode === "google" || mode === "google-link") && (
             <button type="button" className="toggle-view__back" onClick={backToLogin}>
               Torna al Login
             </button>

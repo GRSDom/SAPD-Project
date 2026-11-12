@@ -1,8 +1,10 @@
+import { progressStoreName } from "../game/storeName";
 const API = "/api";
 const ACCESS_KEY = "sapd_access";
 const REFRESH_KEY = "sapd_refresh";
 const PLAYER_INFO_KEY = "sapd_player_info";
-const PROFILE_PREFIX = "sapd_profile_";
+/** Earlier builds kept a second, never-read copy of the profile per account under this prefix. */
+const LEGACY_PROFILE_PREFIX = "sapd_profile_";
 
 export interface Player {
   id: string;
@@ -40,9 +42,8 @@ function saveTokens(tokens: AuthTokens): void {
       } as Player;
 
       localStorage.setItem(PLAYER_INFO_KEY, JSON.stringify(player));
-      localStorage.setItem(`${PROFILE_PREFIX}${player.id}`, JSON.stringify(player));
     } catch {
-      // Ignora errori di localStorage
+      // storage blocked: the session still works, it is just not restored offline
     }
   }
 }
@@ -53,20 +54,43 @@ export function clearTokens(): void {
   localStorage.removeItem(PLAYER_INFO_KEY);
 }
 
-export function getCustomProfile(id: string): Partial<Player> | null {
+/** Keeps the profile the app shows after a change, so an offline restart shows it too (ADR 0008). */
+export function cachePlayer(player: Player): void {
   try {
-    const raw = localStorage.getItem(`${PROFILE_PREFIX}${id}`);
-    return raw ? (JSON.parse(raw) as Partial<Player>) : null;
+    localStorage.setItem(PLAYER_INFO_KEY, JSON.stringify(player));
   } catch {
-    return null;
+    // storage blocked: the next sign-in brings the profile back from the server
   }
 }
 
-export function saveCustomProfile(player: Player): void {
+/**
+ * Removes what this device keeps about a player once the account is deleted, as the privacy notice
+ * promises: the session, the per-account flags (tutorial seen, last tab and the like, all keyed by
+ * the id), the old profile copies and the progress database with the visits. An open connection to
+ * that database (the game screen that just closed) is closed by Dexie when the deletion asks.
+ */
+export function forgetPlayerOnDevice(playerId: string): void {
+  clearTokens();
   try {
-    localStorage.setItem(`${PROFILE_PREFIX}${player.id}`, JSON.stringify(player));
+    indexedDB.deleteDatabase(progressStoreName(playerId));
   } catch {
-    // Ignora errori di localStorage
+    // no IndexedDB: nothing was stored
+  }
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith("sapd_") && (key.endsWith(playerId) || key.startsWith(LEGACY_PROFILE_PREFIX))) localStorage.removeItem(key);
+    }
+  } catch {
+    // storage blocked: nothing was kept
+  }
+}
+
+/** Drops the profile copies of earlier builds: they were written at every login and never read. */
+export function dropLegacyProfileCopies(): void {
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith(LEGACY_PROFILE_PREFIX)) localStorage.removeItem(key);
+  } catch {
+    // storage blocked: nothing to drop
   }
 }
 
@@ -241,12 +265,14 @@ export async function apiResetPasswordWithQuestion(email: string, securityAnswer
 }
 
 /** Updates the signed-in player's profile: the server knows who from the token, so no id is sent. */
-export async function apiUpdateProfile(nickname: string, email: string, avatarId: string, introSeen?: boolean): Promise<AuthTokens> {
+export async function apiUpdateProfile(nickname: string, email: string, avatarId: string, introSeen?: boolean, currentPassword?: string): Promise<AuthTokens> {
   const t = await authedPost<AuthTokens>("/auth/update-profile", {
     nickname,
     email,
     avatarId,
     introSeen,
+    // Only to change the email of an account with a password (the server asks for it, ADR 0011).
+    ...(currentPassword ? { currentPassword } : {}),
   });
 
   if (t?.player) {
@@ -289,14 +315,25 @@ export interface GoogleProfileNeeded {
   readonly suggestedNickname: string;
 }
 
+/** The Google email belongs to an account with a password: Google is linked after that password (ADR 0011). */
+export interface GoogleLinkNeeded {
+  readonly needsPassword: true;
+  readonly email: string;
+}
+
+type GoogleAnswer = AuthTokens | GoogleProfileNeeded | GoogleLinkNeeded;
+
 /**
  * Signs in with the ID token from Google Identity Services (ADR 0011). On the first sign-in the
  * server answers with `needsProfile`; the same token is then sent again with the nickname and the
  * accepted privacy notice version.
  */
-export async function apiGoogleSignIn(credential: string, profile?: { nickname: string; privacyVersion: string }): Promise<AuthTokens | GoogleProfileNeeded> {
-  const answer = await apiCall<AuthTokens | GoogleProfileNeeded>("/auth/google", { credential, ...profile });
-  if ("needsProfile" in answer) return answer;
+export async function apiGoogleSignIn(
+  credential: string,
+  extra?: { nickname: string; privacyVersion: string } | { password: string; privacyVersion: string },
+): Promise<GoogleAnswer> {
+  const answer = await apiCall<GoogleAnswer>("/auth/google", { credential, ...extra });
+  if ("needsProfile" in answer || "needsPassword" in answer) return answer;
   saveTokens(answer);
   return answer;
 }

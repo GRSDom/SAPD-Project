@@ -26,6 +26,8 @@ import { TabBar } from "./ui/TabBar";
 interface AppProps {
   readonly player: Player;
   readonly onLogout: () => void;
+  /** The account was deleted: the device forgets the player. */
+  readonly onAccountDeleted: () => void;
   readonly onUpdatePlayer?: (player: Player) => void;
 }
 
@@ -36,7 +38,7 @@ const MAYOR = { characterName: "Sindaco Pitta", characterImage: "/photos/pitta.w
  * game-core through `useGame` (ADR 0002), each screen and dialog is its own component, and the
  * device-only conveniences (tutorial, reward, last tab) are hooks in `app/`.
  */
-export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
+export function App({ player, onLogout, onAccountDeleted, onUpdatePlayer }: AppProps) {
   const game = useGame(player.id);
   const [tab, setTab] = usePersistedTab(player.id);
   const tutorial = useTutorial(player, onUpdatePlayer, setTab);
@@ -178,6 +180,7 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
           quizCount={game.total.correctAnswers}
           onUpdatePlayer={onUpdatePlayer ?? (() => {})}
           onLogout={onLogout}
+          onAccountDeleted={onAccountDeleted}
           logoutWarning={logoutWarning}
           cityKey={cityKey.earned}
           onCityKey={cityKey.replay}

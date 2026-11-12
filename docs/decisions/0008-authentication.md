@@ -164,3 +164,36 @@ The amendment of 2026-11-09 kept the cached profile whenever the refresh failed,
 5. The leaderboard explains that it is offline.
 6. Login offline explains why it fails.
 7. A refused session with a stamp waiting goes back to the login with the notice, and after the login the stamp is sent.
+
+## Amendment 2026-11-12: bounded input, and deletion that really deletes
+
+**Context.** A bug hunt found three problems.
+- **The email check could freeze the API.** It was `/^[^\s@]+@[^\s@]+\.[^\s@]+$/`, with no length limit. On `"a@" + "." x 99 900 + "@"` (a 100 kB body, under the JSON limit) it took about 17 s of CPU, and Node serves one request at a time. Ten registrations a minute from one address were enough to keep the API down.
+- **Nicknames were not checked on the server** for password accounts: any length, invisible characters, and right-to-left overrides that let a player pass for another in the ranking.
+- **Deleting an account did not delete everything.**
+  - The facts were erased before the player row, in two statements. A sync from another device with a still valid access token (up to 15 minutes) wrote them back for an account that no longer existed: they could never be deleted and showed in the ranking as "Esploratore".
+  - The phone kept the progress database (visits with dates) and a never-read copy of the profile, against what the privacy notice promises.
+
+**Decision.**
+- **Input:** `apps/api/src/auth/validation.ts` holds every check, each linear and preceded by a length limit:
+  - email: at most 254 characters, checked without a regular expression;
+  - nickname: NFC, 2 to 20 characters, at least one letter or digit, no `\p{C}` characters (control, zero-width, bidi), the same rule for password and Google accounts;
+  - password: at most 128 characters;
+  - security question and answer: at most 120 and 100;
+  - any other text field: at most 200, tokens 4096.
+- **Unique nickname:** a unique index on `LOWER(nickname)`. The check before the INSERT alone let two registrations take the same name at the same moment. The index is skipped while duplicates exist, which only happens on a development database.
+- **Facts belong to players.**
+  - `facts.player_id` references `players(id)` with `ON DELETE CASCADE`. Both repositories add the constraint when both tables exist (`db/factsBelongToPlayers.ts`), `NOT VALID` for rows already there.
+  - Deleting the account deletes its facts in one statement.
+  - A late sync now fails with a foreign-key violation, which `SyncService` turns into 401: the device's refresh is refused too, so it goes back to the login.
+- **The device forgets the player.** After the deletion the web app goes straight to the login, with "Account eliminato: i tuoi dati sono stati cancellati dal server e da questo telefono". `forgetPlayerOnDevice` deletes:
+  - the session;
+  - the `sapd_*<id>` flags;
+  - the old `sapd_profile_*` copies, which are no longer written;
+  - the `sapd-progress-<id>` IndexedDB database.
+
+  A plain logout keeps the database on purpose: unsent facts are sent after the next login (above).
+
+**Consequences.**
+- Production had 5 accounts, no orphan facts and no duplicate nicknames when this was deployed, so the constraint and the index hold for all the data.
+- Still open: refresh-token revocation, so a deleted account's tokens stay valid until they expire. They are now harmless, because every write needs the player row.

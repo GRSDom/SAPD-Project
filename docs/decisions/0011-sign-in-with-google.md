@@ -59,3 +59,25 @@ Option 3, next to email and password, which remain.
   - `googleSignIn`: a new player through the profile step, a known account, linking by email, an invalid token, a taken nickname, the feature off;
   - deletion of a passwordless account.
 - **Not done:** revoking refresh tokens (still open from ADR 0008); unlinking Google from an account; Apple.
+
+## Amendment 2026-11-12: linking an existing account needs its password
+
+**Context.** The decision above linked Google to "the player with the same verified email". The email that is verified is Google's; the email of a password account was never verified by anyone. A bug hunt found the takeover:
+1. someone registers an ArtDex account with another person's Gmail address and their own password, or changes their profile email to it;
+2. when that person taps "Continua con Google", their Google identity is linked to the attacker's account and they play in it;
+3. the attacker still logs in with the password and `GET /sync` shows the victim's stamps with dates, that is their movements.
+
+The same route turned a stolen 15-minute access token into permanent access: change the email (no password asked), then sign in with Google.
+
+**Decision.**
+- When the Google email belongs to an account with a password and no Google link, `POST /auth/google` answers `{ needsPassword: true, email }`. The web app shows "Collega Google" (`GoogleLinkForm`): the account's password plus the privacy consent. Google is linked only if the password is right (403 otherwise), and `privacy_version` and `privacy_accepted_at` are recorded at that moment, because Google is a new way in that the notice covers.
+- Changing the email of an account with a password needs that password (`currentPassword` on `update-profile`, 403 when wrong). An account that signs in with Google only keeps Google's email.
+- A wrong password inside a session (change password, change email, delete account) answers 403, not 401. The client reads 401 as an expired access token and retries after a refresh, so one typo counted twice against the rate limit and could even end the session.
+
+**Alternatives.**
+- Verifying every email with a link (the email-based reset already in the tech debt) would make linking by email safe again. It needs an email provider and is still open.
+- Refusing to link at all would force players who registered with a password to keep two separate accounts.
+
+**Consequences.**
+- No takeover through the email. A residual squat remains: someone can still register an address that is not theirs and block its owner from registering with it. The owner can still sign in with Google only by knowing that password, so in practice they write to the contact in the privacy notice. Email verification removes this.
+- Tests: `auth.service.test.ts` covers link with and without the password, the email change with and without the password, the Google-only email, and 403 vs 401. The link form was tried in the browser with a simulated Google button.

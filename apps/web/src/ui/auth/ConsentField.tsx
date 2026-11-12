@@ -9,7 +9,7 @@ interface Props {
   readonly error?: string | undefined;
 }
 
-/** The privacy consent of a new account (registration or first Google sign-in), with the notice one tap away. */
+/** The privacy consent of a new account (registration, first Google sign-in) or of linking Google, with the notice one tap away. */
 export function ConsentField({ checked, onChange, disabled, error }: Props) {
   const id = useId();
   const [showNotice, setShowNotice] = useState(false);

@@ -14,6 +14,8 @@ interface Props {
   readonly quizCount: number;
   readonly onUpdatePlayer: (updated: Player) => void;
   readonly onLogout: () => void;
+  /** The account was deleted on the server: the device forgets the player and goes back to the login. */
+  readonly onAccountDeleted: () => void;
   /**
    * Why logging out now is risky (offline, or actions not sent yet): logging in again needs the
    * network. When set, "Esci" asks for a confirmation first.
@@ -34,6 +36,7 @@ export function ProfileView({
   quizCount,
   onUpdatePlayer,
   onLogout,
+  onAccountDeleted,
   logoutWarning,
   cityKey,
   onCityKey,
@@ -44,6 +47,10 @@ export function ProfileView({
   // Personal data form
   const [nickname, setNickname] = useState(player.nickname || "");
   const [email, setEmail] = useState(player.email || "");
+  // Changing the email of an account with a password needs the current password (ADR 0011).
+  const [emailPassword, setEmailPassword] = useState("");
+  const emailChanged = email.trim().toLowerCase() !== (player.email ?? "").toLowerCase();
+  const googleOnly = player.hasPassword === false;
 
   // Avatar
   const [selectedAvatar, setSelectedAvatar] = useState(player.avatarId ?? "esploratore");
@@ -86,23 +93,16 @@ export function ProfileView({
 
     try {
       const currentAvatar = player.avatarId || "esploratore";
-      const tokens = await apiUpdateProfile(nickname.trim(), email.trim(), currentAvatar);
+      const tokens = await apiUpdateProfile(nickname.trim(), email.trim(), currentAvatar, undefined, emailChanged ? emailPassword : undefined);
 
       onUpdatePlayer(tokens.player);
+      setEmailPassword("");
       setProfileSaved(true);
       setTimeout(() => setProfileSaved(false), 3000);
     } catch (err) {
-      const message = errorMessage(err);
-      const errorText = message.toLowerCase();
-      let friendlyMsg = message || "Errore durante il salvataggio.";
-
-      if (errorText.includes("nickname") || errorText.includes("username")) {
-        friendlyMsg = "Nickname già presente, utilizzane un altro.";
-      } else if (errorText.includes("email") || errorText.includes("mail")) {
-        friendlyMsg = "Email già presente, utilizzane un'altra.";
-      }
-
-      setProfileError(friendlyMsg);
+      // The server's message says what is wrong (nickname taken, invalid email, wrong password):
+      // guessing from words in it turned "Email non valida" into "Email già presente".
+      setProfileError(errorMessage(err) || "Errore durante il salvataggio.");
     } finally {
       setIsSaving(false);
     }
@@ -163,9 +163,9 @@ export function ProfileView({
       }
       // A Google-only account has no password: typing the account's email is the confirmation (ADR 0011).
       await apiDeleteAccount(player.hasPassword === false ? { confirmEmail: delEmail } : { password: delPass });
-      setDelMsg({ type: "success", text: "Account eliminato per sempre. Arrivederci!" });
-      // isSaving stays on: the logout two seconds later replaces this screen.
-      setTimeout(() => onLogout(), 2000);
+      // Straight to the login, which says the account is gone: waiting here let a sync of this
+      // device meet the deleted account first and show "session expired" instead.
+      onAccountDeleted();
     } catch (err) {
       setDelMsg({ type: "error", text: errorMessage(err) });
       setIsSaving(false);
@@ -277,6 +277,7 @@ export function ProfileView({
               onChange={(e) => setNickname(e.target.value)}
               required
               minLength={2}
+              maxLength={20}
               disabled={isSaving}
             />
           </div>
@@ -290,9 +291,36 @@ export function ProfileView({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              maxLength={254}
+              readOnly={googleOnly}
+              aria-describedby={googleOnly ? "profile-email-help" : undefined}
               disabled={isSaving}
             />
+            {googleOnly && (
+              <p className="help" id="profile-email-help">
+                Entri con Google: l'email è quella del tuo account Google.
+              </p>
+            )}
           </div>
+          {emailChanged && !googleOnly && (
+            <div className="form-group">
+              <label htmlFor="profile-email-password">Password per confermare la nuova email</label>
+              <input
+                id="profile-email-password"
+                type="password"
+                autoComplete="current-password"
+                aria-describedby="profile-email-password-help"
+                className="input-text"
+                value={emailPassword}
+                onChange={(e) => setEmailPassword(e.target.value)}
+                required
+                disabled={isSaving}
+              />
+              <p className="help" id="profile-email-password-help">
+                La password con cui entri: l'email serve a recuperare l'account, quindi si cambia solo con la password.
+              </p>
+            </div>
+          )}
 
           {profileSaved && (
             <div className="feedback feedback--success" role="status">
