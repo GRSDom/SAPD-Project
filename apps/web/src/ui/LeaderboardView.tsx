@@ -14,6 +14,9 @@ interface LeaderboardEntry {
   readonly isMe: boolean;
 }
 
+/** Second, first, third: the winner stands in the middle. Empty places stay, so the podium keeps its shape. */
+const PODIUM_ORDER = [2, 1, 3] as const;
+
 interface Props {
   readonly player: Player;
   readonly playerPoints: number;
@@ -47,15 +50,15 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
     void load();
   }, [load]);
 
-  // Trova l'entry reale dell'utente loggato in tutta la classifica
+  // The player's own entry, wherever it is in the ranking.
   const myEntry = useMemo(() => {
     return leaderboardData.find((entry) => entry.isMe);
   }, [leaderboardData]);
 
-  // Posizione reale da mostrare (es. 9 o 11) oppure "-" se non ha ancora timbrato
+  // Their rank (for example 9 or 11), or "-" before they score this month.
   const myRankDisplay = myEntry ? `#${myEntry.rank}` : "-";
 
-  // Estrai solo i primi 10 per la UI
+  // The screen shows the first ten.
   const top10 = leaderboardData.slice(0, 10);
   const top3 = top10.slice(0, 3);
   const rest = top10.slice(3, 10);
@@ -64,7 +67,7 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
     return (
       <div className="view leaderboard-view">
         <header className="view__header">
-          <h1>Classifica Esploratori</h1>
+          <h1>Classifica</h1>
           <p>I migliori giocatori di Lucera per monumenti esplorati e quiz superati in questo mese.</p>
         </header>
         <div className="leaderboard-loading">
@@ -77,14 +80,14 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
   return (
     <div className="view leaderboard-view">
       <header className="view__header">
-        <h1>Classifica Esploratori</h1>
+        <h1>Classifica</h1>
         <p>I migliori giocatori di Lucera per monumenti esplorati e quiz superati in questo mese.</p>
       </header>
 
       {failed && (
         <section className="leaderboard-note" role="status">
           {isOffline ? (
-            <p>📡 Sei offline – La classifica torna disponibile con la connessione</p>
+            <p>Sei offline: la classifica torna disponibile con la connessione.</p>
           ) : (
             <p>Non riesco a caricare la classifica: serve la connessione. I tuoi timbri e i quiz restano salvati sul telefono.</p>
           )}
@@ -100,52 +103,38 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
         </section>
       )}
 
-      {/* Top 3 Podium */}
-      <section className="podium" aria-label="Podio dei migliori 3">
-        {/* 2nd Place */}
-        {top3[1] && (
-          <div className="podium__item podium__item--2">
-            <div className="podium__crown">
-              <span aria-hidden="true">🥈</span> 2°
-            </div>
-            <AnimatedAvatar avatarId={top3[1].avatarId} size={56} />
-            <div className="podium__name">{top3[1].nickname}</div>
-            <div className="podium__pts">{top3[1].points} pt</div>
-            <div className="podium__bar podium__bar--2">2</div>
-          </div>
-        )}
+      {top3.length > 0 && (
+        <ol className="podium" aria-label="Podio">
+          {PODIUM_ORDER.map((place) => {
+            const entry = top3[place - 1];
+            return (
+              <li key={place} className={`podium__item podium__item--${place} ${entry ? "" : "podium__item--empty"}`}>
+                <span className="podium__medal" aria-hidden="true">
+                  {place}
+                </span>
+                <span className="sr-only">{place}° posto: </span>
+                {entry ? (
+                  <>
+                    <AnimatedAvatar avatarId={entry.avatarId} size={place === 1 ? 68 : 56} />
+                    <span className="podium__name">
+                      {entry.nickname}
+                      {entry.isMe && <span className="my-rank-banner__tag">Tu</span>}
+                    </span>
+                    <span className="podium__pts">{entry.points} pt</span>
+                  </>
+                ) : (
+                  <span className="podium__free">Posto libero</span>
+                )}
+                <span className={`podium__bar podium__bar--${place}`} aria-hidden="true" />
+              </li>
+            );
+          })}
+        </ol>
+      )}
 
-        {/* 1st Place */}
-        {top3[0] && (
-          <div className="podium__item podium__item--1">
-            <div className="podium__crown">
-              <span aria-hidden="true">👑</span> 1°
-            </div>
-            <AnimatedAvatar avatarId={top3[0].avatarId} size={68} />
-            <div className="podium__name">{top3[0].nickname}</div>
-            <div className="podium__pts">{top3[0].points} pt</div>
-            <div className="podium__bar podium__bar--1">1</div>
-          </div>
-        )}
-
-        {/* 3rd Place */}
-        {top3[2] && (
-          <div className="podium__item podium__item--3">
-            <div className="podium__crown">
-              <span aria-hidden="true">🥉</span> 3°
-            </div>
-            <AnimatedAvatar avatarId={top3[2].avatarId} size={56} />
-            <div className="podium__name">{top3[2].nickname}</div>
-            <div className="podium__pts">{top3[2].points} pt</div>
-            <div className="podium__bar podium__bar--3">3</div>
-          </div>
-        )}
-      </section>
-
-      {/* Ranks 4 to 10 */}
       {rest.length > 0 && (
         <section className="leaderboard-list">
-          <h2 className="view__section">Top 10</h2>
+          <h2 className="view__section">Dal 4° al 10° posto</h2>
           <ul className="rank-cards" role="list">
             {rest.map((entry) => (
               <li key={entry.nickname} className="rank-card">
@@ -164,7 +153,7 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
         </section>
       )}
 
-      {/* Your Rank & Score */}
+      {/* The player's own rank, pinned above the tab bar. */}
       <section className="my-rank-banner" role="region" aria-label="Il tuo punteggio">
         <div className="my-rank-banner__label">La tua posizione (questo mese)</div>
         <div className="my-rank-banner__card">

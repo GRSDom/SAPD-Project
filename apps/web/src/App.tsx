@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Question } from "@sapd/game-core";
+import { completesLoop, type Question } from "@sapd/game-core";
 import type { Player } from "./auth/authClient";
 import { useGame } from "./game/useGame";
 import { useCityKeyReward } from "./app/useCityKeyReward";
@@ -8,7 +8,7 @@ import { usePersistedTab } from "./app/usePersistedTab";
 import { useStampMark } from "./app/useStampMark";
 import { useTutorial } from "./app/useTutorial";
 import { MapView } from "./map/MapView";
-import { CityKeyAnimation } from "./ui/CityKeyAnimation";
+import { CityKeyAward } from "./ui/CityKeyAward";
 import { ConfirmReset } from "./ui/ConfirmReset";
 import { LeaderboardView } from "./ui/LeaderboardView";
 import { LoadingScreen } from "./ui/LoadingScreen";
@@ -40,7 +40,7 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
   const game = useGame(player.id);
   const [tab, setTab] = usePersistedTab(player.id);
   const tutorial = useTutorial(player, onUpdatePlayer, setTab);
-  const [cityKey, advanceCityKey] = useCityKeyReward(game.progress, game.loop, player.id);
+  const cityKey = useCityKeyReward(game.progress, game.loop);
   const [stampMark, showStampMark] = useStampMark();
   const offlineReady = useOfflineReady();
 
@@ -62,12 +62,15 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
       : game.sync.pending > 0
         ? "Alcune azioni non sono ancora state inviate: restano su questo telefono e partono al prossimo accesso."
         : undefined;
-  const modalOpen = !!openPoi || !!quizPoi || !!tutorial.step || cityKey !== "none";
+  const modalOpen = !!openPoi || !!quizPoi || !!tutorial.step || cityKey.stage !== "none";
 
   const stamp = (poiId: string) => {
     const poi = game.pois.find((p) => p.id === poiId);
+    // Read before the stamp: whether this one completes the loop (game-core rule, once).
+    const lastOfLoop = completesLoop(progress, game.loop, poiId);
     if (!poi || !game.stamp(poiId)) return;
     showStampMark(poi.name);
+    if (lastOfLoop) cityKey.celebrate();
     setOpenId(poiId);
   };
 
@@ -93,14 +96,16 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
         />
       )}
 
-      {cityKey === "speech" && (
+      {/* The last stamp opens its monument sheet: the mayor waits until the player closes it. */}
+      {cityKey.stage === "speech" && !openPoi && !quizPoi && (
         <StoryDialog
           {...MAYOR}
-          text="Straordinario! Hai visitato ogni angolo del giro e collezionato tutti i timbri di Lucera. In nome della città, ti conferisco le leggendarie Chiavi della Città! Portale con onore!"
-          onClose={advanceCityKey}
+          text="Straordinario! Hai visitato ogni angolo del giro e collezionato tutti i timbri di Lucera. In nome della città, ti consegno le chiavi di Lucera. Portale con onore!"
+          onClose={cityKey.advance}
+          nextLabel="Ricevi le chiavi"
         />
       )}
-      {cityKey === "animation" && <CityKeyAnimation onFinish={advanceCityKey} />}
+      {cityKey.stage === "award" && <CityKeyAward places={game.loop.length} points={game.total.points} onClose={cityKey.advance} />}
 
       {/* After the tutorial, so the browser's permission prompt never covers the mayor. */}
       {!game.locating && !tutorial.step && <LocationPrompt onStart={game.startLocation} />}
@@ -149,7 +154,16 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
       />
 
       {tab === "passport" && (
-        <PassportView pois={game.pois} loop={game.loop} content={content} progress={progress} onOpen={setOpenId} onReset={() => setConfirmReset(true)} />
+        <PassportView
+          pois={game.pois}
+          loop={game.loop}
+          content={content}
+          progress={progress}
+          cityKey={cityKey.earned}
+          onCityKey={cityKey.replay}
+          onOpen={setOpenId}
+          onReset={() => setConfirmReset(true)}
+        />
       )}
 
       {tab === "leaderboard" && (
@@ -165,6 +179,9 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
           onUpdatePlayer={onUpdatePlayer ?? (() => {})}
           onLogout={onLogout}
           logoutWarning={logoutWarning}
+          cityKey={cityKey.earned}
+          onCityKey={cityKey.replay}
+          onReplayTutorial={tutorial.replay}
         />
       )}
 

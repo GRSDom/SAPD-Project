@@ -405,3 +405,11 @@
   flex: 1;
   border-top: 1px solid #cbd5e1;
 }
+
+/* Tablets and computers: the sheet is a column in the middle of the window, as in styles/wide.css. */
+@media (min-width: 768px) {
+  .auth-body-container .bottom-sheet {
+    left: calc(50% - 220px);
+    width: 440px;
+  }
+}

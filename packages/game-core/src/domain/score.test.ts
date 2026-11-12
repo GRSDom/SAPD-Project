@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PoiContent, Question } from "./content.js";
 import { deriveProgress, QUIZ_POINTS, STAMP_POINTS, type ProgressFact } from "./progress.js";
-import { cityKeyEarned, monthStartUtc, rankPlayers, scoreSince } from "./score.js";
+import { cityKeyEarned, completesLoop, monthStartUtc, rankPlayers, scoreSince } from "./score.js";
 
 const q: Question = { id: "castle-1", text: "?", options: ["a", "b"], answer: 1, explanation: "" };
 const content = new Map<string, PoiContent>([
@@ -76,5 +76,30 @@ describe("cityKeyEarned", () => {
     expect(cityKeyEarned(progress, ["castle", "gate"])).toBe(false);
     expect(cityKeyEarned(progress, ["castle"])).toBe(true);
     expect(cityKeyEarned(progress, [])).toBe(false);
+  });
+});
+
+describe("completesLoop", () => {
+  const loop = ["castle", "gate"];
+  const castleOnly = deriveProgress([visit("castle", "2026-11-02T10:00:00Z")], content);
+
+  it("is the stamp of the last missing place of the loop", () => {
+    expect(completesLoop(castleOnly, loop, "gate")).toBe(true);
+  });
+
+  it("is not a stamp that leaves a place of the loop missing", () => {
+    const none = deriveProgress([], content);
+    expect(completesLoop(none, loop, "gate")).toBe(false);
+  });
+
+  it("happens once: with the loop already complete no stamp completes it again", () => {
+    const both = deriveProgress([visit("castle", "2026-11-02T10:00:00Z"), visit("gate", "2026-11-02T11:00:00Z")], content);
+    expect(completesLoop(both, loop, "gate")).toBe(false);
+    expect(completesLoop(both, loop, "castle")).toBe(false);
+  });
+
+  it("ignores places outside the loop and an empty loop", () => {
+    expect(completesLoop(castleOnly, ["castle"], "gate")).toBe(false);
+    expect(completesLoop(deriveProgress([], content), [], "gate")).toBe(false);
   });
 });

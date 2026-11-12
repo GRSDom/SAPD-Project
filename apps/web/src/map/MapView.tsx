@@ -21,6 +21,20 @@ interface Props {
 const TILT_DEGREES = 62;
 const FOLLOW_ZOOM = 17.4;
 const FLAT_ZOOM = 16.6;
+
+/** On wide screens the interface is a column on the left (styles/wide.css, same width and breakpoint). */
+const WIDE_QUERY = "(min-width: 768px)";
+const SIDE_PANEL_PX = 440;
+
+/**
+ * Where the followed player sits: lower on screen when tilted, so more of what lies ahead is visible,
+ * and on wide screens in the middle of the map that the side column leaves visible.
+ */
+function followPadding(flat: boolean) {
+  const left = typeof window.matchMedia === "function" && window.matchMedia(WIDE_QUERY).matches ? SIDE_PANEL_PX : 0;
+  return { top: flat ? 0 : 300, bottom: 0, left, right: 0 };
+}
+
 const MIN_ZOOM = 13.8;
 const MAX_ZOOM = 19.5;
 
@@ -28,48 +42,6 @@ export const LUCERA_BOUNDS: [[number, number], [number, number]] = [
   [15.31, 41.495],
   [15.355, 41.52],
 ];
-
-// Stili CSS per il cerchio verde sui monumenti timbrati E rimozione crediti mappa
-const STAMPED_STYLES = `
-  /* Nasconde tutti i crediti e loghi di OpenStreetMap / MapLibre */
-  .maplibregl-ctrl-attrib,
-  .maplibregl-ctrl-attrib-inner,
-  .maplibregl-ctrl-bottom-right,
-  .maplibregl-ctrl-bottom-left,
-  a.maplibregl-ctrl-logo,
-  .credit {
-    display: none !important;
-    opacity: 0 !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-    height: 0 !important;
-    width: 0 !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-
-  .poi--stamped .poi__disc {
-    border: 3px solid #22c55e !important;
-    box-shadow: 0 0 10px rgba(34, 197, 94, 0.6) !important;
-  }
-  .poi--stamped .poi__seal {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    background-color: #22c55e !important;
-    color: #ffffff !important;
-    border: 2px solid #ffffff !important;
-    border-radius: 50% !important;
-    width: 22px !important;
-    height: 22px !important;
-    font-weight: bold !important;
-    font-size: 13px !important;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.3) !important;
-    position: absolute !important;
-    bottom: -2px !important;
-    right: -2px !important;
-  }
-`;
 
 function poiElement(id: string, name: string, onSelect: () => void): HTMLDivElement {
   const el = document.createElement("div");
@@ -94,7 +66,7 @@ function poiElement(id: string, name: string, onSelect: () => void): HTMLDivElem
     />
   `;
 
-  // La spunta ✓ apparirà dentro .poi__seal quando il luogo è timbrato (.poi--stamped)
+  // The ✓ in .poi__seal shows once the place is stamped (.poi--stamped, styles/markers.css).
   el.innerHTML = `<span class="poi__disc">${innerContent}</span><span class="poi__seal">✓</span>`;
   return el;
 }
@@ -127,16 +99,6 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
   const onSelect = useRef(onSelectPoi);
   onSelect.current = onSelectPoi;
   const [following, setFollowing] = useState(true);
-
-  // Inietta lo stile CSS per il cerchio verde con visto
-  useEffect(() => {
-    const styleEl = document.createElement("style");
-    styleEl.innerHTML = STAMPED_STYLES;
-    document.head.appendChild(styleEl);
-    return () => {
-      document.head.removeChild(styleEl);
-    };
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -268,7 +230,7 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
         bearing,
         pitch: flat ? 0 : TILT_DEGREES,
         zoom: flat ? FLAT_ZOOM : FOLLOW_ZOOM,
-        padding: flat ? { top: 0, bottom: 0, left: 0, right: 0 } : { top: 300, bottom: 0, left: 0, right: 0 },
+        padding: followPadding(flat),
         duration: 480,
         easing: (t: number) => t,
       });
@@ -298,7 +260,7 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
       bearing,
       pitch: flat ? 0 : TILT_DEGREES,
       zoom: flat ? FLAT_ZOOM : FOLLOW_ZOOM,
-      padding: flat ? { top: 0, bottom: 0, left: 0, right: 0 } : { top: 300, bottom: 0, left: 0, right: 0 },
+      padding: followPadding(flat),
       duration: 500,
     });
   };

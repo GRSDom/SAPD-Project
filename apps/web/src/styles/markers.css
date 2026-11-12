@@ -42,8 +42,27 @@
   transform: scale(1.18);
 }
 
+/* A stamped place: a green ring and a green seal with a tick. */
+.poi--stamped .poi__disc {
+  border-color: #16a34a;
+  box-shadow: 0 0 10px rgba(22, 163, 74, 0.55);
+}
+
 .poi--stamped .poi__seal {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  right: -2px;
+  top: auto;
+  bottom: -2px;
+  width: 22px;
+  height: 22px;
+  background: #16a34a;
+  color: #fff;
+  border: 2px solid #fff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
 }
 
 .poi .poi__disc img.poi__photo {

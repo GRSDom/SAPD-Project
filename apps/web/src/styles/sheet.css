@@ -1,9 +1,5 @@
 /* The sheet at the bottom of the map (NearbySheet) and the map credit. */
 
-/* ========================================= */
-/* ALTRI ELEMENTI INTERFACCIA                */
-/* ========================================= */
-
 .sheet {
   position: absolute;
   inset: auto 0 var(--tabbar) 0;

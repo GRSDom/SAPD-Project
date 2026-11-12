@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { AVATAR_LIST, AnimatedAvatar } from "./avatars";
 import { apiUpdateProfile, apiChangePassword, apiDeleteAccount, type Player } from "../auth/authClient";
+import { CityKeyIcon } from "./CityKeyAward";
 import { LoadingScreen } from "./LoadingScreen";
 import { PrivacyNotice } from "./PrivacyNotice";
 
@@ -18,31 +19,45 @@ interface Props {
    * network. When set, "Esci" asks for a confirmation first.
    */
   readonly logoutWarning?: string | undefined;
+  /** The loop is complete: the profile shows the keys of the city. */
+  readonly cityKey: boolean;
+  /** Opens the keys award again. */
+  readonly onCityKey: () => void;
+  /** Starts the mayor's tutorial again. */
+  readonly onReplayTutorial: () => void;
 }
 
-export function ProfileView({ player, playerPoints, stampedCount, quizCount, onUpdatePlayer, onLogout, logoutWarning }: Props) {
+export function ProfileView({
+  player,
+  playerPoints,
+  stampedCount,
+  quizCount,
+  onUpdatePlayer,
+  onLogout,
+  logoutWarning,
+  cityKey,
+  onCityKey,
+  onReplayTutorial,
+}: Props) {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
-  // Stato form dati personali
+  // Personal data form
   const [nickname, setNickname] = useState(player.nickname || "");
   const [email, setEmail] = useState(player.email || "");
 
-  // Stato avatar
+  // Avatar
   const [selectedAvatar, setSelectedAvatar] = useState(player.avatarId ?? "esploratore");
 
-  // STATO PER IL CARICAMENTO (Nuovo!)
+  // A request to the server is running: the forms are disabled and the loader is shown.
   const [isSaving, setIsSaving] = useState(false);
 
-  // Messaggi di feedback DATI PERSONALI
+  // Feedback of the personal data form
   const [profileSaved, setProfileSaved] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
 
-  // Messaggi di feedback AVATAR
+  // Feedback of the avatar picker
   const [avatarSaved, setAvatarSaved] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
-
-  // Controlla se ha la chiave nel localStorage
-  const hasCityKey = localStorage.getItem(`sapd_citykey_claimed_${player.id}`) === "true";
 
   useEffect(() => {
     setNickname(player.nickname || "");
@@ -50,24 +65,24 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
     if (player.avatarId) setSelectedAvatar(player.avatarId);
   }, [player.nickname, player.email, player.avatarId]);
 
-  // Stato e feedback password
+  // Change password form
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordMsg, setPasswordMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  // Stato e feedback eliminazione account
+  // Account deletion, in two steps (credentials, then a last confirmation)
   const [showDelModal, setShowDelModal] = useState(false);
   const [delEmail, setDelEmail] = useState("");
   const [delPass, setDelPass] = useState("");
   const [delConfirmMode, setDelConfirmMode] = useState(false);
   const [delMsg, setDelMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  // SALVATAGGIO SOLO DATI PERSONALI
+  // Saves nickname and email only.
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setProfileError(null);
-    setIsSaving(true); // <-- Inizia il caricamento
+    setIsSaving(true);
 
     try {
       const currentAvatar = player.avatarId || "esploratore";
@@ -89,14 +104,14 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
 
       setProfileError(friendlyMsg);
     } finally {
-      setIsSaving(false); // <-- Ferma il caricamento
+      setIsSaving(false);
     }
   };
 
-  // SALVATAGGIO SOLO AVATAR
+  // Saves the avatar only.
   const handleSaveAvatar = async () => {
     setAvatarError(null);
-    setIsSaving(true); // <-- Inizia il caricamento
+    setIsSaving(true);
 
     try {
       const tokens = await apiUpdateProfile(player.nickname, player.email, selectedAvatar);
@@ -107,7 +122,7 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
     } catch (err) {
       setAvatarError(errorMessage(err));
     } finally {
-      setIsSaving(false); // <-- Ferma il caricamento
+      setIsSaving(false);
     }
   };
 
@@ -122,7 +137,7 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
       return;
     }
 
-    setIsSaving(true); // <-- Inizia il caricamento per la password
+    setIsSaving(true);
     try {
       await apiChangePassword(oldPassword, newPassword);
       setPasswordMsg({ type: "success", text: "Password aggiornata con successo!" });
@@ -133,14 +148,14 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
     } catch (err) {
       setPasswordMsg({ type: "error", text: errorMessage(err) });
     } finally {
-      setIsSaving(false); // <-- Ferma il caricamento
+      setIsSaving(false);
     }
   };
 
   const handleDeleteAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     setDelMsg(null);
-    setIsSaving(true); // <-- Inizia il caricamento per l'eliminazione
+    setIsSaving(true);
 
     try {
       if (delEmail.trim().toLowerCase() !== player.email.toLowerCase()) {
@@ -149,7 +164,7 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
       // A Google-only account has no password: typing the account's email is the confirmation (ADR 0011).
       await apiDeleteAccount(player.hasPassword === false ? { confirmEmail: delEmail } : { password: delPass });
       setDelMsg({ type: "success", text: "Account eliminato per sempre. Arrivederci!" });
-      // Non togliamo isSaving qui, perché il redirect al logout interromperà tutto tra 2 secondi
+      // isSaving stays on: the logout two seconds later replaces this screen.
       setTimeout(() => onLogout(), 2000);
     } catch (err) {
       setDelMsg({ type: "error", text: errorMessage(err) });
@@ -161,11 +176,10 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
 
   return (
     <div className="view profile-view relative">
-      {/* SCHERMATA DI CARICAMENTO (Nuovo!) */}
       <LoadingScreen isLoading={isSaving} message="Aggiornamento in corso..." />
 
       <header className="view__header">
-        <h1>Il tuo Profilo</h1>
+        <h1>Il tuo profilo</h1>
         <p>Personalizza il tuo esploratore e gestisci le tue credenziali.</p>
       </header>
 
@@ -182,16 +196,6 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
           <div className="profile-stat-box">
             <b>{quizCount}</b> quiz
           </div>
-
-          {/* Badge della Chiave della Città se sbloccata */}
-          {hasCityKey && (
-            <>
-              <div className="profile-stat-divider" aria-hidden="true" />
-              <div className="profile-stat-box profile-stat-box--key" title="Custode delle Chiavi della Città">
-                <span>🗝️ Chiave della città</span>
-              </div>
-            </>
-          )}
         </div>
 
         <div className="profile-hero__user">
@@ -208,9 +212,18 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
         </div>
       </section>
 
-      {/* SEZIONE 1: AVATAR */}
+      {cityKey && (
+        <button type="button" className="city-key-badge" onClick={onCityKey}>
+          <CityKeyIcon size={40} />
+          <span>
+            <b>Custode delle chiavi della città</b>
+            Hai completato il giro di Lucera: tocca per rivedere la consegna.
+          </span>
+        </button>
+      )}
+
       <section className="profile-section">
-        <h2 className="view__section">Foto Profilo</h2>
+        <h2 className="view__section">Foto profilo</h2>
         <div className="avatar-grid" role="radiogroup" aria-label="Foto profilo">
           {AVATAR_LIST.map((av) => (
             <button
@@ -246,13 +259,12 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
         )}
 
         <button type="button" className="btn btn--primary" style={{ marginTop: 15 }} onClick={handleSaveAvatar} disabled={isSaving}>
-          Salva Avatar
+          Salva l'avatar
         </button>
       </section>
 
-      {/* SEZIONE 2: DATI PERSONALI */}
       <section className="profile-section">
-        <h2 className="view__section">Dati Personali</h2>
+        <h2 className="view__section">Dati personali</h2>
         <form className="profile-form" onSubmit={handleSaveProfile}>
           <div className="form-group">
             <label htmlFor="profile-nickname">Nickname</label>
@@ -294,12 +306,11 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
           )}
 
           <button type="submit" className="btn btn--primary" disabled={isSaving}>
-            Salva Dati Personali
+            Salva i dati personali
           </button>
         </form>
       </section>
 
-      {/* SEZIONE 3: SICUREZZA E PASSWORD */}
       {player.hasPassword === false ? (
         <section className="profile-section">
           <h2 className="view__section">Sicurezza</h2>
@@ -307,7 +318,7 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
         </section>
       ) : (
         <section className="profile-section">
-          <h2 className="view__section">Sicurezza · Cambia Password</h2>
+          <h2 className="view__section">Cambia la password</h2>
           <form className="profile-form" onSubmit={handleChangePassword}>
             <div className="form-group">
               <label htmlFor="profile-old-password">Password attuale</label>
@@ -363,22 +374,25 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
             )}
 
             <button type="submit" className="btn btn--ghost" disabled={isSaving}>
-              Aggiorna Password
+              Aggiorna la password
             </button>
           </form>
         </section>
       )}
 
       <section className="profile-section">
+        <h2 className="view__section">Guida e privacy</h2>
+        <button type="button" className="btn btn--ghost" onClick={onReplayTutorial}>
+          Rivedi il tutorial del sindaco
+        </button>
         <button type="button" className="btn btn--ghost" onClick={() => setShowPrivacy(true)}>
           Informativa sulla privacy
         </button>
         {showPrivacy && <PrivacyNotice onClose={() => setShowPrivacy(false)} />}
       </section>
 
-      {/* SEZIONE 4: ELIMINAZIONE E LOGOUT */}
       <section className="profile-section profile-section--danger">
-        <h2 className="view__section">Gestione Account</h2>
+        <h2 className="view__section">Account</h2>
         {confirmLogout && logoutWarning ? (
           <div className="logout-confirm" role="alert">
             <p className="help help--alert">{logoutWarning}</p>
@@ -397,13 +411,13 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
             style={{ marginBottom: 10 }}
             disabled={isSaving}
           >
-            Esci dall'Account
+            Esci dall'account
           </button>
         )}
 
         {!showDelModal ? (
           <button type="button" className="btn btn--danger" onClick={() => setShowDelModal(true)} disabled={isSaving}>
-            Elimina Account
+            Elimina l'account
           </button>
         ) : !delConfirmMode ? (
           <form
@@ -444,7 +458,7 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
               </div>
             )}
             <button type="submit" className="btn btn--ghost" disabled={isSaving}>
-              Verifica Credenziali
+              Verifica le credenziali
             </button>
             <button
               type="button"
@@ -472,7 +486,7 @@ export function ProfileView({ player, playerPoints, stampedCount, quizCount, onU
             )}
 
             <button type="button" className="btn btn--danger" onClick={handleDeleteAccount} disabled={isSaving}>
-              Sì, Elimina per sempre
+              Sì, elimina per sempre
             </button>
             <button
               type="button"

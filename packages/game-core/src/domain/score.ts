@@ -83,3 +83,12 @@ export function rankPlayers(
 export function cityKeyEarned(progress: Progress, loop: readonly string[]): boolean {
   return loop.length > 0 && loop.every((id) => progress.stamped.has(id));
 }
+
+/**
+ * Whether stamping this place completes the loop: the moment the keys of the city are handed over.
+ * It is an event, not a state, so the celebration happens once, where the player stamps the last
+ * place; a device that downloads progress that is already complete does not celebrate it again.
+ */
+export function completesLoop(progress: Progress, loop: readonly string[], poiId: string): boolean {
+  return loop.includes(poiId) && !progress.stamped.has(poiId) && loop.every((id) => id === poiId || progress.stamped.has(id));
+}

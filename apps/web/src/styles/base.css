@@ -4,6 +4,8 @@
   --ink: #2b3a8c;
   --paper: #fff;
   --alert: #b83a0b;
+  /* The keys of the city (4.9:1 on white, so the drawn key reads as clearly as the text). */
+  --gold: #a16207;
   --puck: #3b5bdb;
   --puck-rgb: 59 91 219;
   /* The tab bar's height: 60 px of tabs plus the iPhone home indicator area, so everything above it clears both. */
@@ -31,7 +33,7 @@ body {
   overscroll-behavior: none;
 }
 
-/* Impedisce lo zoom automatico e la distorsione dei form su iPhone */
+/* 16 px or more, or iPhone Safari zooms into the page when a field gets the focus. */
 input,
 select,
 textarea {
@@ -103,7 +105,7 @@ textarea {
   text-align: center;
 }
 
-/* Barra contatore nascosta per fare spazio */
+/* The stamp counter chip is hidden: the header keeps only the player and the sync state. */
 .chip--count {
   display: none !important;
 }

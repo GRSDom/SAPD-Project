@@ -53,6 +53,11 @@ Per ogni luogo, nell'ordine del giro, controlla quattro cose:
 - [ ] davanti alla Cattedrale, il pannello propone la Cattedrale;
 - [ ] dopo averla timbrata, propone il Museo.
 
+**Dopo l'ultimo timbro del giro:**
+
+- [ ] chiusa la scheda del luogo, il sindaco consegna le chiavi della città, con luoghi e punti;
+- [ ] le chiavi restano nel Passaporto e nel Profilo, e toccandole la consegna si rivede.
+
 **Ogni foto sbagliata, o con crediti che non tornano,** va fotografata da te sul posto. Le nuove foto saranno vostre, con credito vostro. Annota quali sono: ________
 
 ## Prove offline
@@ -69,7 +74,7 @@ Per ogni luogo, nell'ordine del giro, controlla quattro cose:
   - rispondi al quiz di un luogo timbrato;
   - riattiva la rete;
   - i punti restano.
-- [ ] Profilo, poi «Esci dall'Account» in modalità aereo: deve chiedere conferma. Tocca «Resta connesso».
+- [ ] Profilo, poi «Esci dall'account» in modalità aereo: deve chiedere conferma. Tocca «Resta connesso».
 
 ## Due telefoni con lo stesso account
 
