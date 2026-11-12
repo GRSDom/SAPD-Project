@@ -2,6 +2,10 @@ import pg from "pg";
 import type { OutboxEntry, ProgressFact } from "@sapd/game-core";
 import type { FactRepository } from "./factRepository.js";
 import { FACTS_BELONG_TO_PLAYERS } from "../db/factsBelongToPlayers.js";
+import { watchPool } from "../db/watchPool.js";
+
+/** First key of the per-player advisory locks (any constant, the same everywhere). */
+const PLAYER_LOCK_SPACE = 5_005;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS facts (
@@ -47,6 +51,26 @@ export class PostgresFactRepository implements FactRepository {
 
   constructor(connectionString: string) {
     this.pool = new pg.Pool({ connectionString });
+    watchPool(this.pool, "facts");
+  }
+
+  /**
+   * A per-player advisory lock, held on its own connection for the whole of `work`. The first key
+   * keeps these locks apart from any other use of advisory locks; a dropped connection releases it.
+   */
+  async exclusive<T>(playerId: string, work: () => Promise<T>): Promise<T> {
+    await this.init();
+    const client = await this.pool.connect();
+    try {
+      await client.query("SELECT pg_advisory_lock($1, hashtext($2))", [PLAYER_LOCK_SPACE, playerId]);
+      try {
+        return await work();
+      } finally {
+        await client.query("SELECT pg_advisory_unlock($1, hashtext($2))", [PLAYER_LOCK_SPACE, playerId]);
+      }
+    } finally {
+      client.release();
+    }
   }
 
   /** Creates the table on first use; a real migration tool comes when the schema has to change (ADR 0007). */

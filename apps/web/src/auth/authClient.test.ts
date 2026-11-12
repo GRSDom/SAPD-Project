@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, authedGet, isOfflineError, restoreSession, SESSION_EXPIRED_EVENT } from "./authClient";
+import { ApiError, authedGet, isOfflineError, REQUEST_TIMEOUT_MS, restoreSession, SESSION_EXPIRED_EVENT } from "./authClient";
 
 /** A JWT-shaped token: only the payload matters to the client, the server checks the signature. */
 const token = (payload: Record<string, unknown>) => `h.${btoa(JSON.stringify(payload)).replace(/=+$/, "")}.s`;
@@ -77,5 +77,29 @@ describe("authed calls", () => {
     await expect(authedGet("/sync")).rejects.toSatisfy(isOfflineError);
     expect(events).toEqual([]);
     expect(store.has("sapd_refresh")).toBe(true);
+  });
+});
+
+describe("a request with no answer", () => {
+  it("gives up after REQUEST_TIMEOUT_MS and counts as offline, instead of hanging the sync loop", async () => {
+    vi.useFakeTimers();
+    try {
+      signedIn(now() + 600);
+      // A fetch that never answers on its own, only to the abort signal (weak signal, captive portal).
+      vi.stubGlobal(
+        "fetch",
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolve, reject) => init.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")))),
+      );
+      const pending = authedGet("/leaderboard");
+      const outcome = pending.then(
+        () => "answered",
+        (error: unknown) => (isOfflineError(error) ? "offline" : "other"),
+      );
+      await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS + 1);
+      expect(await outcome).toBe("offline");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -13,6 +13,13 @@ export interface FactRepository {
    * the whole history of those players (a quiz answer counts only for a place stamped, maybe earlier).
    */
   loadActiveSince(since: Date): Promise<ReadonlyMap<string, readonly ProgressFact[]>>;
+  /**
+   * Runs `work` while no other `exclusive` of the same player runs. A sync reads the player's facts,
+   * judges the new ones against them and writes the accepted ones: two syncs at once (two devices,
+   * two tabs) both judged against the same old facts, so a question could be answered twice in a
+   * week, and a reset between the read and the write was undone.
+   */
+  exclusive<T>(playerId: string, work: () => Promise<T>): Promise<T>;
 }
 
 export const FACT_REPOSITORY = "FACT_REPOSITORY";
@@ -20,6 +27,16 @@ export const FACT_REPOSITORY = "FACT_REPOSITORY";
 /** In-memory adapter: tests, and development without a database. Data is lost on restart. */
 export class InMemoryFactRepository implements FactRepository {
   private readonly byPlayer = new Map<string, Map<string, ProgressFact>>();
+  private readonly queues = new Map<string, Promise<unknown>>();
+
+  exclusive<T>(playerId: string, work: () => Promise<T>): Promise<T> {
+    const result = (this.queues.get(playerId) ?? Promise.resolve()).then(work);
+    this.queues.set(
+      playerId,
+      result.catch(() => undefined),
+    );
+    return result;
+  }
 
   load(playerId: string): Promise<readonly ProgressFact[]> {
     return Promise.resolve([...(this.byPlayer.get(playerId)?.values() ?? [])]);

@@ -193,27 +193,34 @@ describe("AuthService.updateProfile", () => {
 
   it("changes nickname and avatar without the password", async () => {
     const { service, row } = await setupProfile(await bcrypt.hash("Password1", 4));
-    await service.updateProfile("me", "Nuovo", "me@example.com", "storico");
+    await service.updateProfile("me", { nickname: "Nuovo", avatarId: "storico" });
     expect(row).toMatchObject({ nickname: "Nuovo", avatar_id: "storico" });
   });
 
   it("changes the email only with the current password, so a stolen session cannot move the account", async () => {
     const { service, row } = await setupProfile(await bcrypt.hash("Password1", 4));
-    await expect(service.updateProfile("me", "Me", "attacker@gmail.com", "esploratore")).rejects.toThrow(ForbiddenException);
-    await expect(service.updateProfile("me", "Me", "attacker@gmail.com", "esploratore", undefined, "wrong")).rejects.toThrow(ForbiddenException);
+    await expect(service.updateProfile("me", { email: "attacker@gmail.com" })).rejects.toThrow(ForbiddenException);
+    await expect(service.updateProfile("me", { email: "attacker@gmail.com", currentPassword: "wrong" })).rejects.toThrow(ForbiddenException);
     expect(row.email).toBe("me@example.com");
-    await service.updateProfile("me", "Me", "new@example.com", "esploratore", undefined, "Password1");
+    await service.updateProfile("me", { email: "new@example.com", currentPassword: "Password1" });
     expect(row.email).toBe("new@example.com");
   });
 
   it("keeps Google's email on an account that signs in with Google only", async () => {
     const { service, row } = await setupProfile(null);
-    await expect(service.updateProfile("me", "Me", "other@example.com", "esploratore")).rejects.toThrow(/Google/);
+    await expect(service.updateProfile("me", { email: "other@example.com" })).rejects.toThrow(/Google/);
     expect(row.email).toBe("me@example.com");
   });
 
   it("answers 401 for an account that no longer exists, not a server error", async () => {
     const { service } = await setupProfile(null);
-    await expect(service.updateProfile("gone", "Me", "me@example.com", "esploratore")).rejects.toThrow(UnauthorizedException);
+    await expect(service.updateProfile("gone", { avatarId: "storico" })).rejects.toThrow(UnauthorizedException);
+  });
+
+  it("keeps what the device did not send: an avatar saved on one phone does not undo a nickname changed on another", async () => {
+    const { service, row } = await setupProfile(await bcrypt.hash("Password1", 4));
+    row.nickname = "CambiatoAltrove";
+    await service.updateProfile("me", { avatarId: "storico" });
+    expect(row).toMatchObject({ nickname: "CambiatoAltrove", email: "me@example.com", avatar_id: "storico" });
   });
 });

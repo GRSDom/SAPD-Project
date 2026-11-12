@@ -44,3 +44,15 @@ Patterns applied: multi-stage build (build tooling stays out of runtime images),
 - No database migrations or seeding yet: they come with the data model ADR.
 
 Production: [ADR 0009](0009-deployment-on-azure.md) adds a production overlay (`docker-compose.prod.yml`) on top of this topology: registry images instead of local builds, a TLS-terminating Caddy in front of nginx, closed ports and nightly backups.
+
+## Amendment 2026-11-12: nginx finds the API again after it is recreated
+
+**Context.**
+- `proxy_pass http://api:3000/` made nginx look the name `api` up once, when the web container started.
+- An update that changes only the API (its image is built separately) recreates the API container, possibly at a new address, while the web container keeps running. `/api/` would then answer 502 until someone restarted it.
+- Separately, a missing `/assets/…` file fell back to `index.html`, served with status 200 to a script tag. A tab still running the previous release loaded HTML as JavaScript (the old MapLibre worker, for example) and the map stayed blank without an error.
+
+**Decision.**
+- **Address of the API:** `resolver 127.0.0.11 valid=10s` (Docker's DNS) and a variable upstream, with the `/api/` prefix stripped by a `rewrite`.
+- **Built files:** `/assets/` answers 404 for a missing file, and caches the hashed files for a year (`immutable`).
+- **Tried locally with `docker compose up --build`:** `/api/health` with and without a query string, a missing asset (404), a real one (200, cached), a deep link to the app (200). The API container was removed and recreated at a different address (172.18.0.3 → 172.18.0.5) with the web container left running, and `/api/health` still answered.

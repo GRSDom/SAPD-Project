@@ -137,11 +137,14 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
           <h2 className="view__section">Dal 4° al 10° posto</h2>
           <ul className="rank-cards" role="list">
             {rest.map((entry) => (
-              <li key={entry.nickname} className="rank-card">
+              <li key={entry.nickname} className={`rank-card ${entry.isMe ? "rank-card--me" : ""}`}>
                 <span className="rank-card__num">{entry.rank}</span>
                 <AnimatedAvatar avatarId={entry.avatarId} size={42} />
                 <div className="rank-card__info">
-                  <span className="rank-card__name">{entry.nickname}</span>
+                  <span className="rank-card__name">
+                    {entry.nickname}
+                    {entry.isMe && <span className="my-rank-banner__tag">Tu</span>}
+                  </span>
                   <span className="rank-card__sub">
                     {entry.stampedCount} luoghi · {entry.quizCount} quiz
                   </span>

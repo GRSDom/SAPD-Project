@@ -233,7 +233,14 @@ export function useGame(playerId: string): GameState {
   }, [store, playerId]);
 
   // The server refused some facts, or the restore changed the confirmed ones: the store is the truth, load it again.
-  const reloadFacts = useCallback(() => void store.loadFacts().then(setFacts), [store]);
+  const reloadFacts = useCallback(
+    () =>
+      void store
+        .loadFacts()
+        .then(setFacts)
+        .catch(() => setSaveError(true)),
+    [store],
+  );
 
   const sync = useSync(store, httpApiClient, playerId, loaded, reloadFacts, reloadFacts);
   const requestSync = sync.request;
@@ -249,10 +256,14 @@ export function useGame(playerId: string): GameState {
     [store, requestSync],
   );
 
+  const syncExclusive = sync.exclusive;
+  const syncWake = sync.wake;
   const reset = useCallback(async () => {
-    await resetProgress(store, httpApiClient, playerId);
+    // Not while a sync round runs: a restore read before the reset would write the facts back.
+    await syncExclusive(() => resetProgress(store, httpApiClient, playerId));
     setFacts([]);
-  }, [store, playerId]);
+    syncWake();
+  }, [store, playerId, syncExclusive, syncWake]);
 
   const progress = useMemo(() => deriveProgress(facts, luceraContentById), [facts]);
   // A place is confirmed once one of its visit facts has left the outbox (ADR 0005).
@@ -266,7 +277,10 @@ export function useGame(playerId: string): GameState {
   );
   // The ranking is monthly (ADR 0010): the same rule the server uses, on this device's facts.
   const total = useMemo(() => scoreSince(facts, luceraContentById), [facts]);
-  const monthly = useMemo(() => scoreSince(facts, luceraContentById, monthStartUtc(systemClock.now())), [facts]);
+  // Keyed on the month too: an app left open across the 1st showed last month's points next to the
+  // server's new ranking until the next stamp. The component re-renders often (every GPS fix).
+  const monthStart = monthStartUtc(systemClock.now()).getTime();
+  const monthly = useMemo(() => scoreSince(facts, luceraContentById, new Date(monthStart)), [facts, monthStart]);
   const quizFor = useCallback((poiId: string) => quizState(playerId, facts, luceraContentById.get(poiId), systemClock.now()), [playerId, facts]);
   const position = useMemo<Position | undefined>(() => (fix ? { lat: fix.lat, lon: fix.lon } : undefined), [fix]);
   // Overlapping circles: the place not stamped yet, then the nearest (game-core, ADR 0003).

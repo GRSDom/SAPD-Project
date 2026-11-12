@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Map as MapLibreMap, Marker } from "maplibre-gl";
 import type { Poi, Position } from "@sapd/game-core";
 import { circlePolygon } from "./circle";
@@ -71,6 +71,14 @@ function poiElement(id: string, name: string, onSelect: () => void): HTMLDivElem
   return el;
 }
 
+/** Marks the stamped places and the active one on their markers. */
+function styleMarkers(markers: ReadonlyMap<string, HTMLDivElement>, stamped: ReadonlySet<string>, activeId: string | undefined): void {
+  for (const [id, el] of markers) {
+    el.classList.toggle("poi--stamped", stamped.has(id));
+    el.classList.toggle("poi--active", id === activeId);
+  }
+}
+
 function puckElement(): HTMLDivElement {
   const el = document.createElement("div");
   el.className = "puck";
@@ -96,6 +104,16 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
   lastPosition.current = position;
   const ready = useRef(false);
   const afterLoad = useRef<(() => void)[]>([]);
+  // Runs `apply` on the map now if it is loaded, otherwise when it is. The map only exists after the
+  // tiles (1.3 MB) arrive, so a change made before then must wait for it, not be dropped.
+  const whenLoaded = useCallback((apply: (m: MapLibreMap) => void) => {
+    const run = () => map.current && apply(map.current);
+    if (ready.current) run();
+    else afterLoad.current.push(run);
+  }, []);
+  // The last values, for the markers created when the map arrives (they may come after the facts).
+  const markerState = useRef({ stamped, activeId });
+  markerState.current = { stamped, activeId };
   const onSelect = useRef(onSelectPoi);
   onSelect.current = onSelectPoi;
   const [following, setFollowing] = useState(true);
@@ -167,6 +185,8 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
         markers.current.set(p.id, el);
         new Marker({ element: el, anchor: "bottom" }).setLngLat([p.geofence.center.lon, p.geofence.center.lat]).addTo(m);
       }
+      // Stamps loaded before the map are shown too, without waiting for the next position.
+      styleMarkers(markers.current, markerState.current.stamped, markerState.current.activeId);
 
       // The puck shows only a real position: before the first fix it is hidden, not parked somewhere in the town.
       const el = puckElement();
@@ -188,34 +208,23 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
   }, []);
 
   useEffect(() => {
-    for (const [id, el] of markers.current) {
-      el.classList.toggle("poi--stamped", stamped.has(id));
-      el.classList.toggle("poi--active", id === activeId);
-    }
-  }, [stamped, activeId, position]);
+    styleMarkers(markers.current, stamped, activeId);
+  }, [stamped, activeId]);
 
   useEffect(() => {
-    const m = map.current;
-    if (!m) return;
-    const apply = () => m.setFilter("geofence-fill", ["==", ["get", "id"], activeId ?? ""]);
-    if (ready.current) apply();
-    else afterLoad.current.push(apply);
-  }, [activeId]);
+    whenLoaded((m) => m.setFilter("geofence-fill", ["==", ["get", "id"], activeId ?? ""]));
+  }, [activeId, whenLoaded]);
 
   useEffect(() => {
-    const m = map.current;
-    if (!m) return;
-    const apply = () => {
+    whenLoaded((m) => {
       const source = m.getSource("accuracy") as { setData: (d: unknown) => void } | undefined;
       source?.setData({
         type: "FeatureCollection",
         features:
           position && accuracyMeters !== undefined ? [{ type: "Feature", properties: {}, geometry: circlePolygon(position, Math.max(accuracyMeters, 1)) }] : [],
       });
-    };
-    if (ready.current) apply();
-    else afterLoad.current.push(apply);
-  }, [position, accuracyMeters]);
+    });
+  }, [position, accuracyMeters, whenLoaded]);
 
   useEffect(() => {
     const m = map.current;
