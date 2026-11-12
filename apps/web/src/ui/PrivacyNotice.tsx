@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { createPortal } from "react-dom";
 import { useDialog } from "./useDialog";
 
 /**
@@ -12,13 +13,18 @@ const CONTACT = "d.grasso4@studenti.poliba.it";
 /** The latest date the beta data are deleted. */
 const KEEP_UNTIL = "28/02/2027";
 
-/** The privacy notice of the beta, in a dialog: from the registration form and from the profile. */
+/**
+ * The privacy notice of the beta, in a dialog: from the registration form and from the profile. It is
+ * rendered on the page itself (a portal), not inside the screen that opens it: inside the profile's
+ * scrolling column or the login sheet, the dialog scrolled away with them, left the rest of the
+ * profile clickable, and on a wide screen stayed in the side column.
+ */
 export function PrivacyNotice({ onClose }: { readonly onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
   useDialog(panel, onClose);
 
-  return (
-    <div className="backdrop" onClick={onClose}>
+  return createPortal(
+    <div className="backdrop backdrop--page" onClick={onClose}>
       <div
         ref={panel}
         className="detail privacy"
@@ -80,8 +86,9 @@ export function PrivacyNotice({ onClose }: { readonly onClose: () => void }) {
 
           <h3>I tuoi diritti</h3>
           <p>
-            Puoi vedere e correggere i tuoi dati dal Profilo, e cancellarli tutti con «Elimina Account» (account e progressi). Puoi chiederci una copia dei tuoi
-            dati o la loro limitazione, e hai diritto di presentare reclamo al Garante per la protezione dei dati personali (garanteprivacy.it).
+            Puoi vedere e correggere i tuoi dati dal Profilo, e cancellarli tutti con «Elimina l'account» (account e progressi, sul server e su questo
+            telefono). Puoi chiederci una copia dei tuoi dati o la loro limitazione, e hai diritto di presentare reclamo al Garante per la protezione dei dati
+            personali (garanteprivacy.it).
           </p>
 
           <button className="btn" type="button" onClick={onClose}>
@@ -89,6 +96,7 @@ export function PrivacyNotice({ onClose }: { readonly onClose: () => void }) {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

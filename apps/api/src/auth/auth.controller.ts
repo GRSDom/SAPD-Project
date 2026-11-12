@@ -27,9 +27,9 @@ interface RefreshBody {
 }
 
 interface UpdateProfileBody {
-  nickname: unknown;
-  email: unknown;
-  avatarId: unknown;
+  nickname?: unknown;
+  email?: unknown;
+  avatarId?: unknown;
   introSeen?: unknown;
   /** Required to change the email of an account with a password: the email is how the account is recovered and linked. */
   currentPassword?: unknown;
@@ -135,14 +135,17 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @HttpCode(200)
   async updateProfile(@Body() body: UpdateProfileBody, @CurrentPlayer() player: AuthenticatedPlayer): Promise<AuthTokens> {
-    return this.auth.updateProfile(
-      player.id,
-      normalizeNickname(body.nickname),
-      requireEmail(body.email),
-      requireString(body.avatarId, "avatarId", 40),
-      typeof body.introSeen === "boolean" ? body.introSeen : undefined,
-      optionalString(body.currentPassword, LIMITS.passwordMax),
-    );
+    // Every field is optional: a device sends only what it changes, so a copy of the profile that is
+    // a few minutes old cannot undo a change made on another device.
+    return this.auth.updateProfile(player.id, {
+      ...(body.nickname !== undefined ? { nickname: normalizeNickname(body.nickname) } : {}),
+      ...(body.email !== undefined ? { email: requireEmail(body.email) } : {}),
+      ...(body.avatarId !== undefined ? { avatarId: requireString(body.avatarId, "avatarId", 40) } : {}),
+      ...(typeof body.introSeen === "boolean" ? { introSeen: body.introSeen } : {}),
+      ...(optionalString(body.currentPassword, LIMITS.passwordMax) !== undefined
+        ? { currentPassword: optionalString(body.currentPassword, LIMITS.passwordMax)! }
+        : {}),
+    });
   }
 
   @Post("change-password")

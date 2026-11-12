@@ -88,6 +88,7 @@ Day to day:
 - **Roll back or pause:** `/opt/sapd/deploy/deploy.sh <previous commit hash>`: the stack goes back to that version and the automatic updates pause while the tag is pinned. **Resume:** `/opt/sapd/deploy/deploy.sh latest`.
 - **Changed Compose files, Caddyfile or scripts** are not pulled automatically: copy them with `scp` as in step 5.
 - **Stop the automatic updates for good:** `sudo systemctl disable --now sapd-auto-update.timer`.
+- **Before any maintenance** (a restore, a service stopped on purpose) stop the timer with `sudo systemctl stop sapd-auto-update.timer`, and start it again afterwards. Each run calls `up -d`, which starts again whatever was stopped.
 
 ## 7. Backups
 
@@ -108,9 +109,12 @@ Day to day:
    Then update the expiry date in `/etc/cron.d/sapd-backup-upload` and in this page.
 5. **Restore.**
    - **Rehearsed on 2026-11-11** on the VM: the latest dump was restored into a temporary database in the same PostgreSQL. All 4 accounts came back and the facts table was there (empty: nobody had played in production yet). The temporary database was then dropped.
-   - **To restore for real:**
+   - **To restore for real** (`C="docker compose -f docker-compose.yml -f docker-compose.prod.yml"` in `/opt/sapd`):
      1. Download the dump: `az storage blob download --account-name sapdbackups9b81 --auth-mode key -c sapd-backups -n <dump> -f <dump>`, or take it from `/var/backups/sapd`.
-     2. Load it: `gunzip -c <dump> | docker exec -i sapd-db-1 sh -c 'psql -U "$POSTGRES_USER" -d sapd'`. The dumps use `--clean --if-exists`, so they replace the existing tables.
+     2. Pause the automatic updates, or they start the API again within five minutes: `sudo systemctl stop sapd-auto-update.timer`.
+     3. Stop the API, so no sync writes while the tables are replaced: `$C stop api`.
+     4. Load the dump in one transaction that stops at the first error: `gunzip -c <dump> | docker exec -i sapd-db-1 sh -c 'psql -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d sapd'`. The dumps use `--clean --if-exists`, so they replace the existing tables. Without these two options psql goes on after a failed statement and still exits 0, so a half-restored database looked fine. With them, a failure leaves the database as it was.
+     5. Start again: `$C up -d api`, check `/api/health`, then `sudo systemctl start sapd-auto-update.timer`.
 
 ## What to tell Claude (no secrets)
 

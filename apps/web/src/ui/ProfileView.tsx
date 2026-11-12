@@ -92,8 +92,11 @@ export function ProfileView({
     setIsSaving(true);
 
     try {
-      const currentAvatar = player.avatarId || "esploratore";
-      const tokens = await apiUpdateProfile(nickname.trim(), email.trim(), currentAvatar, undefined, emailChanged ? emailPassword : undefined);
+      const tokens = await apiUpdateProfile({
+        nickname: nickname.trim(),
+        email: email.trim(),
+        ...(emailChanged ? { currentPassword: emailPassword } : {}),
+      });
 
       onUpdatePlayer(tokens.player);
       setEmailPassword("");
@@ -114,7 +117,7 @@ export function ProfileView({
     setIsSaving(true);
 
     try {
-      const tokens = await apiUpdateProfile(player.nickname, player.email, selectedAvatar);
+      const tokens = await apiUpdateProfile({ avatarId: selectedAvatar });
 
       onUpdatePlayer(tokens.player);
       setAvatarSaved(true);

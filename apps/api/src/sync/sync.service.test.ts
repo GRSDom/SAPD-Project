@@ -57,6 +57,25 @@ describe("SyncService", () => {
     expect(await service.facts("p2")).toHaveLength(1);
   });
 
+  it("judges two syncs of the same player one after the other: a question is not answered twice in a week", async () => {
+    // A repository that yields between reading and writing, as PostgreSQL does.
+    const repository = new InMemoryFactRepository();
+    const load = repository.load.bind(repository);
+    repository.load = async (playerId) => {
+      const facts = await load(playerId);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return facts;
+    };
+    const service = new SyncService(repository, clock);
+    const visit = visitFact(poi, poi.geofence.center, clock, ids)!;
+    await service.sync(request("p1", visit));
+    const wrong = answerFact(poi.id, question, (question.answer + 1) % question.options.length, clock, ids);
+    const right = answerFact(poi.id, question, question.answer, clock, ids);
+    const [a, b] = await Promise.all([service.sync(request("p1", wrong)), service.sync(request("p1", right))]);
+    expect([a.results[0]?.status, b.results[0]?.status]).toEqual(["accepted", "rejected"]);
+    expect((await service.facts("p1")).filter((f) => f.type === "quiz:answered")).toHaveLength(1);
+  });
+
   it("works on what came through the JSON body parser", async () => {
     const service = new SyncService(new InMemoryFactRepository(), clock);
     const visit = visitFact(poi, poi.geofence.center, clock, ids)!;

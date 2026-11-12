@@ -145,6 +145,16 @@
   border-radius: 12px;
 }
 
+/* The player's own row, like the pinned banner. */
+.rank-card--me {
+  background: #f0f3ff;
+  border-color: var(--ink);
+}
+
+.rank-card__name .my-rank-banner__tag {
+  margin-left: 6px;
+}
+
 .rank-card__num {
   font-size: 15px;
   font-weight: 800;

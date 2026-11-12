@@ -31,6 +31,15 @@ const BCRYPT_ROUNDS = 12;
  * 403, not 401: the client reads 401 as "the access token expired", refreshes and sends the request
  * again, so one typo cost two attempts against the rate limit and could even end the session.
  */
+/** The fields of a profile save; the ones left out keep their stored value. */
+export interface ProfileChanges {
+  readonly nickname?: string;
+  readonly email?: string;
+  readonly avatarId?: string;
+  readonly introSeen?: boolean;
+  readonly currentPassword?: string;
+}
+
 const wrongPassword = () => new ForbiddenException("Password attuale non corretta");
 const ACCESS_TTL = "15m";
 const REFRESH_TTL = "7d";
@@ -164,9 +173,14 @@ export class AuthService {
    * account is recovered and how Google finds it (ADR 0011), so a stolen session must not be able
    * to move it. An account that signs in with Google keeps Google's email.
    */
-  async updateProfile(id: string, nickname: string, email: string, avatarId: string, introSeen?: boolean, currentPassword?: string): Promise<AuthTokens> {
+  async updateProfile(id: string, changes: ProfileChanges): Promise<AuthTokens> {
     const player = await this.users.findById(id);
     if (!player) throw new UnauthorizedException("Account non trovato");
+    // What the device did not send keeps the value stored here.
+    const nickname = changes.nickname ?? player.nickname;
+    const email = changes.email ?? player.email;
+    const avatarId = changes.avatarId ?? player.avatar_id;
+    const { introSeen, currentPassword } = changes;
 
     if (email !== player.email) {
       if (player.password_hash === null) throw new BadRequestException("Il tuo account entra con Google: l'email è quella del tuo account Google");

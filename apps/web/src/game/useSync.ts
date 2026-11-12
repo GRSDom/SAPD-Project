@@ -15,6 +15,10 @@ export interface SyncState {
   readonly dismissRefused: () => void;
   /** Asks for a sync now (after a new fact); safe to call at any time. */
   readonly request: () => void;
+  /** Runs `work` when no sync round is running, and keeps rounds out until it ends (the reset). */
+  readonly exclusive: <T>(work: () => Promise<T>) => Promise<T>;
+  /** Starts a round now, to count the outbox again. */
+  readonly wake: () => void;
 }
 
 const PERIOD_MS = 60_000;
@@ -52,6 +56,14 @@ export function useSync(
   const restoredAt = useRef<number | undefined>(undefined);
 
   const run = useRef<() => Promise<void>>(() => Promise.resolve());
+  // One sync round or one reset at a time: a reset that ran while a restore was in flight was undone
+  // by the restore's answer, read before the reset, which wrote every fact back.
+  const lock = useRef<Promise<unknown>>(Promise.resolve());
+  const exclusive = useCallback(<T>(work: () => Promise<T>): Promise<T> => {
+    const result = lock.current.then(work);
+    lock.current = result.catch(() => undefined);
+    return result;
+  }, []);
 
   useEffect(() => {
     if (!store || !playerId || !ready) return;
@@ -70,63 +82,72 @@ export function useSync(
         return;
       }
       running.current = true;
+      try {
+        await exclusive(round);
+      } catch {
+        // The device's storage failed (IndexedDB closed or blocked): show it as offline and try again.
+        failures.current++;
+        setStatus("offline");
+        schedule(retryDelayMs(failures.current));
+      } finally {
+        running.current = false;
+        if (stopped) clearTimeout(timer.current);
+      }
+    };
+
+    const round = async () => {
       const refreshPending = async () => {
         const entries = await store.loadPending();
         setPending(entries.length);
         setPendingIds(new Set(entries.map((e) => e.fact.id)));
         return entries.length;
       };
-      try {
-        await refreshPending();
-        if (restoredAt.current === undefined || Date.now() - restoredAt.current > RESTORE_EVERY_MS) {
-          setStatus("syncing");
-          try {
-            const added = await restoreProgress(store, api, playerId);
-            restoredAt.current = Date.now();
-            if (added > 0) onRestoredRef.current();
-          } catch {
-            failures.current++;
-            setStatus("offline");
-            schedule(retryDelayMs(failures.current));
-            return;
-          }
+      await refreshPending();
+      if (restoredAt.current === undefined || Date.now() - restoredAt.current > RESTORE_EVERY_MS) {
+        setStatus("syncing");
+        try {
+          const added = await restoreProgress(store, api, playerId);
+          restoredAt.current = Date.now();
+          if (added > 0) onRestoredRef.current();
+        } catch {
+          failures.current++;
+          setStatus("offline");
+          schedule(retryDelayMs(failures.current));
+          return;
         }
-        for (;;) {
-          again.current = false;
-          await refreshPending();
-          setStatus("syncing");
-          let outcome;
-          try {
-            outcome = await syncOutbox(store, api, playerId);
-          } catch {
-            failures.current++;
-            setStatus("offline");
-            schedule(retryDelayMs(failures.current));
-            return;
-          }
-          failures.current = 0;
-          if (outcome && outcome.rejected.length > 0) {
-            setRefused((n) => n + outcome.rejected.length);
-            onRejectedRef.current(outcome.rejected.map((r) => r.reason));
-          }
-          const left = await refreshPending();
-          setStatus("idle");
-          if (outcome && outcome.deferred === outcome.sent) {
-            // The server answered but took nothing (every fact refused for now, for example a phone
-            // clock ahead): do not spin, try again later like after a failure. Counting what was
-            // confirmed, not the outbox size, so facts recorded during the request do not look like
-            // a failure.
-            failures.current++;
-            schedule(retryDelayMs(failures.current));
-            return;
-          }
-          if (left === 0 && !again.current) break;
-        }
-        schedule(PERIOD_MS);
-      } finally {
-        running.current = false;
-        if (stopped) clearTimeout(timer.current);
       }
+      for (;;) {
+        again.current = false;
+        await refreshPending();
+        setStatus("syncing");
+        let outcome;
+        try {
+          outcome = await syncOutbox(store, api, playerId);
+        } catch {
+          failures.current++;
+          setStatus("offline");
+          schedule(retryDelayMs(failures.current));
+          return;
+        }
+        failures.current = 0;
+        if (outcome && outcome.rejected.length > 0) {
+          setRefused((n) => n + outcome.rejected.length);
+          onRejectedRef.current(outcome.rejected.map((r) => r.reason));
+        }
+        const left = await refreshPending();
+        setStatus("idle");
+        if (outcome && outcome.deferred === outcome.sent) {
+          // The server answered but took nothing (every fact refused for now, for example a phone
+          // clock ahead): do not spin, try again later like after a failure. Counting what was
+          // confirmed, not the outbox size, so facts recorded during the request do not look like
+          // a failure.
+          failures.current++;
+          schedule(retryDelayMs(failures.current));
+          return;
+        }
+        if (left === 0 && !again.current) break;
+      }
+      schedule(PERIOD_MS);
     };
 
     const wake = () => void run.current();
@@ -149,5 +170,8 @@ export function useSync(
 
   const dismissRefused = useCallback(() => setRefused(0), []);
 
-  return { status, pending, pendingIds, refused, dismissRefused, request };
+  // After a reset: count the outbox again (empty now) without waiting for the next round.
+  const wake = useCallback(() => void run.current(), []);
+
+  return { status, pending, pendingIds, refused, dismissRefused, request, exclusive, wake };
 }

@@ -140,6 +140,9 @@ export class ApiError extends Error {
 
 const OFFLINE_MESSAGE = "Sei offline: per questa operazione serve la connessione.";
 
+/** Longest wait for an answer from the API; then the request counts as offline. */
+export const REQUEST_TIMEOUT_MS = 20_000;
+
 /** Whether the error means the server could not be reached (as opposed to an answer that refused the call). */
 export function isOfflineError(error: unknown): boolean {
   return error instanceof ApiError && error.status === 0;
@@ -158,19 +161,26 @@ async function request<T>(method: Method, path: string, body?: unknown, accessTo
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
 
+  // A request with no answer in REQUEST_TIMEOUT_MS is given up: on weak signal or behind a captive
+  // portal fetch can hang for minutes, and the sync loop waited for it with "invio in corso" on screen.
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let res: Response;
+  let data: { message?: string };
   try {
     res = await fetch(`${API}${path}`, {
       method,
       headers,
+      signal: controller.signal,
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
+    data = (await res.json().catch(() => ({}))) as { message?: string };
   } catch {
-    // fetch rejects only when no answer arrived: no network, or the connection dropped.
+    // fetch rejects only when no answer arrived: no network, the connection dropped, or the timeout.
     throw new ApiError(OFFLINE_MESSAGE, 0);
+  } finally {
+    clearTimeout(timeout);
   }
-
-  const data = (await res.json().catch(() => ({}))) as { message?: string };
 
   if (!res.ok) {
     throw new ApiError(data.message || "Errore del server", res.status);
@@ -264,27 +274,23 @@ export async function apiResetPasswordWithQuestion(email: string, securityAnswer
   });
 }
 
-/** Updates the signed-in player's profile: the server knows who from the token, so no id is sent. */
-export async function apiUpdateProfile(nickname: string, email: string, avatarId: string, introSeen?: boolean, currentPassword?: string): Promise<AuthTokens> {
-  const t = await authedPost<AuthTokens>("/auth/update-profile", {
-    nickname,
-    email,
-    avatarId,
-    introSeen,
-    // Only to change the email of an account with a password (the server asks for it, ADR 0011).
-    ...(currentPassword ? { currentPassword } : {}),
-  });
+/** What a profile save changes; fields left out keep the value the server has. */
+export interface ProfileChanges {
+  readonly nickname?: string;
+  readonly email?: string;
+  readonly avatarId?: string;
+  readonly introSeen?: boolean;
+  /** Only to change the email of an account with a password (the server asks for it, ADR 0011). */
+  readonly currentPassword?: string;
+}
 
-  if (t?.player) {
-    t.player = {
-      ...t.player,
-      nickname: t.player.nickname || nickname,
-      email: t.player.email || email,
-      avatarId: t.player.avatarId ?? avatarId,
-      introSeen: t.player.introSeen ?? introSeen,
-    };
-  }
-
+/**
+ * Updates the signed-in player's profile: the server knows who from the token, so no id is sent.
+ * Only the fields that change are sent: sending the whole profile from this device's copy (up to 15
+ * minutes old, or from the offline cache) undid a nickname changed meanwhile on another device.
+ */
+export async function apiUpdateProfile(changes: ProfileChanges): Promise<AuthTokens> {
+  const t = await authedPost<AuthTokens>("/auth/update-profile", changes);
   saveTokens(t);
   return t;
 }

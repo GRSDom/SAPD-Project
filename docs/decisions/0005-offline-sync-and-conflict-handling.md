@@ -120,3 +120,18 @@ Until now sync went one way, from the device to the server. A player who logged 
 **Consequences.**
 - A deploy no longer destroys offline progress.
 - Answers recorded offline while the questions of a place change can still be refused (`quiz-locked`: the weekly draw depends on the pool), and are discarded. This only happens when the content changes.
+
+## Amendment 2026-11-12 (later): one sync at a time, and requests that give up
+
+**Context.** Three races and one hang.
+- **Two syncs of the same player on the server.** Two devices or two tabs syncing at the same moment were both judged against the same old facts. A question could get a second answer in a week, and a reset that landed between the read and the write was undone by the write.
+- **A reset while a restore was in flight.** On the device, a restore whose answer had been read before the reset wrote every fact back as confirmed.
+- **A request with no answer.** On weak signal or behind a captive portal, `fetch` could hang for minutes. The sync loop waited with "invio in corso" on screen and ignored every wake-up.
+
+**Decision.**
+- `FactRepository.exclusive(playerId, work)`: PostgreSQL takes a per-player advisory lock (`pg_advisory_lock(5005, hashtext(player))`) on its own connection for the whole read-judge-write of a sync and for the reset; the in-memory adapter keeps a promise queue per player. A test with two simultaneous answers to the same question accepts one and refuses the other, and fails without the lock.
+- On the device, `useSync.exclusive` serializes the sync rounds and the reset: the reset waits for the running round, and no round starts until it ends.
+- Every API request gives up after 20 s (`REQUEST_TIMEOUT_MS`) and counts as offline (status 0), so the loop backs off and tries again.
+- A storage error inside a round no longer leaves the status stuck on "invio in corso": the round counts as failed and is retried.
+
+**Not done.** Two tabs on the same device still share one IndexedDB without telling each other. A restore in one tab can briefly remove a fact the other just confirmed, until the next restore brings it back. It is rare and heals itself.

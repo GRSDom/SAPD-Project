@@ -217,3 +217,8 @@
 .privacy .btn {
   margin-top: 16px;
 }
+
+/* A dialog rendered on the page (a portal): it covers the window whatever screen opened it. */
+.backdrop--page {
+  position: fixed;
+}

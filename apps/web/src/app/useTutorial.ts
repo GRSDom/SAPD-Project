@@ -55,7 +55,6 @@ export function useTutorial(player: Player, onUpdatePlayer: ((player: Player) =>
   const seenKey = `sapd_intro_seen_${player.id}`;
   const [active, setActive] = useState(() => player.introSeen !== true && readFlag(seenKey) !== "true");
   const [index, setIndex] = useState(0);
-  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (player.introSeen !== true) return;
@@ -69,33 +68,26 @@ export function useTutorial(player: Player, onUpdatePlayer: ((player: Player) =>
     if (step) showTab(step.tab);
   }, [step, showTab]);
 
-  const finish = useCallback(async () => {
-    if (saving) return;
-    setSaving(true);
+  // The dialog closes at once and the "seen" flag is saved in the background: waiting for the
+  // server froze the last step, every button included, for as long as a weak connection took.
+  const finish = useCallback(() => {
     writeFlag(seenKey, "true");
+    setActive(false);
     // Watched again from the profile: the account already knows, there is nothing to save.
     if (player.introSeen === true) {
-      setSaving(false);
-      setActive(false);
       showTab("profile");
       return;
     }
-    try {
-      const result = await apiUpdateProfile(player.nickname, player.email, player.avatarId ?? "esploratore", true);
-      onUpdatePlayer?.({ ...player, ...result.player, introSeen: true });
-    } catch {
+    showTab("map");
+    apiUpdateProfile({ introSeen: true })
+      .then((result) => onUpdatePlayer?.({ ...player, ...result.player, introSeen: true }))
       // Offline or refused: the flag on this device is enough until the next successful save.
-      onUpdatePlayer?.({ ...player, introSeen: true });
-    } finally {
-      setSaving(false);
-      setActive(false);
-      showTab("map");
-    }
-  }, [saving, seenKey, player, onUpdatePlayer, showTab]);
+      .catch(() => onUpdatePlayer?.({ ...player, introSeen: true }));
+  }, [seenKey, player, onUpdatePlayer, showTab]);
 
   const isLast = index === MAYOR_TUTORIAL.length - 1;
   const next = useCallback(() => {
-    if (isLast) void finish();
+    if (isLast) finish();
     else setIndex((i) => i + 1);
   }, [isLast, finish]);
 
@@ -104,5 +96,5 @@ export function useTutorial(player: Player, onUpdatePlayer: ((player: Player) =>
     setActive(true);
   }, []);
 
-  return { step, index, total: MAYOR_TUTORIAL.length, isLast, next, finish: () => void finish(), replay };
+  return { step, index, total: MAYOR_TUTORIAL.length, isLast, next, finish, replay };
 }

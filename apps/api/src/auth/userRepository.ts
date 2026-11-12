@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import pg from "pg";
 import { FACTS_BELONG_TO_PLAYERS } from "../db/factsBelongToPlayers.js";
+import { watchPool } from "../db/watchPool.js";
 
 export interface PlayerRow {
   id: string;
@@ -77,6 +78,7 @@ export class UserRepository {
 
   constructor(connectionString: string) {
     this.pool = new pg.Pool({ connectionString });
+    watchPool(this.pool, "players");
   }
 
   private init(): Promise<unknown> {

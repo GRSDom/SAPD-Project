@@ -197,3 +197,14 @@ The amendment of 2026-11-09 kept the cached profile whenever the refresh failed,
 **Consequences.**
 - Production had 5 accounts, no orphan facts and no duplicate nicknames when this was deployed, so the constraint and the index hold for all the data.
 - Still open: refresh-token revocation, so a deleted account's tokens stay valid until they expire. They are now harmless, because every write needs the player row.
+
+## Amendment 2026-11-12 (later): a profile save sends only what changed
+
+**Context.** Every profile save sent nickname, email and avatar from the device's copy of the profile: the access token (up to 15 minutes old) or the offline cache. This covered the avatar picker, the end of the tutorial and the personal data form. So a nickname changed in Safari came back when the avatar was saved in the home-screen app.
+
+**Decision.** Every field of `POST /auth/update-profile` is optional, and the server keeps the stored value of what is left out. The web app sends:
+- `{ avatarId }` from the avatar picker;
+- `{ introSeen: true }` at the end of the tutorial, in the background, so the last step no longer freezes while it saves;
+- `{ nickname, email }`, plus the password when the email changes, from the form.
+
+A test checks that an avatar saved on one device keeps a nickname changed on another.

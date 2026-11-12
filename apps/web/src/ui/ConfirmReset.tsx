@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useDialog } from "./useDialog";
 
 interface Props {
@@ -17,7 +17,12 @@ export function ConfirmReset({ onConfirm, onCancel }: Props) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
-  useDialog(panel, onCancel);
+  // While the reset runs it cannot be called back: closing the dialog then hid an erasure that still
+  // happened a moment later (and any failure with it).
+  const cancelIfIdle = useCallback(() => {
+    if (!busy) onCancel();
+  }, [busy, onCancel]);
+  useDialog(panel, cancelIfIdle);
   // Cancel is the default: it takes the focus after the dialog does.
   useEffect(() => cancel.current?.focus(), []);
 
@@ -31,7 +36,7 @@ export function ConfirmReset({ onConfirm, onCancel }: Props) {
   };
 
   return (
-    <div className="backdrop" onClick={onCancel}>
+    <div className="backdrop" onClick={cancelIfIdle}>
       <div
         ref={panel}
         className="detail confirm"
@@ -52,7 +57,7 @@ export function ConfirmReset({ onConfirm, onCancel }: Props) {
               Serve la connessione: i progressi sono salvati sul server, quindi si azzerano solo online. Non è stato cancellato nulla.
             </p>
           )}
-          <button ref={cancel} className="btn" type="button" onClick={onCancel}>
+          <button ref={cancel} className="btn" type="button" disabled={busy} onClick={cancelIfIdle}>
             Annulla
           </button>
           <button className="btn btn--danger" type="button" disabled={busy} onClick={confirm}>
