@@ -13,6 +13,24 @@ export default defineConfig({
   // Lets a Cloudflare quick tunnel reach the dev and preview servers, to try the GPS on a phone (see the README).
   server: { allowedHosts: [".trycloudflare.com"], proxy: api },
   preview: { allowedHosts: [".trycloudflare.com"], proxy: api },
+  build: {
+    // MapLibre alone is about 1.1 MB minified and cannot be split further; it loads only with the game screen.
+    chunkSizeWarningLimit: 1200,
+    rolldownOptions: {
+      output: {
+        // Libraries in chunks of their own: a release that only changes the game keeps their hashes,
+        // so an installed app downloads again only the code that changed.
+        codeSplitting: {
+          groups: [
+            // JavaScript only: MapLibre's stylesheet is loaded by the entry (see main.tsx) and must not
+            // pull the library's code into the login page.
+            { name: "maplibre", test: /node_modules[\\/](maplibre-gl|pmtiles)[\\/].*\.m?js$/ },
+            { name: "react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
