@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Question } from "@sapd/game-core";
+import { completesLoop, type Question } from "@sapd/game-core";
 import type { Player } from "./auth/authClient";
 import { useGame } from "./game/useGame";
 import { useCityKeyReward } from "./app/useCityKeyReward";
@@ -40,7 +40,7 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
   const game = useGame(player.id);
   const [tab, setTab] = usePersistedTab(player.id);
   const tutorial = useTutorial(player, onUpdatePlayer, setTab);
-  const cityKey = useCityKeyReward(game.progress, game.loop, player.id);
+  const cityKey = useCityKeyReward(game.progress, game.loop);
   const [stampMark, showStampMark] = useStampMark();
   const offlineReady = useOfflineReady();
 
@@ -66,8 +66,11 @@ export function App({ player, onLogout, onUpdatePlayer }: AppProps) {
 
   const stamp = (poiId: string) => {
     const poi = game.pois.find((p) => p.id === poiId);
+    // Read before the stamp: whether this one completes the loop (game-core rule, once).
+    const lastOfLoop = completesLoop(progress, game.loop, poiId);
     if (!poi || !game.stamp(poiId)) return;
     showStampMark(poi.name);
+    if (lastOfLoop) cityKey.celebrate();
     setOpenId(poiId);
   };
 

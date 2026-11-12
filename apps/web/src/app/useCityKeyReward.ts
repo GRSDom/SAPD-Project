@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { cityKeyEarned, type Progress } from "@sapd/game-core";
-import { readFlag, writeFlag } from "./deviceFlags";
 
 /** Where the "keys of the city" celebration is: the mayor's speech, then the award. */
 export type CityKeyStage = "none" | "speech" | "award";
@@ -9,6 +8,8 @@ export interface CityKeyReward {
   readonly stage: CityKeyStage;
   /** The loop is complete, so the player holds the keys (a game rule, ADR 0010). */
   readonly earned: boolean;
+  /** The stamp that completes the loop (`completesLoop`) was just recorded: the mayor speaks. */
+  readonly celebrate: () => void;
   /** Speech → award → closed. */
   readonly advance: () => void;
   /** Shows the award again (from the passport or the profile). */
@@ -16,25 +17,20 @@ export interface CityKeyReward {
 }
 
 /**
- * Shows the keys of the city once, when the loop is complete. Earning them is a game rule
- * (`cityKeyEarned`, ADR 0010); only "the celebration was already shown" is kept on this device.
+ * The keys of the city. Holding them is a game rule (`cityKeyEarned`, ADR 0010); the celebration
+ * follows the stamp that completes the loop (`completesLoop`), so it happens once, on the device
+ * where it was played. It used to follow the state, remembered by a flag on each device: every other
+ * browser, the iPhone home-screen app (separate storage from Safari) and Safari after it cleared the
+ * site's data found the loop complete and celebrated it again.
  */
-export function useCityKeyReward(progress: Progress, loop: readonly string[], playerId: string): CityKeyReward {
-  const shownKey = `sapd_citykey_claimed_${playerId}`;
+export function useCityKeyReward(progress: Progress, loop: readonly string[]): CityKeyReward {
   const earned = cityKeyEarned(progress, loop);
   const [stage, setStage] = useState<CityKeyStage>("none");
-  const [shown, setShown] = useState(() => readFlag(shownKey) === "true");
-
-  useEffect(() => {
-    if (shown || !earned) return;
-    setShown(true);
-    writeFlag(shownKey, "true");
-    setStage("speech");
-  }, [earned, shown, shownKey]);
 
   return {
     stage,
     earned,
+    celebrate: () => setStage("speech"),
     advance: () => setStage((s) => (s === "speech" ? "award" : "none")),
     replay: () => setStage(earned ? "award" : "none"),
   };
