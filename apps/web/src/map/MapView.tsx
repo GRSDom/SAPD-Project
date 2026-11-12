@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Map as MapLibreMap, Marker } from "maplibre-gl";
-import "maplibre-gl/dist/maplibre-gl.css";
 import type { Poi, Position } from "@sapd/game-core";
 import { circlePolygon } from "./circle";
 import { registerLuceraTiles } from "./offlineTiles";
