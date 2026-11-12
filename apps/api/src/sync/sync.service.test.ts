@@ -27,7 +27,7 @@ const request = (playerId: string, ...facts: OutboxEntry["fact"][]) => ({ player
 
 describe("SyncService", () => {
   it("stores accepted facts and answers with the authoritative snapshot", async () => {
-    const service = new SyncService(new InMemoryFactRepository());
+    const service = new SyncService(new InMemoryFactRepository(), clock);
     const visit = visitFact(poi, poi.geofence.center, clock, ids)!;
     const right = answerFact(poi.id, question, question.answer, clock, ids);
     const response = await service.sync(request("p1", visit, right));
@@ -36,7 +36,7 @@ describe("SyncService", () => {
   });
 
   it("is idempotent across requests, and players do not see each other", async () => {
-    const service = new SyncService(new InMemoryFactRepository());
+    const service = new SyncService(new InMemoryFactRepository(), clock);
     const visit = visitFact(poi, poi.geofence.center, clock, ids)!;
     await service.sync(request("p1", visit));
     const again = await service.sync(request("p1", visit));
@@ -47,7 +47,7 @@ describe("SyncService", () => {
   });
 
   it("returns the player's accepted facts for a restore, and the reset erases them", async () => {
-    const service = new SyncService(new InMemoryFactRepository());
+    const service = new SyncService(new InMemoryFactRepository(), clock);
     const visit = visitFact(poi, poi.geofence.center, clock, ids)!;
     await service.sync(request("p1", visit));
     await service.sync(request("p2", { ...visit, id: "other" }));
@@ -58,7 +58,7 @@ describe("SyncService", () => {
   });
 
   it("works on what came through the JSON body parser", async () => {
-    const service = new SyncService(new InMemoryFactRepository());
+    const service = new SyncService(new InMemoryFactRepository(), clock);
     const visit = visitFact(poi, poi.geofence.center, clock, ids)!;
     const parsed = parseSyncRequest(JSON.parse(JSON.stringify(request("p1", visit))));
     if (!("request" in parsed)) throw new Error("should parse");
@@ -71,7 +71,7 @@ describe("SyncService and a deleted account", () => {
     // PostgreSQL refuses the insert with a foreign-key violation (facts belong to players, ON DELETE CASCADE).
     const repository = new InMemoryFactRepository();
     repository.save = () => Promise.reject(Object.assign(new Error("insert violates foreign key"), { code: "23503" }));
-    const service = new SyncService(repository);
+    const service = new SyncService(repository, clock);
     const visit = visitFact(poi, poi.geofence.center, clock, ids)!;
     await expect(service.sync(request("gone", visit))).rejects.toThrow(UnauthorizedException);
   });

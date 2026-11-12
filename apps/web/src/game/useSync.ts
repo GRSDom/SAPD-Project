@@ -93,7 +93,7 @@ export function useSync(
         }
         for (;;) {
           again.current = false;
-          const before = await refreshPending();
+          await refreshPending();
           setStatus("syncing");
           let outcome;
           try {
@@ -111,8 +111,11 @@ export function useSync(
           }
           const left = await refreshPending();
           setStatus("idle");
-          if (outcome && left >= before) {
-            // The server answered but confirmed nothing: do not spin, try again later like after a failure.
+          if (outcome && outcome.deferred === outcome.sent) {
+            // The server answered but took nothing (every fact refused for now, for example a phone
+            // clock ahead): do not spin, try again later like after a failure. Counting what was
+            // confirmed, not the outbox size, so facts recorded during the request do not look like
+            // a failure.
             failures.current++;
             schedule(retryDelayMs(failures.current));
             return;

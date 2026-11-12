@@ -1,7 +1,7 @@
 import type { PoiContent } from "../domain/content.js";
 import type { ProgressFact } from "../domain/progress.js";
 import { reconcile, snapshotOf, type SyncRequest, type SyncResponse } from "../domain/sync.js";
-import type { ApiClient } from "../ports/index.js";
+import type { ApiClient, Clock } from "../ports/index.js";
 
 /** What goes wrong on the next calls. */
 export interface NetworkFaults {
@@ -13,9 +13,13 @@ export interface NetworkFaults {
 
 /**
  * Fake ApiClient for tests (ADR 0002, 0005): an in-memory server that runs the same
- * `reconcile` as the real one, plus switches to lose requests or answers.
+ * `reconcile` as the real one, plus switches to lose requests or answers. Its clock is `clock`
+ * when given; otherwise it agrees with the device (the latest date in the request).
  */
-export function fakeApiClient(content: ReadonlyMap<string, PoiContent>): ApiClient & {
+export function fakeApiClient(
+  content: ReadonlyMap<string, PoiContent>,
+  clock?: Clock,
+): ApiClient & {
   readonly faults: NetworkFaults;
   readonly held: (playerId: string) => readonly ProgressFact[];
   readonly calls: () => number;
@@ -34,7 +38,8 @@ export function fakeApiClient(content: ReadonlyMap<string, PoiContent>): ApiClie
         return Promise.reject(new Error("offline"));
       }
       const held = heldByPlayer.get(request.playerId) ?? [];
-      const { results, accepted } = reconcile(request.playerId, held, request.events, content);
+      const nowMs = clock ? clock.now().getTime() : Math.max(0, ...request.events.map((e) => Date.parse(e.fact.at)).filter((t) => !Number.isNaN(t)));
+      const { results, accepted } = reconcile(request.playerId, held, request.events, content, nowMs);
       const all = [...held, ...accepted.map((e) => e.fact)];
       heldByPlayer.set(request.playerId, all);
       if (faults.failAfterServer > 0) {

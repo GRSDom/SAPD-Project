@@ -68,3 +68,11 @@ The map was previously non-interactive (`interactive: false`), rigidly tethering
   - Constrained `minZoom` to `13.8` (so users cannot zoom out into void space where tiles do not exist) and `maxZoom` to `19.5`.
   - The map camera hits an impenetrable boundary when attempting to drag outside Lucera.
 
+
+## Amendment 2026-11-12: a still compass is a live compass
+
+**Context.** The compass adapter called `onHeading` only when the filtered heading changed by 2° or more, while `chooseHeading` treats a compass with no reading for 3 s (`COMPASS_MAX_AGE_MS`) as dead. A player who stopped and held the phone steady therefore looked like a dead compass: at the next GPS fix the map swung back to the direction of the last walk, and a twitch swung it back again.
+
+**Decision.**
+- The adapter passes on every reading, rate-limited to one every 100 ms, repeating the last filtered heading when the filter keeps it still.
+- The `HeadingProvider` port documents it: each call says the compass is alive. The same value does not re-render anything.

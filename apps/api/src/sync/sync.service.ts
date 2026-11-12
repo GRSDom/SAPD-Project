@@ -1,16 +1,24 @@
-import { Inject, Injectable, UnauthorizedException } from "@nestjs/common";
-import { luceraContentById, reconcile, snapshotOf, type ProgressFact, type SyncRequest, type SyncResponse } from "@sapd/game-core";
+import { Inject, Injectable, Optional, UnauthorizedException } from "@nestjs/common";
+import { luceraContentById, reconcile, snapshotOf, type Clock, type ProgressFact, type SyncRequest, type SyncResponse } from "@sapd/game-core";
 import { FACT_REPOSITORY, type FactRepository } from "./factRepository.js";
 import { FOREIGN_KEY_VIOLATION } from "../db/factsBelongToPlayers.js";
+
+/** Injection token of the server clock (optional: the system clock by default). */
+export const SYNC_CLOCK = "SYNC_CLOCK";
 
 /** Applies a sync request with the same game-core rules the client runs (ADR 0005, 0007). */
 @Injectable()
 export class SyncService {
-  constructor(@Inject(FACT_REPOSITORY) private readonly repository: FactRepository) {}
+  constructor(
+    @Inject(FACT_REPOSITORY) private readonly repository: FactRepository,
+    /** The server's clock, the reference for the dates of the facts; tests pass their own. */
+    @Optional() @Inject(SYNC_CLOCK) private readonly clock: Clock = { now: () => new Date() },
+  ) {}
 
   async sync(request: SyncRequest): Promise<SyncResponse> {
     const held = await this.repository.load(request.playerId);
-    const { results, accepted } = reconcile(request.playerId, held, request.events, luceraContentById);
+    // The server's clock is the reference for the dates of the facts (ADR 0010, amended 2026-11-12).
+    const { results, accepted } = reconcile(request.playerId, held, request.events, luceraContentById, this.clock.now().getTime());
     try {
       await this.repository.save(request.playerId, accepted);
     } catch (error) {

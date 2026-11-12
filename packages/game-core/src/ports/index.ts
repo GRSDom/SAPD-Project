@@ -29,7 +29,10 @@ export interface HeadingProvider {
    * call it from a user gesture. Resolves `false` when there is no compass or it was refused.
    */
   enable(): Promise<boolean>;
-  /** Calls `onHeading` with degrees clockwise from north; returns a function that stops the updates. */
+  /**
+   * Calls `onHeading` with degrees clockwise from north at every reading, also when the heading did
+   * not change (each call says the compass is alive); returns a function that stops the updates.
+   */
   watch(onHeading: (degrees: number) => void): () => void;
 }
 

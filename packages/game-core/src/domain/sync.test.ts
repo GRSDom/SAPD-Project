@@ -13,6 +13,8 @@ import {
   retryDelayMs,
   snapshotOf,
   syncOutbox,
+  MAX_CLOCK_AHEAD_MS,
+  RETRY_LATER,
   type OutboxEntry,
 } from "./sync.js";
 import { quizWeekStart, weeklyQuestions } from "./quiz.js";
@@ -20,6 +22,8 @@ import { fakeApiClient } from "../testing/fakeApiClient.js";
 import { memoryLocalStore } from "../testing/memoryLocalStore.js";
 
 const clock: Clock = { now: () => new Date("2026-10-27T10:00:00Z") };
+/** The server's clock in these tests: after every fact, in the quiz week after the earliest answers. */
+const NOW = Date.parse("2026-11-04T12:00:00Z");
 const ids = (): IdGenerator => {
   let n = 0;
   return { next: () => `f${++n}` };
@@ -36,26 +40,27 @@ const answerAt = (choice: number, at: string, q: Question = question): ProgressF
 
 describe("reconcile", () => {
   it("accepts a visit and then a quiz answer", () => {
-    const { results, accepted } = reconcile("p1", [], entries(visit(), answer(1)), content);
+    const { results, accepted } = reconcile("p1", [], entries(visit(), answer(1)), content, NOW);
     expect(results.map((r) => r.status)).toEqual(["accepted", "accepted"]);
     expect(accepted).toHaveLength(2);
   });
 
   it("is idempotent: the same fact again is a duplicate and is not stored twice", () => {
     const v = visit();
-    const first = reconcile("p1", [], entries(v), content);
+    const first = reconcile("p1", [], entries(v), content, NOW);
     const second = reconcile(
       "p1",
       first.accepted.map((e) => e.fact),
       entries(v),
       content,
+      NOW,
     );
     expect(second.results).toEqual([{ id: v.id, status: "duplicate" }]);
     expect(second.accepted).toEqual([]);
   });
 
   it("treats a second visit to the same place as a duplicate", () => {
-    const { results, accepted } = reconcile("p1", [], entries(visit(), visit()), content);
+    const { results, accepted } = reconcile("p1", [], entries(visit(), visit()), content, NOW);
     expect(results.map((r) => r.status)).toEqual(["accepted", "duplicate"]);
     expect(accepted).toHaveLength(1);
   });
@@ -66,12 +71,12 @@ describe("reconcile", () => {
       { seq: 2, fact: a },
       { seq: 1, fact: v },
     ];
-    expect(reconcile("p1", [], shuffled, content).results.map((r) => r.status)).toEqual(["accepted", "accepted"]);
+    expect(reconcile("p1", [], shuffled, content, NOW).results.map((r) => r.status)).toEqual(["accepted", "accepted"]);
   });
 
   it("rejects what the rules cannot accept", () => {
     const v = visit();
-    const reasons = (fact: ProgressFact, held: ProgressFact[] = [v]) => reconcile("p1", held, entries(fact), content).results[0];
+    const reasons = (fact: ProgressFact, held: ProgressFact[] = [v]) => reconcile("p1", held, entries(fact), content, NOW).results[0];
     expect(reasons({ ...answer(1), poiId: "nowhere" })).toMatchObject({ status: "rejected", reason: "unknown-poi" });
     expect(reasons({ ...answer(1), questionId: "nope" } as ProgressFact)).toMatchObject({ reason: "unknown-question" });
     expect(reasons(answer(7))).toMatchObject({ reason: "invalid-choice" });
@@ -83,7 +88,7 @@ describe("reconcile", () => {
   it("gives the same points as the client derives, from the facts it accepted", () => {
     // A wrong answer, then the right one in the next attempt a week later.
     const facts = [visit(), answerAt(0, "2026-10-27T10:00:00Z"), answerAt(1, "2026-11-04T10:00:00Z")];
-    const { accepted } = reconcile("p1", [], entries(...facts), content);
+    const { accepted } = reconcile("p1", [], entries(...facts), content, NOW);
     const snapshot = snapshotOf(
       accepted.map((e) => e.fact),
       content,
@@ -103,7 +108,7 @@ describe("reconcile and the weekly quiz (ADR 0010)", () => {
     // Already Monday in Italy, still Sunday in UTC: the same week for the device and the server.
     const sundayNightUtc = answerAt(1, "2026-11-01T23:30:00Z");
     const monday = answerAt(1, "2026-11-02T00:00:01Z");
-    const { results } = reconcile("p1", [], entries(v, tuesday, sunday, sundayNightUtc, monday), content);
+    const { results } = reconcile("p1", [], entries(v, tuesday, sunday, sundayNightUtc, monday), content, NOW);
     expect(results.map(outcome)).toEqual(["accepted", "accepted", "quiz-locked", "quiz-locked", "accepted"]);
   });
 
@@ -111,7 +116,7 @@ describe("reconcile and the weekly quiz (ADR 0010)", () => {
     const v = visit();
     const held = [v, answerAt(0, "2026-10-27T10:00:00Z")];
     const late = answerAt(1, "2026-10-29T10:00:00Z");
-    expect(reconcile("p1", held, entries(late), content).results[0]).toMatchObject({ status: "rejected", reason: "quiz-locked" });
+    expect(reconcile("p1", held, entries(late), content, NOW).results[0]).toMatchObject({ status: "rejected", reason: "quiz-locked" });
   });
 
   it("refuses a question that was not drawn for the player that week", () => {
@@ -121,7 +126,7 @@ describe("reconcile and the weekly quiz (ADR 0010)", () => {
     const drawn = weeklyQuestions("p1", big.get("castle")!, quizWeekStart(Date.parse(at)));
     const other = pool.find((q) => !drawn.includes(q))!;
     const facts = [visit(), answerAt(0, at, drawn[0]), answerAt(0, at, other)];
-    expect(reconcile("p1", [], entries(...facts), big).results.map(outcome)).toEqual(["accepted", "accepted", "quiz-locked"]);
+    expect(reconcile("p1", [], entries(...facts), big, NOW).results.map(outcome)).toEqual(["accepted", "accepted", "quiz-locked"]);
   });
 });
 
@@ -158,6 +163,38 @@ describe("parseSyncRequest", () => {
   });
 });
 
+describe("reconcile and the device's clock (ADR 0010, amended 2026-11-12)", () => {
+  const outcome = (r: { status: string; reason?: string } | undefined) => (r?.status === "rejected" ? r.reason : r?.status);
+
+  it("refuses a fact dated after the server's clock, beyond a few minutes of drift", () => {
+    const v = visit();
+    const drift = { ...v, id: "drift", at: new Date(NOW + MAX_CLOCK_AHEAD_MS - 1000).toISOString() };
+    const future = { ...v, id: "future", at: "2030-01-01T00:00:00Z" };
+    expect(outcome(reconcile("p1", [], entries(drift), content, NOW).results[0])).toBe("accepted");
+    expect(outcome(reconcile("p1", [], entries(future), content, NOW).results[0])).toBe("future-time");
+  });
+
+  it("does not open next week's questions to a phone set one week ahead", () => {
+    const v = visit();
+    const nextWeek = answerAt(1, new Date(NOW + 7 * 24 * 3600_000).toISOString());
+    expect(outcome(reconcile("p1", [v], entries(nextWeek), content, NOW).results[0])).toBe("future-time");
+  });
+
+  it("accepts answers of the current and the previous quiz week, not older ones", () => {
+    const v = visit();
+    // NOW is Wednesday 4 November: the current week starts on 2 November, the previous on 26 October.
+    const previousWeek = answerAt(1, "2026-10-27T10:00:00Z");
+    const twoWeeksAgo = answerAt(1, "2026-10-20T10:00:00Z");
+    expect(outcome(reconcile("p1", [v], entries(previousWeek), content, NOW).results[0])).toBe("accepted");
+    expect(outcome(reconcile("p1", [v], entries(twoWeeksAgo), content, NOW).results[0])).toBe("answer-too-old");
+  });
+
+  it("keeps old visits: a stamp sent after a long time offline still counts", () => {
+    const old = { ...visit(), at: "2026-09-01T10:00:00Z" };
+    expect(outcome(reconcile("p1", [], entries(old), content, NOW).results[0])).toBe("accepted");
+  });
+});
+
 describe("syncOutbox", () => {
   const setup = async () => {
     const store = memoryLocalStore();
@@ -174,6 +211,21 @@ describe("syncOutbox", () => {
     expect(await store.loadPending()).toEqual([]);
     expect(await store.loadFacts()).toHaveLength(2);
     expect(await syncOutbox(store, api, "p1")).toBeUndefined();
+  });
+
+  it("keeps a fact refused for now (phone clock ahead) and delivers it once the server's clock catches up", async () => {
+    const store = memoryLocalStore();
+    let serverNow = Date.parse("2026-10-27T09:00:00Z"); // an hour behind the phone that recorded the visit at 10:00
+    const api = fakeApiClient(content, { now: () => new Date(serverNow) });
+    await store.appendFact(visit());
+    const first = await syncOutbox(store, api, "p1");
+    expect(first).toMatchObject({ sent: 1, deferred: 1, rejected: [] });
+    expect(await store.loadPending()).toHaveLength(1);
+    expect(await store.loadFacts()).toHaveLength(1);
+    serverNow = Date.parse("2026-10-27T10:30:00Z");
+    expect(await syncOutbox(store, api, "p1")).toMatchObject({ sent: 1, deferred: 0, rejected: [] });
+    expect(await store.loadPending()).toEqual([]);
+    expect(RETRY_LATER.has("unsupported-rules-version")).toBe(true);
   });
 
   it("keeps the outbox when the server cannot be reached, and delivers later", async () => {
