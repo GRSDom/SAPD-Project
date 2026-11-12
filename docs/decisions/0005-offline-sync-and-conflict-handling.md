@@ -105,3 +105,18 @@ Until now sync went one way, from the device to the server. A player who logged 
 - **Cost.** Each restore downloads all the player's facts (a few hundred at most for this game). An incremental `since` cursor can be added if that grows.
 - **The interface is consistent by construction.** After a restore, the passport, the profile and the leaderboard banner are derived from the same facts the server ranks, except for what is still pending.
 - **Verification.** Covered by unit tests in `game-core`: a new device, outbox facts kept, a lost sync answer, a reset from another device, idempotence, and an unreachable server. The API has a test for the restore and the reset. The two-phone scenario was checked end to end in Chrome: phone A stamps; phone B logs in and sees the stamp, then stamps another place, which A sees on reload; B's reset is refused offline and then works online, and A follows it on reload.
+
+## Amendment 2026-11-12: only final refusals delete a fact
+
+**Context.** `syncOutbox` deleted every fact the server refused, whatever the reason.
+- A fact refused as `unsupported-rules-version` was deleted from the phone. A player offline during a deploy that changed `RULES_VERSION`, or an old tab still open after it (the service worker updates without reloading), lost their stamps for good.
+- The new `future-time` refusal (ADR 0010 amendment) would do the same to a phone with a fast clock.
+
+**Decision.**
+- `RETRY_LATER` lists the refusals that may pass later: `future-time` and `unsupported-rules-version`. Those facts stay in the outbox, are not reported as refused, and are sent again on a later round. `SyncOutcome.deferred` counts them.
+- Every other refusal is final and the fact is discarded, as before: a quiz already locked, a visit missing, an unknown place or question.
+- The sync loop backs off when the server took nothing (every fact deferred), by counting the results instead of the outbox size. This also stops treating facts recorded during a request as a failure.
+
+**Consequences.**
+- A deploy no longer destroys offline progress.
+- Answers recorded offline while the questions of a place change can still be refused (`quiz-locked`: the weekly draw depends on the pool), and are discarded. This only happens when the content changes.

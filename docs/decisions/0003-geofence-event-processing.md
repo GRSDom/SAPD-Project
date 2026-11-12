@@ -98,3 +98,13 @@ The old `LocationGate`, unused since the demo mode was removed, is replaced by `
 4. After allowing it, "Riprova" finds the place.
 5. A reload starts the position without the explanation.
 6. A browser that already granted the permission never sees the explanation.
+
+## Amendment 2026-11-12: the stamp button follows the stamp rule, and a lost signal stops stamping
+
+**Context.** Two bugs in what the player sees.
+- **A button that did nothing.** The map sheet offered "Timbra il luogo" from the geofence watcher, which keeps a player "inside" until 15 m past the circle and ignores fixes worse than 35 m. The stamp itself needs a precise fix inside the circle. Between 50 and 65 m, or with a vague fix in the narrow streets, the sheet said "puoi timbrare" and the button did nothing, without a word. The monument sheet already did the right thing.
+- **A stale fix after the GPS failed.** When the GPS reported a timeout or no signal, the last fix stayed in use. The puck froze with no message, and a stamp could use a position of unknown age.
+
+**Decision.**
+- Both sheets ask `canStamp` and explain with the same sentence (`ui/stampHelp.ts`): inside the circle, signal lost, position too vague, or "ora sei a X m". The map sheet's button is disabled when stamping is not possible.
+- `useGame` reads a timeout or "unavailable" error that follows a fix as `signalLost`. The fix still shows on the map, but it counts as uncertain and does not stamp until the next fix clears the error. No age threshold: an iPhone standing still may deliver no new fix for a long time, and that fix is still good.

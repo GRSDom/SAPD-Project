@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type TouchEvent } from "react";
 import type { LocationErrorReason, Poi } from "@sapd/game-core";
+import { stampHelp } from "./stampHelp";
 
 interface Props {
   /**
@@ -18,6 +19,10 @@ interface Props {
   readonly stampPending: (poiId: string) => boolean;
   readonly next: { readonly poi: Poi; readonly meters: number } | undefined;
   readonly uncertain: boolean;
+  readonly signalLost: boolean;
+  readonly accuracyMeters: number | undefined;
+  readonly canStamp: (poiId: string) => boolean;
+  readonly metersTo: (poiId: string) => number | undefined;
   readonly onOpen: (poiId: string) => void;
   readonly onStamp: (poiId: string) => void;
   readonly onPassport: () => void;
@@ -47,6 +52,10 @@ export function NearbySheet({
   stampPending,
   next,
   uncertain,
+  signalLost,
+  accuracyMeters,
+  canStamp,
+  metersTo,
   onOpen,
   onStamp,
   onPassport,
@@ -159,9 +168,16 @@ export function NearbySheet({
           </>
         ) : inRange ? (
           <>
-            <p>
+            <p id="sheet-stamp-help">
               {!stamped.has(inRange.id)
-                ? "Sei dentro il cerchio: puoi timbrare il luogo."
+                ? stampHelp({
+                    canStamp: canStamp(inRange.id),
+                    signalLost,
+                    uncertain,
+                    accuracyMeters,
+                    meters: metersTo(inRange.id),
+                    radiusMeters: inRange.geofence.radiusMeters,
+                  })
                 : stampPending(inRange.id)
                   ? "Timbro salvato sul telefono, in attesa di invio."
                   : "Timbro confermato."}
@@ -171,7 +187,7 @@ export function NearbySheet({
                 Apri la scheda
               </button>
             ) : (
-              <button className="btn" type="button" onClick={() => onStamp(inRange.id)}>
+              <button className="btn" type="button" disabled={!canStamp(inRange.id)} aria-describedby="sheet-stamp-help" onClick={() => onStamp(inRange.id)}>
                 Timbra il luogo
               </button>
             )}
@@ -180,7 +196,7 @@ export function NearbySheet({
           <>
             <p>
               A {Math.round(next.meters)} m · il cerchio è di {next.poi.geofence.radiusMeters} m
-              {uncertain && " · posizione incerta, aspetta un segnale migliore"}
+              {signalLost ? " · il GPS ha perso il segnale" : uncertain && " · posizione incerta, aspetta un segnale migliore"}
             </p>
             <button className="btn btn--ghost" type="button" onClick={() => onOpen(next.poi.id)}>
               Vedi la scheda

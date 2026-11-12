@@ -76,3 +76,20 @@ PR #53 grew the pool to ten questions per place and asked for a different rule: 
 **Alternatives.** A "keys seen" field on the account, like `introSeen`, would also work but needs a column, an endpoint change and a token field for a display matter; the event needs none and cannot repeat by construction.
 
 **Consequences.** The celebration happens once, on the device where the loop was completed. If the app is closed between the last stamp and the speech, the speech is lost; the award stays one tap away from the badge.
+
+## Amendment 2026-11-12: the server's clock bounds the device's dates
+
+**Context.** The consequence above ("the rules trust the client's timestamps") turned out to be cheap to exploit, from the phone's settings, with no tooling:
+- with the date set one week ahead, `quizState` opened next week's draw and the server accepted the answers;
+- going back week by week emptied the 10 questions of a place in minutes;
+- a fact dated 2030 counted in every monthly ranking until then (`scoreSince` has no upper bound), so an honest phone a few days fast near the 1st put a stamp in two months.
+
+**Decision.** `reconcile` takes the server's clock (`nowMs`; `SyncService` passes its injectable clock).
+- A fact dated more than `MAX_CLOCK_AHEAD_MS` (10 minutes) after it is refused as `future-time`.
+- An answer whose quiz week is older than the previous week is refused as `answer-too-old`. The previous week keeps answers given offline on Sunday and sent on Monday.
+- Visits have no lower bound: a stamp sent after a long time offline still counts, and dating it back gains nothing.
+- `future-time` is a refusal that may pass later (`RETRY_LATER`, ADR 0005 amendment): the device keeps the fact and sends it again once the server's clock catches up. A phone a little fast loses nothing, and a fact dated next week is judged next week against the answers held then.
+
+**Consequences.**
+- Setting the phone back still opens the previous week's draw, at most two more questions per place.
+- Tests: `sync.test.ts` covers the drift margin, a phone one week ahead, the previous and older weeks, an old visit, and a deferred fact delivered when the server's clock catches up.

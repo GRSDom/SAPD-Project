@@ -1,6 +1,6 @@
 import type { PoiContent } from "./content.js";
 import { deriveProgress, RULES_VERSION, type ProgressFact } from "./progress.js";
-import { canAnswer, type AnswerTime } from "./quiz.js";
+import { canAnswer, quizWeekStart, WEEK_MS, type AnswerTime } from "./quiz.js";
 import type { ApiClient, LocalStore } from "../ports/index.js";
 
 /**
@@ -29,7 +29,21 @@ export type RejectReason =
   | "invalid-time"
   | "visit-missing"
   /** Outside the open attempt, or a question already answered in it (ADR 0010). */
-  | "quiz-locked";
+  | "quiz-locked"
+  /** Dated after the server's clock (plus MAX_CLOCK_AHEAD_MS): the phone's clock is ahead. Kept and sent again later. */
+  | "future-time"
+  /** An answer dated before the previous quiz week: the draw of an old week cannot be played any more. */
+  | "answer-too-old";
+
+/** How far ahead of the server's clock a fact may be dated: phone clocks drift by a few seconds or minutes. */
+export const MAX_CLOCK_AHEAD_MS = 10 * 60_000;
+
+/**
+ * Refusals that may pass later, so the device keeps the fact and sends it again instead of deleting
+ * it: a clock ahead of the server's, or rules newer or older than the server's (a deploy while the
+ * player was offline, or an old open tab). Every other refusal is final.
+ */
+export const RETRY_LATER: ReadonlySet<RejectReason> = new Set<RejectReason>(["future-time", "unsupported-rules-version"]);
 
 export type EventResult =
   { readonly id: string; readonly status: "accepted" | "duplicate" } | { readonly id: string; readonly status: "rejected"; readonly reason: RejectReason };
@@ -94,13 +108,22 @@ export interface Reconciliation {
  * facts accepted before it, so the outcome does not depend on how the client split its batches.
  * Idempotent: a fact whose id is known is a `duplicate`, and a second visit to a place is too.
  * `playerId` is the owner of the facts: the weekly quiz questions are drawn for that player.
+ *
+ * `nowMs` is the server's clock. Facts are dated by the device, so its clock decides the week of
+ * an answer and the month a stamp counts in: a fact dated in the future is refused (setting the
+ * phone a week ahead opened next week's questions, and one fact dated 2030 counted in every monthly
+ * ranking until then), and an answer is accepted only in the current or the previous quiz week (set
+ * back, the phone replayed the draws of past weeks). The previous week keeps answers given offline
+ * on Sunday and sent on Monday.
  */
 export function reconcile(
   playerId: string,
   held: readonly ProgressFact[],
   events: readonly OutboxEntry[],
   content: ReadonlyMap<string, PoiContent>,
+  nowMs: number,
 ): Reconciliation {
+  const oldestWeek = quizWeekStart(nowMs) - WEEK_MS;
   const knownIds = new Set(held.map((f) => f.id));
   const visited = new Set(held.filter((f) => f.type === "poi:visited").map((f) => f.poiId));
   const answers = new Map<string, AnswerTime[]>();
@@ -123,6 +146,10 @@ export function reconcile(
     }
     if (Number.isNaN(Date.parse(fact.at))) {
       reject("invalid-time");
+      continue;
+    }
+    if (Date.parse(fact.at) > nowMs + MAX_CLOCK_AHEAD_MS) {
+      reject("future-time");
       continue;
     }
     const poiContent = content.get(fact.poiId);
@@ -153,6 +180,10 @@ export function reconcile(
         continue;
       }
       const atMs = Date.parse(fact.at);
+      if (quizWeekStart(atMs) < oldestWeek) {
+        reject("answer-too-old");
+        continue;
+      }
       if (!canAnswer(playerId, poiContent, answersOf(fact.poiId), atMs, fact.questionId)) {
         reject("quiz-locked");
         continue;
@@ -174,7 +205,10 @@ export function snapshotOf(facts: readonly ProgressFact[], content: ReadonlyMap<
 
 export interface SyncOutcome {
   readonly sent: number;
+  /** Final refusals: these facts were removed from the device. */
   readonly rejected: readonly { readonly id: string; readonly reason: RejectReason }[];
+  /** Refused for now (`RETRY_LATER`): still in the outbox, sent again on a later round. */
+  readonly deferred: number;
   readonly snapshot: Snapshot;
   /** Facts still in the outbox after this round (more than one batch was waiting). */
   readonly remaining: number;
@@ -184,7 +218,9 @@ export interface SyncOutcome {
  * Client use case: sends one batch of the outbox. Rejects when the server cannot be reached,
  * leaving the outbox untouched, so the caller just tries again later (retries are safe because
  * the server is idempotent). A fact is removed from the outbox only after the server answered
- * for it; facts the server refused are discarded so they stop counting locally.
+ * for it. A final refusal discards the fact, so it stops counting locally; a refusal that may pass
+ * later (`RETRY_LATER`) leaves it in the outbox, because discarding it lost the player's stamps
+ * when the rules version changed while they were offline.
  */
 export async function syncOutbox(store: LocalStore, api: ApiClient, playerId: string): Promise<SyncOutcome | undefined> {
   const pending = await store.loadPending();
@@ -195,14 +231,16 @@ export async function syncOutbox(store: LocalStore, api: ApiClient, playerId: st
   const sent = new Set(events.map((e) => e.fact.id));
   const confirmed: string[] = [];
   const rejected: { id: string; reason: RejectReason }[] = [];
+  let deferred = 0;
   for (const result of response.results) {
     if (!sent.has(result.id)) continue;
-    if (result.status === "rejected") rejected.push({ id: result.id, reason: result.reason });
-    else confirmed.push(result.id);
+    if (result.status !== "rejected") confirmed.push(result.id);
+    else if (RETRY_LATER.has(result.reason)) deferred++;
+    else rejected.push({ id: result.id, reason: result.reason });
   }
   await store.markSynced(confirmed);
   await store.discard(rejected.map((r) => r.id));
-  return { sent: events.length, rejected, snapshot: response.snapshot, remaining: pending.length - confirmed.length - rejected.length };
+  return { sent: events.length, rejected, deferred, snapshot: response.snapshot, remaining: pending.length - confirmed.length - rejected.length };
 }
 
 /** Wait before the next attempt after `failures` consecutive failures: 2 s, 4 s, 8 s ... up to 5 minutes. */

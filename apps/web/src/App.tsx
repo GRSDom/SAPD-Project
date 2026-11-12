@@ -146,6 +146,10 @@ export function App({ player, onLogout, onAccountDeleted, onUpdatePlayer }: AppP
         stampPending={game.stampPending}
         next={game.next}
         uncertain={game.uncertain}
+        signalLost={game.signalLost}
+        accuracyMeters={game.accuracyMeters}
+        canStamp={game.canStamp}
+        metersTo={game.metersTo}
         onOpen={setOpenId}
         onStamp={stamp}
         onPassport={() => setTab("passport")}
@@ -201,6 +205,7 @@ export function App({ player, onLogout, onAccountDeleted, onUpdatePlayer }: AppP
           meters={game.metersTo(openPoi.id)}
           canStamp={game.canStamp(openPoi.id)}
           uncertain={game.uncertain}
+          signalLost={game.signalLost}
           accuracyMeters={game.accuracyMeters}
           onStamp={() => stamp(openPoi.id)}
           onQuiz={() => openQuiz(openPoi.id)}

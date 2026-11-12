@@ -94,6 +94,8 @@ export interface GameState {
   readonly next: { readonly poi: Poi; readonly meters: number } | undefined;
   readonly metersTo: (poiId: string) => number | undefined;
   readonly canStamp: (poiId: string) => boolean;
+  /** The GPS lost the signal after the last fix: the map still shows it, but it does not stamp. */
+  readonly signalLost: boolean;
   readonly stamp: (poiId: string) => boolean;
   readonly answer: (poiId: string, question: Question, choice: number) => void;
 }
@@ -121,6 +123,9 @@ export function useGame(playerId: string): GameState {
   const store = useMemo(() => storeFor(playerId), [playerId]);
 
   const fixRef = useRef<LocationFix | undefined>(undefined);
+  // The GPS reported a timeout or no signal after the last fix: that fix may be far from where the
+  // player is now, so it does not stamp until the next one arrives (it still shows on the map).
+  const signalLostRef = useRef(false);
   const compassRef = useRef<CompassSample | undefined>(undefined);
   const movementRef = useRef<number | undefined>(undefined);
   const headingRef = useRef(0);
@@ -146,8 +151,14 @@ export function useGame(playerId: string): GameState {
     const base: LocationProvider = browserLocation;
     const fixListeners = new Set<(f: LocationFix) => void>();
     const stopBase = base.watch(
-      (f) => fixListeners.forEach((l) => l(f)),
-      (reason) => setLocationError(reason),
+      (f) => {
+        signalLostRef.current = false;
+        fixListeners.forEach((l) => l(f));
+      },
+      (reason) => {
+        signalLostRef.current = true;
+        setLocationError(reason);
+      },
     );
     const shared: LocationProvider = {
       watch(onFix) {
@@ -268,7 +279,9 @@ export function useGame(playerId: string): GameState {
       ),
     [insideIds, position, progress.stamped],
   );
-  const uncertain = !!fix && !isUsableFix(fix);
+  // A fix is there but the GPS has since lost the signal (the error is cleared by the next fix).
+  const signalLost = !!fix && (locationError === "timeout" || locationError === "unavailable");
+  const uncertain = !!fix && (!isUsableFix(fix) || signalLost);
 
   const metersTo = useCallback(
     (poiId: string) => {
@@ -281,10 +294,10 @@ export function useGame(playerId: string): GameState {
   const canStamp = useCallback(
     (poiId: string) => {
       const poi = luceraPois.find((p) => p.id === poiId);
-      if (!poi || progress.stamped.has(poiId) || !loaded) return false;
+      if (!poi || progress.stamped.has(poiId) || !loaded || signalLost) return false;
       return !!fix && isUsableFix(fix) && isInsideGeofence(fix, poi.geofence);
     },
-    [loaded, fix, progress],
+    [loaded, fix, progress, signalLost],
   );
 
   const stamp = useCallback(
@@ -295,7 +308,7 @@ export function useGame(playerId: string): GameState {
       if (!poi) return false;
 
       const here = fixRef.current;
-      if (!here || !isUsableFix(here) || !isInsideGeofence(here, poi.geofence)) return false;
+      if (!here || signalLostRef.current || !isUsableFix(here) || !isInsideGeofence(here, poi.geofence)) return false;
 
       const visit = visitFact(poi, here, systemClock, browserIds);
 
@@ -348,6 +361,7 @@ export function useGame(playerId: string): GameState {
       next,
       metersTo,
       canStamp,
+      signalLost,
       stamp,
       answer,
     }),
@@ -375,6 +389,7 @@ export function useGame(playerId: string): GameState {
       next,
       metersTo,
       canStamp,
+      signalLost,
       stamp,
       answer,
     ],

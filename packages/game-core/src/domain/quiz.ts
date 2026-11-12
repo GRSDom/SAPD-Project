@@ -11,7 +11,7 @@ import type { ProgressFact } from "./progress.js";
 export const QUIZ_QUESTIONS_PER_WEEK = 2;
 
 const DAY_MS = 86_400_000;
-const WEEK_MS = 7 * DAY_MS;
+export const WEEK_MS = 7 * DAY_MS;
 
 /** Start of the quiz week holding `atMs`: Monday 00:00 UTC. */
 export function quizWeekStart(atMs: number): number {

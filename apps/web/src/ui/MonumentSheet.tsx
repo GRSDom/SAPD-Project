@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { QUIZ_QUESTIONS_PER_WEEK, type Poi, type PoiContent, type QuizResult, type QuizState } from "@sapd/game-core";
 import { PhotoCaption, PoiPhoto } from "./PoiPhoto";
 import { useDialog } from "./useDialog";
+import { stampHelp } from "./stampHelp";
 
 interface Props {
   readonly poi: Poi;
@@ -15,6 +16,7 @@ interface Props {
   readonly meters: number | undefined;
   readonly canStamp: boolean;
   readonly uncertain: boolean;
+  readonly signalLost: boolean;
   readonly accuracyMeters?: number | undefined;
   readonly onStamp: () => void;
   readonly onQuiz: () => void;
@@ -31,6 +33,7 @@ export function MonumentSheet({
   meters,
   canStamp,
   uncertain,
+  signalLost,
   accuracyMeters,
   onStamp,
   onQuiz,
@@ -75,11 +78,7 @@ export function MonumentSheet({
                 Timbra il luogo
               </button>
               <p id="stamp-help" className="help">
-                {canStamp
-                  ? "Sei dentro il cerchio: puoi timbrare."
-                  : uncertain
-                    ? `La posizione è troppo incerta${accuracyMeters !== undefined ? ` (±${Math.round(accuracyMeters)} m)` : ""}: aspetta un segnale migliore.`
-                    : `Per timbrare devi essere dentro il cerchio di ${radius} m${meters !== undefined ? `: ora sei a ${Math.round(meters)} m` : ""}.`}
+                {stampHelp({ canStamp, signalLost, uncertain, accuracyMeters, meters, radiusMeters: radius })}
               </p>
             </>
           )}
