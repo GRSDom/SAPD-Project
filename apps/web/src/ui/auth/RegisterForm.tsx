@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { PRIVACY_VERSION, PrivacyNotice } from "../PrivacyNotice";
+import { PRIVACY_VERSION } from "../PrivacyNotice";
+import { ConsentField } from "./ConsentField";
 import { apiRegister, type Player } from "../../auth/authClient";
 import { Feedback, Field, FieldError, SubmitButton, useSubmission } from "./formParts";
 import { PASSWORD_HELP, passwordProblem } from "./passwordRules";
@@ -17,7 +18,6 @@ export function RegisterForm({ email, onEmail, onRegistered }: Props) {
   const [answer, setAnswer] = useState("");
   const [password, setPassword] = useState("");
   const [consent, setConsent] = useState(false);
-  const [showNotice, setShowNotice] = useState(false);
   const { state, loading, handle, errorFor } = useSubmission();
 
   const submit = handle(async () => {
@@ -65,32 +65,9 @@ export function RegisterForm({ email, onEmail, onRegistered }: Props) {
         value={password}
         onValue={setPassword}
       />
-      <div className="consent">
-        <input
-          id="register-consent"
-          type="checkbox"
-          checked={consent}
-          disabled={loading}
-          aria-invalid={errorFor("consent") ? true : undefined}
-          aria-describedby={errorFor("consent") ? "register-consent-error" : undefined}
-          onChange={(e) => setConsent(e.target.checked)}
-        />
-        <label htmlFor="register-consent">
-          Ho letto l'
-          <button type="button" className="consent__link" onClick={() => setShowNotice(true)}>
-            informativa sulla privacy
-          </button>{" "}
-          e accetto il trattamento dei miei dati per partecipare alla beta.
-        </label>
-      </div>
-      {errorFor("consent") && (
-        <p className="field-error" id="register-consent-error" role="alert">
-          {errorFor("consent")}
-        </p>
-      )}
+      <ConsentField checked={consent} onChange={setConsent} disabled={loading} error={errorFor("consent")} />
       <Feedback state={state} />
       <SubmitButton loading={loading}>Inizia a giocare</SubmitButton>
-      {showNotice && <PrivacyNotice onClose={() => setShowNotice(false)} />}
     </form>
   );
 }

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import "./AuthScreen.css";
 import logoSvg from "../../assets/logo.svg";
-import type { Player } from "../../auth/authClient";
+import { apiGoogleSignIn, type Player } from "../../auth/authClient";
 import { ForgotPasswordFlow } from "./ForgotPasswordFlow";
+import { GoogleProfileForm } from "./GoogleProfileForm";
+import { GoogleSignIn } from "./GoogleSignIn";
 import { LoginForm } from "./LoginForm";
 import { RegisterForm } from "./RegisterForm";
 
@@ -12,9 +14,9 @@ interface AuthScreenProps {
   readonly notice?: string | undefined;
 }
 
-type Mode = "login" | "register" | "forgot";
+type Mode = "login" | "register" | "forgot" | "google";
 
-const TITLES: Record<Mode, string> = { login: "Bentornato", register: "Crea un profilo", forgot: "Recupero Password" };
+const TITLES: Record<Mode, string> = { login: "Bentornato", register: "Crea un profilo", forgot: "Recupero Password", google: "Benvenuto" };
 
 /** How long the logo stays alone before the sheet with the form slides up. */
 const SPLASH_MS = 1200;
@@ -27,6 +29,21 @@ export function AuthScreen({ onContinue, notice }: AuthScreenProps) {
   const [showForm, setShowForm] = useState(false);
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
+  // A first Google sign-in waiting for the nickname and the consent (ADR 0011).
+  const [googleProfile, setGoogleProfile] = useState<{ credential: string; suggestedNickname: string }>();
+  const [googleError, setGoogleError] = useState<string>();
+
+  const onGoogleCredential = (credential: string) => {
+    setGoogleError(undefined);
+    apiGoogleSignIn(credential)
+      .then((answer) => {
+        if ("needsProfile" in answer) {
+          setGoogleProfile({ credential, suggestedNickname: answer.suggestedNickname });
+          setMode("google");
+        } else onContinue(answer.player);
+      })
+      .catch((err: unknown) => setGoogleError(err instanceof Error ? err.message : "Accesso con Google non riuscito"));
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => setShowForm(true), SPLASH_MS);
@@ -53,6 +70,15 @@ export function AuthScreen({ onContinue, notice }: AuthScreenProps) {
           </p>
         )}
 
+        {(mode === "login" || mode === "register") && <GoogleSignIn onCredential={onGoogleCredential} />}
+        {googleError && (mode === "login" || mode === "register") && (
+          <p className="auth-error" role="alert">
+            {googleError}
+          </p>
+        )}
+        {mode === "google" && googleProfile && (
+          <GoogleProfileForm credential={googleProfile.credential} suggestedNickname={googleProfile.suggestedNickname} onSignedIn={onContinue} />
+        )}
         {mode === "login" && <LoginForm email={email} onEmail={setEmail} onLoggedIn={onContinue} />}
         {mode === "register" && <RegisterForm email={email} onEmail={setEmail} onRegistered={onContinue} />}
         {mode === "forgot" && <ForgotPasswordFlow email={email} onEmail={setEmail} onDone={backToLogin} />}
@@ -84,7 +110,7 @@ export function AuthScreen({ onContinue, notice }: AuthScreenProps) {
             </>
           )}
 
-          {mode === "forgot" && (
+          {(mode === "forgot" || mode === "google") && (
             <button type="button" className="toggle-view__back" onClick={backToLogin}>
               Torna al Login
             </button>

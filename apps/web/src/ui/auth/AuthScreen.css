@@ -382,3 +382,26 @@
   color: #1e293b;
   font-size: 14px;
 }
+
+/* Sign in with Google (ADR 0011): Google's own button, then "oppure" before the email form. */
+.auth-body-container .google-signin__button {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.auth-body-container .google-signin__or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+  font-size: 13px;
+  color: #475569;
+}
+
+.auth-body-container .google-signin__or::before,
+.auth-body-container .google-signin__or::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid #cbd5e1;
+}

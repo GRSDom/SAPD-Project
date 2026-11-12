@@ -1,11 +1,12 @@
-import { ConflictException, Inject, Injectable, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
 
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
-import type { AuthTokens, JwtPayload } from "./auth.types.js";
+import type { AuthTokens, GoogleProfileNeeded, JwtPayload } from "./auth.types.js";
 import { USER_REPOSITORY } from "./auth.tokens.js";
-import type { UserRepository } from "./userRepository.js";
+import type { PlayerRow, UserRepository } from "./userRepository.js";
+import { GOOGLE_VERIFIER, type GoogleTokenVerifier } from "./googleIdentity.js";
 import { FACT_REPOSITORY, type FactRepository } from "../sync/factRepository.js";
 
 /** The fields of a PostgreSQL error that this service reads (unique-violation handling). */
@@ -46,8 +47,30 @@ function makeTokens(payload: Omit<JwtPayload, "iat" | "exp">): AuthTokens {
       email: payload.email,
       avatarId: payload.avatarId,
       introSeen: payload.introSeen,
+      hasPassword: payload.hasPassword ?? true,
     },
   };
+}
+
+/** The tokens of a player, whatever the way they signed in (password or Google). */
+function tokensFor(player: PlayerRow): AuthTokens {
+  return makeTokens({
+    sub: player.id,
+    nickname: player.nickname,
+    email: player.email,
+    avatarId: player.avatar_id,
+    introSeen: player.intro_seen,
+    hasPassword: player.password_hash !== null,
+  });
+}
+
+/** A nickname proposal from the Google name: letters, digits and spaces, at most 20 characters. */
+function nicknameFrom(name: string | undefined, email: string): string {
+  const base = (name ?? email.split("@")[0] ?? "")
+    .normalize("NFKC")
+    .replace(/[^\p{L}\p{N} ]/gu, "")
+    .trim();
+  return base.slice(0, 20) || "Esploratore";
 }
 
 @Injectable()
@@ -57,6 +80,8 @@ export class AuthService {
     private readonly users: UserRepository,
     @Inject(FACT_REPOSITORY)
     private readonly facts: FactRepository,
+    @Inject(GOOGLE_VERIFIER)
+    private readonly google: GoogleTokenVerifier | null = null,
   ) {}
 
   /** `privacyVersion` is the notice the player accepted; it is stored with the time of acceptance. */
@@ -87,13 +112,7 @@ export class AuthService {
     try {
       const player = await this.users.create(id, nickname, email, passwordHash, securityQuestion.trim(), securityAnswerHash, privacyVersion);
 
-      return makeTokens({
-        sub: player.id,
-        nickname: player.nickname,
-        email: player.email,
-        avatarId: player.avatar_id,
-        introSeen: player.intro_seen,
-      });
+      return tokensFor(player);
     } catch (error) {
       const pgError = error as PgError;
       if (pgError.code === "23505") {
@@ -115,19 +134,14 @@ export class AuthService {
       throw new UnauthorizedException("Credenziali non valide");
     }
 
-    const match = await bcrypt.compare(password, player.password_hash);
+    // An account that signs in with Google has no password: same answer as a wrong one.
+    const match = player.password_hash !== null && (await bcrypt.compare(password, player.password_hash));
 
     if (!match) {
       throw new UnauthorizedException("Credenziali non valide");
     }
 
-    return makeTokens({
-      sub: player.id,
-      nickname: player.nickname,
-      email: player.email,
-      avatarId: player.avatar_id,
-      introSeen: player.intro_seen,
-    });
+    return tokensFor(player);
   }
 
   async updateProfile(id: string, nickname: string, email: string, avatarId: string, introSeen?: boolean): Promise<AuthTokens> {
@@ -144,13 +158,7 @@ export class AuthService {
     try {
       const player = await this.users.updateProfile(id, nickname, email, avatarId, introSeen);
 
-      return makeTokens({
-        sub: player.id,
-        nickname: player.nickname,
-        email: player.email,
-        avatarId: player.avatar_id,
-        introSeen: player.intro_seen,
-      });
+      return tokensFor(player);
     } catch (error) {
       const pgError = error as PgError;
       if (pgError.code === "23505") {
@@ -172,6 +180,10 @@ export class AuthService {
       throw new UnauthorizedException("Utente non trovato");
     }
 
+    if (player.password_hash === null) {
+      throw new BadRequestException("Questo account entra con Google: non ha una password da cambiare");
+    }
+
     if (!(await bcrypt.compare(oldPass, player.password_hash))) {
       throw new UnauthorizedException("Password attuale non corretta");
     }
@@ -186,10 +198,17 @@ export class AuthService {
    * with every fact of that player: erasing only the account would leave the personal data
    * (visits and answers with dates) in the leaderboard.
    */
-  async deleteAccount(id: string, password: string): Promise<void> {
+  async deleteAccount(id: string, password: string | undefined, confirmEmail?: string): Promise<void> {
     const player = await this.users.findById(id);
 
-    if (!player || !(await bcrypt.compare(password, player.password_hash))) {
+    // With a password, the password confirms; a Google-only account confirms by typing its email.
+    const confirmed =
+      player !== null &&
+      (player.password_hash !== null
+        ? password !== undefined && (await bcrypt.compare(password, player.password_hash))
+        : confirmEmail !== undefined && confirmEmail.trim().toLowerCase() === player.email);
+
+    if (!player || !confirmed) {
       throw new UnauthorizedException("Credenziali non valide");
     }
 
@@ -243,6 +262,44 @@ export class AuthService {
     await this.users.updatePassword(player.id, newHash);
   }
 
+  /**
+   * Sign in with Google (ADR 0011). The ID token proves who the player is; the session is then ours,
+   * as for a password login. A Google account is found by its id, or linked to the existing player
+   * with the same (verified) email; a new player first chooses a nickname and accepts the notice.
+   */
+  async googleSignIn(credential: string, profile?: { nickname: string; privacyVersion: string }): Promise<AuthTokens | GoogleProfileNeeded> {
+    if (!this.google) throw new ServiceUnavailableException("L'accesso con Google non è attivo");
+
+    let identity;
+    try {
+      identity = await this.google.verify(credential);
+    } catch {
+      throw new UnauthorizedException("Accesso con Google non valido o scaduto: riprova");
+    }
+
+    const known = await this.users.findByGoogleSub(identity.sub);
+    if (known) return tokensFor(known);
+
+    const sameEmail = await this.users.findByEmail(identity.email);
+    if (sameEmail) {
+      if (sameEmail.google_sub !== null) throw new ConflictException("Questa email è collegata a un altro account Google");
+      return tokensFor(await this.users.linkGoogle(sameEmail.id, identity.sub));
+    }
+
+    if (!profile) return { needsProfile: true, suggestedNickname: nicknameFrom(identity.name, identity.email) };
+
+    if (await this.users.nicknameTaken(profile.nickname)) {
+      throw new ConflictException("Nickname già presente");
+    }
+
+    try {
+      return tokensFor(await this.users.createWithGoogle(crypto.randomUUID(), profile.nickname, identity.email, identity.sub, profile.privacyVersion));
+    } catch (error) {
+      if ((error as PgError).code === "23505") throw new ConflictException("Nickname o email già presenti: riprova");
+      throw error;
+    }
+  }
+
   async refresh(token: string): Promise<AuthTokens> {
     let payload: { sub?: string };
 
@@ -262,12 +319,6 @@ export class AuthService {
       throw new UnauthorizedException("Utente non trovato");
     }
 
-    return makeTokens({
-      sub: player.id,
-      nickname: player.nickname,
-      email: player.email,
-      avatarId: player.avatar_id,
-      introSeen: player.intro_seen,
-    });
+    return tokensFor(player);
   }
 }

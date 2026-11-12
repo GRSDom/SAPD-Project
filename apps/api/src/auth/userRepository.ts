@@ -5,11 +5,14 @@ export interface PlayerRow {
   id: string;
   nickname: string;
   email: string;
-  password_hash: string;
+  /** Null for accounts that sign in with Google only (ADR 0011). */
+  password_hash: string | null;
   avatar_id: string;
   intro_seen: boolean;
   security_question: string | null;
   security_answer_hash: string | null;
+  /** Google's stable account id, when the player signs in with Google (ADR 0011). */
+  google_sub: string | null;
   created_at: Date;
 }
 
@@ -45,6 +48,15 @@ ADD COLUMN IF NOT EXISTS privacy_version text;
 
 ALTER TABLE players
 ADD COLUMN IF NOT EXISTS privacy_accepted_at timestamptz;
+
+-- Sign in with Google (ADR 0011): the Google account id, unique, and no password for those accounts.
+ALTER TABLE players
+ADD COLUMN IF NOT EXISTS google_sub text;
+
+CREATE UNIQUE INDEX IF NOT EXISTS players_google_sub_key ON players (google_sub) WHERE google_sub IS NOT NULL;
+
+ALTER TABLE players
+ALTER COLUMN password_hash DROP NOT NULL;
 `;
 
 @Injectable()
@@ -71,7 +83,7 @@ export class UserRepository {
     const { rows } = await this.pool.query<PlayerRow>(
       `SELECT id, nickname, email, password_hash,
               avatar_id, intro_seen, security_question,
-              security_answer_hash, created_at
+              security_answer_hash, google_sub, created_at
        FROM players
        WHERE email = $1`,
       [email],
@@ -86,7 +98,7 @@ export class UserRepository {
     const { rows } = await this.pool.query<PlayerRow>(
       `SELECT id, nickname, email, password_hash,
               avatar_id, intro_seen, security_question,
-              security_answer_hash, created_at
+              security_answer_hash, google_sub, created_at
        FROM players
        WHERE id = $1`,
       [id],
@@ -135,7 +147,7 @@ export class UserRepository {
       VALUES ($1, $2, $3, $4, $5, $6, $7, now())
       RETURNING id, nickname, email, password_hash,
                 avatar_id, intro_seen, security_question,
-                security_answer_hash, created_at`,
+                security_answer_hash, google_sub, created_at`,
       [id, nickname, email, passwordHash, securityQuestion, securityAnswerHash, privacyVersion],
     );
 
@@ -154,7 +166,7 @@ export class UserRepository {
        WHERE id = $1
        RETURNING id, nickname, email, password_hash,
                  avatar_id, intro_seen, security_question,
-                 security_answer_hash, created_at`,
+                 security_answer_hash, google_sub, created_at`,
       [id, nickname, email, avatarId, introSeen ?? null],
     );
 
@@ -163,6 +175,53 @@ export class UserRepository {
     }
 
     return rows[0];
+  }
+
+  async findByGoogleSub(sub: string): Promise<PlayerRow | null> {
+    await this.init();
+
+    const { rows } = await this.pool.query<PlayerRow>(
+      `SELECT id, nickname, email, password_hash,
+              avatar_id, intro_seen, security_question,
+              security_answer_hash, google_sub, created_at
+       FROM players
+       WHERE google_sub = $1`,
+      [sub],
+    );
+
+    return rows[0] ?? null;
+  }
+
+  /** Links a Google account to an existing player (same verified email). */
+  async linkGoogle(id: string, sub: string): Promise<PlayerRow> {
+    await this.init();
+
+    const { rows } = await this.pool.query<PlayerRow>(
+      `UPDATE players SET google_sub = $2 WHERE id = $1
+       RETURNING id, nickname, email, password_hash,
+              avatar_id, intro_seen, security_question,
+              security_answer_hash, google_sub, created_at`,
+      [id, sub],
+    );
+
+    if (!rows[0]) throw new Error("Utente non trovato");
+    return rows[0];
+  }
+
+  /** A new player who signs in with Google: no password and no security question. */
+  async createWithGoogle(id: string, nickname: string, email: string, sub: string, privacyVersion: string): Promise<PlayerRow> {
+    await this.init();
+
+    const { rows } = await this.pool.query<PlayerRow>(
+      `INSERT INTO players (id, nickname, email, google_sub, privacy_version, privacy_accepted_at)
+       VALUES ($1, $2, $3, $4, $5, now())
+       RETURNING id, nickname, email, password_hash,
+              avatar_id, intro_seen, security_question,
+              security_answer_hash, google_sub, created_at`,
+      [id, nickname, email, sub, privacyVersion],
+    );
+
+    return rows[0]!;
   }
 
   async updatePassword(id: string, newHash: string): Promise<void> {
