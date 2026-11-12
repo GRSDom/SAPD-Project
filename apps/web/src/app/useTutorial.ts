@@ -42,11 +42,14 @@ export interface Tutorial {
   readonly next: () => void;
   /** Ends the tutorial now ("Salta"). */
   readonly finish: () => void;
+  /** Starts it again from the first line (from the profile). */
+  readonly replay: () => void;
 }
 
 /**
  * The mayor's tutorial on the first login. "Seen" is saved on the account, so it does not come back
- * on another phone; a copy on this device covers the case where saving it fails (offline).
+ * on another phone; a copy on this device covers the case where saving it fails (offline). The
+ * player can watch it again from the profile.
  */
 export function useTutorial(player: Player, onUpdatePlayer: ((player: Player) => void) | undefined, showTab: (tab: Tab) => void): Tutorial {
   const seenKey = `sapd_intro_seen_${player.id}`;
@@ -70,6 +73,13 @@ export function useTutorial(player: Player, onUpdatePlayer: ((player: Player) =>
     if (saving) return;
     setSaving(true);
     writeFlag(seenKey, "true");
+    // Watched again from the profile: the account already knows, there is nothing to save.
+    if (player.introSeen === true) {
+      setSaving(false);
+      setActive(false);
+      showTab("profile");
+      return;
+    }
     try {
       const result = await apiUpdateProfile(player.nickname, player.email, player.avatarId ?? "esploratore", true);
       onUpdatePlayer?.({ ...player, ...result.player, introSeen: true });
@@ -89,5 +99,10 @@ export function useTutorial(player: Player, onUpdatePlayer: ((player: Player) =>
     else setIndex((i) => i + 1);
   }, [isLast, finish]);
 
-  return { step, index, total: MAYOR_TUTORIAL.length, isLast, next, finish: () => void finish() };
+  const replay = useCallback(() => {
+    setIndex(0);
+    setActive(true);
+  }, []);
+
+  return { step, index, total: MAYOR_TUTORIAL.length, isLast, next, finish: () => void finish(), replay };
 }

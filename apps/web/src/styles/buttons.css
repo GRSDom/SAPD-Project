@@ -8,10 +8,11 @@
   background: var(--ink);
   color: #fff;
   font: inherit;
+  /* Sentence case, as the labels are written: capitals read slower and turn every action into a shout. */
+  padding: 10px 20px;
   font-size: 17px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  line-height: 1.25;
   cursor: pointer;
 }
 

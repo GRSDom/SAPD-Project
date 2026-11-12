@@ -36,6 +36,8 @@ The table to fill in is in the Italian version.
 - standing at the cathedral, the sheet must offer the cathedral;
 - after stamping it, the sheet must offer the museum.
 
+**After the last stamp of the loop.** Once the place sheet is closed, the mayor hands over the keys of the city, with places and points. The keys stay in the passport and the profile; tapping them shows the award again.
+
 **Photos.** Every photo with a wrong subject or doubtful credits should be retaken on site, so the app can use the team's own photos with the team's own credit.
 
 ## Offline
@@ -47,7 +49,7 @@ The table to fill in is in the Italian version.
 - **Network back.** The chip goes away within a minute and the sheet says "Timbro confermato".
 - **Cold start in airplane mode.** Close the app fully and reopen it. It must start, with the map, the photos and the progress in place.
 - **Quiz offline.** In airplane mode, answer the quiz of a stamped place. Turn the network back on: the points stay.
-- **Logout offline.** In airplane mode, go to Profile, then "Esci dall'Account". The app must ask for confirmation; tap "Resta connesso".
+- **Logout offline.** In airplane mode, go to Profile, then "Esci dall'account". The app must ask for confirmation; tap "Resta connesso".
 
 ## Two phones, one account
 

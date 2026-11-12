@@ -185,17 +185,3 @@
   line-height: 1.1;
   margin-top: 2px;
 }
-
-.profile-stat-box--key {
-  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-  border: 1.5px solid #d97706;
-  border-radius: 8px;
-  padding: 4px 8px;
-  color: #92400e;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  box-shadow: 0 2px 4px rgba(217, 119, 6, 0.2);
-}

@@ -26,12 +26,13 @@
 
 .input-text {
   width: 100%;
-  min-height: 42px;
+  /* 48 px, like the buttons under them: a comfortable target for a thumb. */
+  min-height: 48px;
   border: 1.5px solid #cbd5e1;
   border-radius: 8px;
-  padding: 8px 12px;
+  padding: 10px 12px;
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   color: #111827;
   background: #fff;
   transition:

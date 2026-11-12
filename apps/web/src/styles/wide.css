@@ -1,0 +1,74 @@
+/*
+ * Tablets and computers. The phone layout stretched to 1440 px put a 1400 px button under the map and
+ * a 16-column avatar grid in the profile. From 768 px the map fills the window and the interface is a
+ * column on the left, as wide as a large phone, so every screen keeps the proportions it was designed
+ * for; dialogs are centred cards (the login has its own rule in ui/auth/AuthScreen.css). MapView
+ * keeps the followed player in the middle of the visible map (same width and breakpoint: WIDE_QUERY
+ * and SIDE_PANEL_PX there).
+ */
+@media (min-width: 768px) {
+  :root {
+    --panel: 440px;
+  }
+
+  /* The column: the sheet over the map, the passport, leaderboard and profile, and the tab bar. */
+  .tabs,
+  .sheet,
+  .view,
+  .my-rank-banner {
+    right: auto;
+    width: var(--panel);
+  }
+
+  .view {
+    box-shadow: 4px 0 18px rgba(17, 24, 39, 0.14);
+  }
+
+  .tabs {
+    border-right: 1px solid #c7cbe8;
+  }
+
+  .sheet {
+    border-radius: 18px 18px 0 0;
+  }
+
+  .toast {
+    right: auto;
+    width: calc(var(--panel) - 32px);
+  }
+
+  /* Monument, quiz, privacy notice and the reset confirmation: a card in the middle of the window. */
+  .backdrop {
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .detail {
+    width: 100%;
+    max-width: 520px;
+    max-height: 100%;
+    border-radius: 18px;
+  }
+
+  .gate {
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .gate__box {
+    max-width: 480px;
+    border-radius: 18px;
+  }
+
+  /* The mayor talks beside the column, so the tab he describes stays visible behind a lighter veil. */
+  .story-overlay {
+    padding-left: var(--panel);
+    background: rgba(17, 24, 39, 0.45);
+  }
+
+  .story-container {
+    max-width: 560px;
+  }
+}

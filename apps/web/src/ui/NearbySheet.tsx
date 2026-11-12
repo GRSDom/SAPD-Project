@@ -190,7 +190,7 @@ export function NearbySheet({
           <>
             <p>Hai timbrato tutti i luoghi del giro: apri il Passaporto per i quiz e per i luoghi fuori dal giro.</p>
             <button className="btn" type="button" onClick={onPassport}>
-              Apri il Passaporto
+              Apri il passaporto
             </button>
           </>
         )}

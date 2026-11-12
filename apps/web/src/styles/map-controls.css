@@ -1,20 +1,17 @@
 /* The 2D, recenter and compass buttons in the top-right corner of the map. */
 
-/* ========================================= */
-/* BLOCCO IN ALTO A DESTRA IN ORIZZONTALE    */
-/* Da sinistra a destra: [2D] [Mirino] [Bussola] */
-/* ========================================= */
+/* One row, left to right: [2D] [recenter] [compass]. */
 
-/* 1. Tasto 2D (il più a sinistra della fila destra) */
+/* 1. The 2D/3D toggle, leftmost of the row. */
 .btn-2d {
   position: absolute !important;
   right: 116px;
-  /* 12 (margine) + 44 (bussola) + 8 (gap) + 44 (mirino) + 8 (gap) */
+  /* 12 (margin) + 44 (compass) + 8 (gap) + 44 (recenter) + 8 (gap) */
   top: max(12px, env(safe-area-inset-top));
   z-index: 20;
 }
 
-/* 2. Tasto Mirino Posizione Nativo (Generato da MapView) - Al Centro */
+/* 2. Recenter on the player (rendered by MapView), in the middle. */
 .recenter {
   position: absolute !important;
   right: 64px;
@@ -51,7 +48,7 @@
   display: block;
 }
 
-/* 3. Tasto Bussola Nativo (Generato da MapView) - Estrema Destra */
+/* 3. The compass (rendered by MapView), rightmost. */
 .compass {
   position: absolute !important;
   right: 12px;

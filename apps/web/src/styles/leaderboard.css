@@ -11,6 +11,8 @@
   gap: 8px;
   align-items: flex-end;
   margin: 16px 0 20px;
+  padding: 0;
+  list-style: none;
 }
 
 .podium__item {
@@ -42,13 +44,56 @@
   background: linear-gradient(180deg, #fffbeb 0%, #fff 60%);
 }
 
-.podium__crown {
-  font-size: 13px;
-  font-weight: 800;
+/* The place number on a medal: gold, silver, bronze, with dark digits (white was under 3:1). */
+.podium__medal {
+  width: 30px;
+  height: 30px;
   margin-bottom: 6px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 900;
+  color: #1e293b;
+  border: 2px solid rgba(30, 41, 59, 0.35);
+}
+
+.podium__item--1 .podium__medal {
+  background: #eab308;
+}
+
+.podium__item--2 .podium__medal {
+  background: #cbd5e1;
+}
+
+.podium__item--3 .podium__medal {
+  background: #f59e0b;
+}
+
+/* A place nobody holds yet this month: it keeps the podium's shape and invites to take it. */
+.podium__item--empty {
+  border-style: dashed;
+  border-color: #94a3b8;
+  background: #f8fafc;
+  box-shadow: none;
+}
+
+.podium__item--empty .podium__medal {
+  background: #fff;
+}
+
+.podium__free {
+  margin: 10px 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
 }
 
 .podium__name {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
   font-size: 13px;
   font-weight: 700;
   margin-top: 6px;
@@ -64,13 +109,8 @@
 }
 
 .podium__bar {
+  display: block;
   width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  font-weight: 900;
-  color: #1e293b; /* dark on the gold, silver and bronze bars: white was under 3:1 */
 }
 
 .podium__bar--1 {
@@ -228,4 +268,8 @@
 
 .leaderboard-note .btn {
   margin-top: 12px;
+}
+
+.podium__item--empty .podium__bar {
+  background: #e2e8f0;
 }

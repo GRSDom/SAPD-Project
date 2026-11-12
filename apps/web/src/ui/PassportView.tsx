@@ -1,4 +1,5 @@
 import type { Poi, PoiContent, Progress } from "@sapd/game-core";
+import { CityKeyIcon } from "./CityKeyAward";
 import { PoiPhoto } from "./PoiPhoto";
 
 interface Props {
@@ -6,6 +7,10 @@ interface Props {
   readonly loop: readonly string[];
   readonly content: ReadonlyMap<string, PoiContent>;
   readonly progress: Progress;
+  /** The loop is complete: the passport shows the keys of the city. */
+  readonly cityKey: boolean;
+  /** Opens the keys award again. */
+  readonly onCityKey: () => void;
   readonly onOpen: (poiId: string) => void;
   readonly onReset: () => void;
 }
@@ -42,7 +47,7 @@ function Card({ poi, content, progress, onOpen }: { poi: Poi; content: PoiConten
 }
 
 /** The passport: a card per place, the centre loop first, the optional places after. */
-export function PassportView({ pois, loop, content, progress, onOpen, onReset }: Props) {
+export function PassportView({ pois, loop, content, progress, cityKey, onCityKey, onOpen, onReset }: Props) {
   const inLoop = pois.filter((p) => loop.includes(p.id));
   const optional = pois.filter((p) => !loop.includes(p.id));
   const done = inLoop.filter((p) => progress.stamped.has(p.id)).length;
@@ -58,6 +63,16 @@ export function PassportView({ pois, loop, content, progress, onOpen, onReset }:
           <div className="bar__fill" style={{ width: `${(done / inLoop.length) * 100}%` }} />
         </div>
       </header>
+
+      {cityKey && (
+        <button type="button" className="city-key-badge" onClick={onCityKey}>
+          <CityKeyIcon size={40} />
+          <span>
+            <b>Hai le chiavi della città</b>
+            Giro completo: tocca per rivedere la consegna.
+          </span>
+        </button>
+      )}
 
       <h2 className="view__section">Il giro del centro</h2>
       <ul className="cards">
