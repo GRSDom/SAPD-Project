@@ -18,7 +18,8 @@
 }
 
 .sheet--collapsed {
-  transform: translateY(calc(100% - 62px));
+  /* --sheet-peek is the measured header height (NearbySheet); 76px is the fallback before it is measured. */
+  transform: translateY(calc(100% - var(--sheet-peek, 76px)));
 }
 
 .sheet__handle {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type TouchEvent } from "react";
 import type { LocationErrorReason, Poi } from "@sapd/game-core";
 
 interface Props {
@@ -24,6 +24,9 @@ interface Props {
   /** Starts the position, or tries again after an error. */
   readonly onStartLocation: () => void;
 }
+
+/** Space under the title when the sheet is collapsed, so the title never touches the tab bar. */
+const PEEK_MARGIN_PX = 10;
 
 /** A drag of more than this, in pixels, collapses or raises the sheet. */
 const SWIPE_PX = 35;
@@ -51,6 +54,20 @@ export function NearbySheet({
 }: Props) {
   const [collapsed, setCollapsed] = useState(false);
   const touchStartY = useRef<number | null>(null);
+  const header = useRef<HTMLDivElement>(null);
+  // How much of the sheet stays visible when it is collapsed: its whole header (handle and title)
+  // plus a small margin, measured, because the title's height depends on the phone's text size.
+  const [peek, setPeek] = useState<number>();
+
+  useLayoutEffect(() => {
+    const el = header.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const measure = () => setPeek(Math.ceil(el.offsetTop + el.offsetHeight + PEEK_MARGIN_PX));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Raised when a new place is reached (keyed on the id, not on the object).
   const inRangeId = inRange?.id;
@@ -92,8 +109,15 @@ export function NearbySheet({
           : "Giro completato";
 
   return (
-    <section className={`sheet ${collapsed ? "sheet--collapsed" : ""}`} hidden={hidden} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+    <section
+      className={`sheet ${collapsed ? "sheet--collapsed" : ""}`}
+      style={peek ? ({ "--sheet-peek": `${peek}px` } as CSSProperties) : undefined}
+      hidden={hidden}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+    >
       <div
+        ref={header}
         className="sheet__header"
         onClick={collapsed ? () => setCollapsed(false) : undefined}
         role={collapsed ? "button" : undefined}
