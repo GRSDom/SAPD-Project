@@ -28,3 +28,13 @@ export interface GoogleProfileNeeded {
   needsProfile: true;
   suggestedNickname: string;
 }
+
+/**
+ * A Google sign-in whose verified email belongs to an account created with a password: Google is
+ * linked only after that account's password is given (ADR 0011, amendment 2026-11-12). The email
+ * of a password account was never verified, so it proves nothing about who owns the account.
+ */
+export interface GoogleLinkNeeded {
+  needsPassword: true;
+  email: string;
+}

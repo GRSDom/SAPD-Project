@@ -1,6 +1,7 @@
 import pg from "pg";
 import type { OutboxEntry, ProgressFact } from "@sapd/game-core";
 import type { FactRepository } from "./factRepository.js";
+import { FACTS_BELONG_TO_PLAYERS } from "../db/factsBelongToPlayers.js";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS facts (
@@ -15,7 +16,8 @@ CREATE TABLE IF NOT EXISTS facts (
   rules_version integer     NOT NULL,
   received_at   timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (player_id, id)
-)`;
+);
+${FACTS_BELONG_TO_PLAYERS}`;
 
 interface Row {
   id: string;

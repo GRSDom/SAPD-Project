@@ -23,7 +23,7 @@ export function GoogleProfileForm({ credential, suggestedNickname, onSignedIn }:
   const submit = handle(async () => {
     if (!consent) throw new FieldError("consent", "Per giocare devi accettare l'informativa sulla privacy");
     const answer = await apiGoogleSignIn(credential, { nickname, privacyVersion: PRIVACY_VERSION });
-    if ("needsProfile" in answer) throw new Error("Accesso con Google non completato: riprova");
+    if (!("player" in answer)) throw new Error("Accesso con Google non completato: riprova");
     onSignedIn(answer.player);
   });
 

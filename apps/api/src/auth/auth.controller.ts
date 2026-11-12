@@ -1,10 +1,11 @@
 import { BadRequestException, Body, Controller, Get, HttpCode, Post, UseGuards } from "@nestjs/common";
 
-import type { AuthTokens, GoogleProfileNeeded } from "./auth.types.js";
+import type { AuthTokens, GoogleLinkNeeded, GoogleProfileNeeded } from "./auth.types.js";
 import { AuthService } from "./auth.service.js";
 import { CurrentPlayer, JwtAuthGuard, type AuthenticatedPlayer } from "./jwt-auth.guard.js";
 import { Throttle } from "@nestjs/throttler";
 import { CREDENTIALS_LIMIT, SENSITIVE_LIMIT } from "../rate-limits.js";
+import { LIMITS, normalizeNickname, optionalString, requireString, validateEmail, validatePassword } from "./validation.js";
 
 interface RegisterBody {
   nickname: unknown;
@@ -30,6 +31,8 @@ interface UpdateProfileBody {
   email: unknown;
   avatarId: unknown;
   introSeen?: unknown;
+  /** Required to change the email of an account with a password: the email is how the account is recovered and linked. */
+  currentPassword?: unknown;
 }
 
 interface ChangePassBody {
@@ -50,29 +53,24 @@ interface GoogleBody {
   /** Only on the first sign-in, after the player chose a nickname and accepted the notice. */
   nickname?: unknown;
   privacyVersion?: unknown;
+  /** Linking Google to an existing account with the same email: that account's password (ADR 0011). */
+  password?: unknown;
 }
 
-const optionalString = (value: unknown): string | undefined => (typeof value === "string" && value.trim() !== "" ? value.trim() : undefined);
+/** Google ID tokens are a little over 1 kB; refresh tokens are shorter. */
+const TOKEN_MAX = 4096;
 
-function requireString(value: unknown, field: string): string {
-  if (typeof value !== "string" || value.trim() === "") {
-    throw new BadRequestException(`${field} è obbligatorio`);
-  }
-
-  return value.trim();
+function requirePrivacyVersion(value: unknown): string {
+  const version = requireString(value, "privacyVersion");
+  if (version.length > 20) throw new BadRequestException("privacyVersion non valida");
+  return version;
 }
 
-function validateEmail(email: string): void {
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw new BadRequestException("Email non valida");
-  }
-}
-
-function validatePassword(password: string): void {
-  if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
-    throw new BadRequestException("La password deve essere di almeno 8 caratteri e contenere almeno una lettera e un numero");
-  }
-}
+const requireEmail = (value: unknown): string => {
+  const email = requireString(value, "email", LIMITS.email);
+  validateEmail(email);
+  return email.toLowerCase();
+};
 
 @Controller("auth")
 export class AuthController {
@@ -81,62 +79,54 @@ export class AuthController {
   @Post("register")
   @Throttle(CREDENTIALS_LIMIT)
   async register(@Body() body: RegisterBody): Promise<AuthTokens> {
-    const nickname = requireString(body.nickname, "nickname");
-    const email = requireString(body.email, "email");
-    const password = requireString(body.password, "password");
-    const securityQuestion = requireString(body.securityQuestion, "securityQuestion");
-    const securityAnswer = requireString(body.securityAnswer, "securityAnswer");
+    const nickname = normalizeNickname(body.nickname);
+    const email = requireEmail(body.email);
+    const password = requireString(body.password, "password", LIMITS.passwordMax);
+    const securityQuestion = requireString(body.securityQuestion, "securityQuestion", LIMITS.securityQuestion);
+    const securityAnswer = requireString(body.securityAnswer, "securityAnswer", LIMITS.securityAnswer);
     // No account without the accepted privacy notice: the client sends the version it showed.
-    const privacyVersion = requireString(body.privacyVersion, "privacyVersion");
-    if (privacyVersion.length > 20) throw new BadRequestException("privacyVersion non valida");
+    const privacyVersion = requirePrivacyVersion(body.privacyVersion);
 
-    validateEmail(email);
     validatePassword(password);
 
-    return this.auth.register(nickname, email.toLowerCase(), password, securityQuestion, securityAnswer, privacyVersion);
+    return this.auth.register(nickname, email, password, securityQuestion, securityAnswer, privacyVersion);
   }
 
   @Post("login")
   @Throttle(CREDENTIALS_LIMIT)
   @HttpCode(200)
   async login(@Body() body: LoginBody): Promise<AuthTokens> {
-    return this.auth.login(requireString(body.email, "email").toLowerCase(), requireString(body.password, "password"));
+    return this.auth.login(requireString(body.email, "email", LIMITS.email).toLowerCase(), requireString(body.password, "password", LIMITS.passwordMax));
   }
 
   @Post("security-question")
   @Throttle(SENSITIVE_LIMIT)
   @HttpCode(200)
   async getSecurityQuestion(@Body() body: { email: unknown }): Promise<{ securityQuestion: string }> {
-    const email = requireString(body.email, "email");
-    validateEmail(email);
-
-    return this.auth.getSecurityQuestion(email.toLowerCase());
+    return this.auth.getSecurityQuestion(requireEmail(body.email));
   }
 
   @Post("verify-security-answer")
   @Throttle(SENSITIVE_LIMIT)
   @HttpCode(200)
   async verifySecurityAnswer(@Body() body: { email: unknown; securityAnswer: unknown }): Promise<{ success: boolean }> {
-    const email = requireString(body.email, "email");
-    const securityAnswer = requireString(body.securityAnswer, "securityAnswer");
+    const email = requireEmail(body.email);
+    const securityAnswer = requireString(body.securityAnswer, "securityAnswer", LIMITS.securityAnswer);
 
-    validateEmail(email);
-
-    return this.auth.verifySecurityAnswer(email.toLowerCase(), securityAnswer);
+    return this.auth.verifySecurityAnswer(email, securityAnswer);
   }
 
   @Post("reset-password-question")
   @Throttle(SENSITIVE_LIMIT)
   @HttpCode(200)
   async resetPasswordWithQuestion(@Body() body: { email: unknown; securityAnswer: unknown; newPass: unknown }): Promise<{ success: boolean }> {
-    const email = requireString(body.email, "email");
-    const securityAnswer = requireString(body.securityAnswer, "securityAnswer");
-    const newPass = requireString(body.newPass, "newPass");
+    const email = requireEmail(body.email);
+    const securityAnswer = requireString(body.securityAnswer, "securityAnswer", LIMITS.securityAnswer);
+    const newPass = requireString(body.newPass, "newPass", LIMITS.passwordMax);
 
-    validateEmail(email);
     validatePassword(newPass);
 
-    await this.auth.resetPasswordWithQuestion(email.toLowerCase(), securityAnswer, newPass);
+    await this.auth.resetPasswordWithQuestion(email, securityAnswer, newPass);
 
     return { success: true };
   }
@@ -145,16 +135,13 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @HttpCode(200)
   async updateProfile(@Body() body: UpdateProfileBody, @CurrentPlayer() player: AuthenticatedPlayer): Promise<AuthTokens> {
-    const email = requireString(body.email, "email");
-
-    validateEmail(email);
-
     return this.auth.updateProfile(
       player.id,
-      requireString(body.nickname, "nickname"),
-      email.toLowerCase(),
-      requireString(body.avatarId, "avatarId"),
+      normalizeNickname(body.nickname),
+      requireEmail(body.email),
+      requireString(body.avatarId, "avatarId", 40),
       typeof body.introSeen === "boolean" ? body.introSeen : undefined,
+      optionalString(body.currentPassword, LIMITS.passwordMax),
     );
   }
 
@@ -163,11 +150,11 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @HttpCode(200)
   async changePassword(@Body() body: ChangePassBody, @CurrentPlayer() player: AuthenticatedPlayer): Promise<{ success: boolean }> {
-    const newPass = requireString(body.newPass, "newPass");
+    const newPass = requireString(body.newPass, "newPass", LIMITS.passwordMax);
 
     validatePassword(newPass);
 
-    await this.auth.changePassword(player.id, requireString(body.oldPass, "oldPass"), newPass);
+    await this.auth.changePassword(player.id, requireString(body.oldPass, "oldPass", LIMITS.passwordMax), newPass);
 
     return { success: true };
   }
@@ -177,8 +164,8 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @HttpCode(200)
   async deleteAccount(@Body() body: DeleteAccBody, @CurrentPlayer() player: AuthenticatedPlayer): Promise<{ success: boolean }> {
-    const password = optionalString(body.password);
-    const confirmEmail = optionalString(body.confirmEmail);
+    const password = optionalString(body.password, LIMITS.passwordMax);
+    const confirmEmail = optionalString(body.confirmEmail, LIMITS.email);
     if (!password && !confirmEmail) throw new BadRequestException("password è obbligatorio");
     await this.auth.deleteAccount(player.id, password, confirmEmail);
 
@@ -194,20 +181,20 @@ export class AuthController {
   @Post("google")
   @Throttle(CREDENTIALS_LIMIT)
   @HttpCode(200)
-  async google(@Body() body: GoogleBody): Promise<AuthTokens | GoogleProfileNeeded> {
-    const credential = requireString(body.credential, "credential");
-    const nickname = optionalString(body.nickname);
-    if (!nickname) return this.auth.googleSignIn(credential);
-    if (nickname.length < 2 || nickname.length > 20) throw new BadRequestException("Il nickname deve avere da 2 a 20 caratteri");
-    const privacyVersion = requireString(body.privacyVersion, "privacyVersion");
-    if (privacyVersion.length > 20) throw new BadRequestException("privacyVersion non valida");
-    return this.auth.googleSignIn(credential, { nickname, privacyVersion });
+  async google(@Body() body: GoogleBody): Promise<AuthTokens | GoogleProfileNeeded | GoogleLinkNeeded> {
+    const credential = requireString(body.credential, "credential", TOKEN_MAX);
+    const password = optionalString(body.password, LIMITS.passwordMax);
+    if (password) return this.auth.googleSignIn(credential, { link: { password, privacyVersion: requirePrivacyVersion(body.privacyVersion) } });
+    if (optionalString(body.nickname) === undefined) return this.auth.googleSignIn(credential);
+    return this.auth.googleSignIn(credential, {
+      profile: { nickname: normalizeNickname(body.nickname), privacyVersion: requirePrivacyVersion(body.privacyVersion) },
+    });
   }
 
   @Post("refresh")
   @Throttle(CREDENTIALS_LIMIT)
   @HttpCode(200)
   async refresh(@Body() body: RefreshBody): Promise<AuthTokens> {
-    return this.auth.refresh(requireString(body.refreshToken, "refreshToken"));
+    return this.auth.refresh(requireString(body.refreshToken, "refreshToken", TOKEN_MAX));
   }
 }

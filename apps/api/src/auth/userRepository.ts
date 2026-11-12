@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import pg from "pg";
+import { FACTS_BELONG_TO_PLAYERS } from "../db/factsBelongToPlayers.js";
 
 export interface PlayerRow {
   id: string;
@@ -57,7 +58,17 @@ CREATE UNIQUE INDEX IF NOT EXISTS players_google_sub_key ON players (google_sub)
 
 ALTER TABLE players
 ALTER COLUMN password_hash DROP NOT NULL;
-`;
+
+-- One nickname per player, whatever the case: the check before the INSERT alone let two
+-- registrations at the same moment take the same name. Skipped while duplicates exist (a development
+-- database), so the API still starts; production had none when it was added (2026-11-12).
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM players GROUP BY LOWER(nickname) HAVING count(*) > 1) THEN
+    CREATE UNIQUE INDEX IF NOT EXISTS players_nickname_lower_key ON players (LOWER(nickname));
+  END IF;
+END $$;
+${FACTS_BELONG_TO_PLAYERS}`;
 
 @Injectable()
 export class UserRepository {
@@ -154,7 +165,8 @@ export class UserRepository {
     return rows[0]!;
   }
 
-  async updateProfile(id: string, nickname: string, email: string, avatarId: string, introSeen?: boolean): Promise<PlayerRow> {
+  /** The updated player, or null when the account no longer exists. */
+  async updateProfile(id: string, nickname: string, email: string, avatarId: string, introSeen?: boolean): Promise<PlayerRow | null> {
     await this.init();
 
     const { rows } = await this.pool.query<PlayerRow>(
@@ -170,11 +182,7 @@ export class UserRepository {
       [id, nickname, email, avatarId, introSeen ?? null],
     );
 
-    if (!rows[0]) {
-      throw new Error("Utente non trovato");
-    }
-
-    return rows[0];
+    return rows[0] ?? null;
   }
 
   async findByGoogleSub(sub: string): Promise<PlayerRow | null> {
@@ -192,16 +200,16 @@ export class UserRepository {
     return rows[0] ?? null;
   }
 
-  /** Links a Google account to an existing player (same verified email). */
-  async linkGoogle(id: string, sub: string): Promise<PlayerRow> {
+  /** Links a Google account to an existing player, who confirmed with the password and accepted the notice. */
+  async linkGoogle(id: string, sub: string, privacyVersion: string): Promise<PlayerRow> {
     await this.init();
 
     const { rows } = await this.pool.query<PlayerRow>(
-      `UPDATE players SET google_sub = $2 WHERE id = $1
+      `UPDATE players SET google_sub = $2, privacy_version = $3, privacy_accepted_at = now() WHERE id = $1
        RETURNING id, nickname, email, password_hash,
               avatar_id, intro_seen, security_question,
               security_answer_hash, google_sub, created_at`,
-      [id, sub],
+      [id, sub, privacyVersion],
     );
 
     if (!rows[0]) throw new Error("Utente non trovato");
