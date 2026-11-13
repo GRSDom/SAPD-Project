@@ -120,6 +120,21 @@ Day to day:
 
 Once steps 1 to 3 are done, send: the region, the DNS name of the VM, the VM size actually created, any error or restriction the portal showed, and whether the subscription is "Azure for Students" or a free account. Do not send keys, tokens, passwords, the `.env.prod` or the SAS URL. If you install the Azure CLI on this Mac and run `az login` yourself, Claude can run read-only checks (`az vm list-skus`, `az vm show`, `az consumption`) on your request; creating or deleting resources stays a step you confirm.
 
+## Looking at the database (DBCode, psql)
+
+The database listens only on the VM's loopback (`127.0.0.1:5432`): from a computer it is reached through an SSH tunnel, never directly.
+
+1. **A read-only account, once.** Run on the VM. The password is generated there and kept in a file only root can read:
+   ```
+   sudo sh /opt/sapd/deploy/create-readonly-db-user.sh
+   ```
+   `sapd_lettura` can read every table (now and future ones) and cannot change anything: its transactions are read-only by default, and it has no write grant. Use it for browsing. The main user stays for maintenance.
+2. **The password:** `ssh sapd@sapd-lucera.spaincentral.cloudapp.azure.com "sudo cat /etc/sapd/readonly-db.env"`. Never paste it in a chat or a file in the repository.
+3. **The tunnel:** `ssh -N -L 15432:127.0.0.1:5432 sapd@sapd-lucera.spaincentral.cloudapp.azure.com`, left open while you browse. Use the Azure name: the SSH key of the VM is known under it.
+4. **In DBCode:** a PostgreSQL connection to host `localhost`, port `15432`, database `sapd`, user `sapd_lettura`. DBCode can also open the tunnel itself: SSH host `sapd-lucera.spaincentral.cloudapp.azure.com`, user `sapd`, your key, database host `127.0.0.1:5432`.
+
+The `players` table holds password hashes and security-answer hashes: they are not passwords, but treat screenshots and exports of it as personal data.
+
 ## Updating and rolling back
 
 - Update: merge to `main`; the VM picks it up by itself (step 6), or run `ssh ... "/opt/sapd/deploy/deploy.sh <new commit hash>"`.

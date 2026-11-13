@@ -2,12 +2,17 @@
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d
 # It reuses docker-compose.yml (same services, same Dockerfiles, same volume) and changes only what
 # differs in production: images come from the registry instead of being built on the server,
-# nothing but Caddy is published, Caddy terminates TLS, and the database is dumped every night.
+# nothing but Caddy is published to the internet, Caddy terminates TLS, and the database is dumped every night.
 # Needs Docker Compose 2.24.4 or later (the `!reset` tags).
 services:
   db:
     restart: always
-    ports: !reset []
+    # Only on the VM's own loopback, never on the internet (the Azure firewall allows 22, 80 and 443):
+    # it lets the team look at the data through an SSH tunnel at a fixed address (docs/deploy/azure.md,
+    # "Looking at the database"). Without it the database had no port at all and a tunnel had to aim
+    # at the container's Docker address, which changes when the container is recreated.
+    ports: !override
+      - "127.0.0.1:5432:5432"
 
   api:
     image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER in .env.prod}/sapd-api:${IMAGE_TAG:-latest}
