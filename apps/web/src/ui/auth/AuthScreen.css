@@ -284,11 +284,16 @@
   margin-bottom: 6px;
 }
 
+/* Good news in green, in the same box as the errors: in the alert colour it read as a failure. */
 .auth-body-container .auth-success {
-  color: var(--alert);
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  border-radius: 10px;
+  color: #166534;
   font-size: 14px;
-  margin: 8px 0;
   font-weight: 600;
+  margin: 8px 0;
+  padding: 10px 14px;
 }
 
 .auth-body-container .forgot-password-container {

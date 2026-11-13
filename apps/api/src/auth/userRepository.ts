@@ -69,7 +69,22 @@ BEGIN
     CREATE UNIQUE INDEX IF NOT EXISTS players_nickname_lower_key ON players (LOWER(nickname));
   END IF;
 END $$;
-${FACTS_BELONG_TO_PLAYERS}`;
+${FACTS_BELONG_TO_PLAYERS}
+
+-- Password reset by email (ADR 0012): only the SHA-256 of each token is kept, so a copy of the
+-- database cannot reset anyone's password; a token is used once and expires (expires_at).
+CREATE TABLE IF NOT EXISTS password_resets (
+  token_hash  text        PRIMARY KEY,
+  player_id   text        NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  expires_at  timestamptz NOT NULL,
+  used_at     timestamptz
+);
+
+CREATE INDEX IF NOT EXISTS password_resets_player ON password_resets (player_id, created_at);
+
+-- The security question is no longer asked at registration (ADR 0012); old accounts keep theirs.
+`;
 
 @Injectable()
 export class UserRepository {
@@ -145,8 +160,8 @@ export class UserRepository {
     nickname: string,
     email: string,
     passwordHash: string,
-    securityQuestion: string,
-    securityAnswerHash: string,
+    securityQuestion: string | null,
+    securityAnswerHash: string | null,
     privacyVersion: string,
   ): Promise<PlayerRow> {
     await this.init();
@@ -232,6 +247,35 @@ export class UserRepository {
     );
 
     return rows[0]!;
+  }
+
+  /** Keeps the hash of a new reset token for the player. */
+  async createPasswordReset(playerId: string, tokenHash: string, expiresAt: Date): Promise<void> {
+    await this.init();
+    await this.pool.query("INSERT INTO password_resets (token_hash, player_id, expires_at) VALUES ($1, $2, $3)", [tokenHash, playerId, expiresAt]);
+  }
+
+  /** When the player last asked for a reset email, to send at most one every few minutes. */
+  async lastPasswordResetAt(playerId: string): Promise<Date | null> {
+    await this.init();
+    const { rows } = await this.pool.query<{ at: Date | null }>("SELECT max(created_at) AS at FROM password_resets WHERE player_id = $1", [playerId]);
+    return rows[0]?.at ?? null;
+  }
+
+  /**
+   * Uses a reset token: the player it belongs to when it is unused and not expired, otherwise null.
+   * One statement marks it used, so the same link cannot change the password twice; then every
+   * other token of the player is dropped (an older email must not work any more either).
+   */
+  async consumePasswordReset(tokenHash: string): Promise<string | null> {
+    await this.init();
+    const { rows } = await this.pool.query<{ player_id: string }>(
+      "UPDATE password_resets SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING player_id",
+      [tokenHash],
+    );
+    const playerId = rows[0]?.player_id ?? null;
+    if (playerId) await this.pool.query("DELETE FROM password_resets WHERE player_id = $1 AND token_hash <> $2", [playerId, tokenHash]);
+    return playerId;
   }
 
   async updatePassword(id: string, newHash: string): Promise<void> {

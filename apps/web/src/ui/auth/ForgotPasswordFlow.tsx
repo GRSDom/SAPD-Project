@@ -1,101 +1,37 @@
-import { useEffect, useState } from "react";
-import { apiGetSecurityQuestion, apiResetPasswordWithQuestion, apiVerifySecurityAnswer } from "../../auth/authClient";
-import { Feedback, Field, FieldError, SubmitButton, useSubmission } from "./formParts";
-import { PASSWORD_HELP, passwordProblem } from "./passwordRules";
+import { apiForgotPassword } from "../../auth/authClient";
+import { Feedback, Field, SubmitButton, useSubmission } from "./formParts";
 
 interface Props {
   readonly email: string;
   readonly onEmail: (email: string) => void;
-  /** The password was changed: back to the login form. */
-  readonly onDone: () => void;
+  /** An account created before the email reset, recovered with its security question. */
+  readonly onSecurityQuestion: () => void;
 }
 
-/** Back to the login after the success message has been read. */
-const DONE_DELAY_MS = 2500;
-
-/** Password reset in three steps: the email, the answer to the security question, the new password. */
-export function ForgotPasswordFlow({ email, onEmail, onDone }: Props) {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const { state, loading, handle, errorFor } = useSubmission();
-
-  useEffect(() => {
-    if (state.status !== "success") return;
-    const t = setTimeout(onDone, DONE_DELAY_MS);
-    return () => clearTimeout(t);
-  }, [state.status, onDone]);
+/**
+ * Password reset by email (ADR 0012): the player types the address and gets a link that works for 30
+ * minutes. The answer is the same whether the address has an account or not, so the form cannot be
+ * used to find out who plays.
+ */
+export function ForgotPasswordFlow({ email, onEmail, onSecurityQuestion }: Props) {
+  const { state, loading, handle } = useSubmission();
 
   const submit = handle(async () => {
-    if (step === 1) {
-      setQuestion((await apiGetSecurityQuestion(email)).securityQuestion);
-      setStep(2);
-    } else if (step === 2) {
-      await apiVerifySecurityAnswer(email, answer);
-      setStep(3);
-    } else {
-      if (password !== confirm) throw new FieldError("confirm", "Le password non coincidono");
-      const problem = passwordProblem(password, "La nuova password");
-      if (problem) throw new FieldError("password", problem);
-      await apiResetPasswordWithQuestion(email, answer, password);
-      return "Password modificata con successo! Accedi ora.";
-    }
+    await apiForgotPassword(email);
+    return "Se esiste un account con questa email, ti abbiamo mandato un link per scegliere la nuova password. Vale 30 minuti: controlla anche lo spam.";
   });
 
   return (
     <form onSubmit={submit}>
-      {step === 1 && (
-        <Field label="Email" type="email" placeholder="nome@esempio.it" autoComplete="email" required disabled={loading} value={email} onValue={onEmail} />
-      )}
-
-      {step === 2 && (
-        <Field
-          label="La tua risposta"
-          hint={
-            <p className="auth-question">
-              Domanda: <em>{question}</em>
-            </p>
-          }
-          type="text"
-          required
-          disabled={loading}
-          value={answer}
-          onValue={setAnswer}
-        />
-      )}
-
-      {step === 3 && (
-        <>
-          <Field
-            label="Nuova password"
-            type="password"
-            help={PASSWORD_HELP}
-            error={errorFor("password")}
-            autoComplete="new-password"
-            required
-            minLength={8}
-            disabled={loading}
-            value={password}
-            onValue={setPassword}
-          />
-          <Field
-            label="Ripeti la nuova password"
-            type="password"
-            error={errorFor("confirm")}
-            autoComplete="new-password"
-            required
-            minLength={8}
-            disabled={loading}
-            value={confirm}
-            onValue={setConfirm}
-          />
-        </>
-      )}
-
+      <p className="auth-notice">Scrivi l'email del tuo account: ti mandiamo un link per scegliere una nuova password.</p>
+      <Field label="Email" type="email" placeholder="nome@esempio.it" autoComplete="email" required disabled={loading} value={email} onValue={onEmail} />
       <Feedback state={state} />
-      <SubmitButton loading={loading}>{step === 1 ? "Avanti" : step === 2 ? "Verifica Risposta" : "Salva Nuova Password"}</SubmitButton>
+      <SubmitButton loading={loading}>{state.status === "success" ? "Invia di nuovo" : "Mandami il link"}</SubmitButton>
+      <div className="forgot-password-container">
+        <button type="button" className="forgot-link" onClick={onSecurityQuestion}>
+          Hai un account con la domanda segreta? Rispondi a quella
+        </button>
+      </div>
     </form>
   );
 }

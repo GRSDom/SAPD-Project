@@ -4,6 +4,8 @@ import { AuthService } from "./auth.service.js";
 import { UserRepository } from "./userRepository.js";
 import { USER_REPOSITORY } from "./auth.tokens.js";
 import { GOOGLE_VERIFIER, googleTokenVerifier } from "./googleIdentity.js";
+import { APP_URL } from "./auth.service.js";
+import { acsMailer, consoleMailer, MAILER } from "../mail/mailer.js";
 import { FactsModule } from "../sync/facts.module.js";
 
 /**
@@ -33,6 +35,23 @@ import { FactsModule } from "../sync/facts.module.js";
         const clientId = process.env["GOOGLE_CLIENT_ID"];
         return clientId ? googleTokenVerifier(clientId) : null;
       },
+    },
+    {
+      // Email (ADR 0012): Azure Communication Services when configured. Without it, development prints
+      // the messages on the console and production answers 503 to a reset request.
+      provide: MAILER,
+      useFactory: () => {
+        const connection = process.env["MAIL_CONNECTION_STRING"];
+        const sender = process.env["MAIL_SENDER"];
+        if (connection && sender) return acsMailer(connection, sender);
+        return process.env["NODE_ENV"] === "production" ? null : consoleMailer;
+      },
+    },
+    {
+      // Where the links in the emails point. From configuration only: an address taken from the
+      // request's Host header would let anyone send reset links that lead to their own site.
+      provide: APP_URL,
+      useFactory: () => (process.env["APP_URL"] ?? "http://localhost:5173").replace(/\/+$/, ""),
     },
   ],
   exports: [USER_REPOSITORY],

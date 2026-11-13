@@ -81,6 +81,12 @@ Per ogni luogo, nell'ordine del giro, controlla quattro cose:
 - [ ] Accedi con il tuo account su un secondo telefono (o sul computer): passaporto e punti devono essere gli stessi.
 - [ ] Timbra un luogo sul primo telefono, poi chiudi e riapri l'app sul secondo: il timbro deve comparire.
 
+## Password dimenticata
+
+- [ ] Esci, tocca «Hai dimenticato la password?», scrivi la tua email: entro un paio di minuti arriva l'email «ArtDex · reimposta la password» (guarda anche nello spam e annota se ci è finita).
+- [ ] Apri il link dal telefono: compare «Nuova password». Scegline una, poi accedi con quella.
+- [ ] Apri di nuovo lo stesso link: deve dire che non è valido.
+
 ## Con più giocatori (solo dopo la PR #60)
 
 - [ ] Ognuno si registra, accetta l'informativa e salta o segue il tutorial.

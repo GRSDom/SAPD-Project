@@ -71,7 +71,7 @@ describe("AuthService.register", () => {
       },
     } as unknown as UserRepository;
     const service = new AuthService(users, new InMemoryFactRepository());
-    await service.register("Nuovo", "nuovo@example.com", "Password1", "Colore?", "blu", "2026-11-11");
+    await service.register("Nuovo", "nuovo@example.com", "Password1", null, "2026-11-11");
     expect(created[0]?.at(-1)).toBe("2026-11-11");
   });
 });
@@ -222,5 +222,94 @@ describe("AuthService.updateProfile", () => {
     row.nickname = "CambiatoAltrove";
     await service.updateProfile("me", { avatarId: "storico" });
     expect(row).toMatchObject({ nickname: "CambiatoAltrove", email: "me@example.com", avatar_id: "storico" });
+  });
+});
+
+describe("AuthService password reset by email (ADR 0012)", () => {
+  async function setupReset(passwordHash: string | null = "hash") {
+    const resets: { tokenHash: string; playerId: string; createdAt: Date; expiresAt: Date; usedAt?: Date }[] = [];
+    const passwords = new Map<string, string>();
+    const row = { id: "me", email: "me@example.com", password_hash: passwordHash } as PlayerRow;
+    const users = {
+      findByEmail: (email: string) => Promise.resolve(email === row.email ? row : null),
+      lastPasswordResetAt: (id: string) =>
+        Promise.resolve(
+          resets
+            .filter((r) => r.playerId === id)
+            .map((r) => r.createdAt)
+            .sort((a, b) => b.getTime() - a.getTime())[0] ?? null,
+        ),
+      createPasswordReset: (playerId: string, tokenHash: string, expiresAt: Date) => {
+        resets.push({ tokenHash, playerId, createdAt: new Date(), expiresAt });
+        return Promise.resolve();
+      },
+      consumePasswordReset: (tokenHash: string) => {
+        const r = resets.find((x) => x.tokenHash === tokenHash && !x.usedAt && x.expiresAt.getTime() > Date.now());
+        if (!r) return Promise.resolve(null);
+        r.usedAt = new Date();
+        return Promise.resolve(r.playerId);
+      },
+      updatePassword: (id: string, hash: string) => {
+        passwords.set(id, hash);
+        return Promise.resolve();
+      },
+    } as unknown as UserRepository;
+    const sent: { to: string; subject: string; text: string }[] = [];
+    const mailer = {
+      send: (m: { to: string; subject: string; text: string }) => {
+        sent.push(m);
+        return Promise.resolve();
+      },
+    };
+    const service = new AuthService(users, new InMemoryFactRepository(), null, mailer, "https://game.example");
+    return { service, sent, resets, passwords };
+  }
+  const linkToken = (text: string) => /\?reset=([A-Za-z0-9_-]+)/.exec(text)?.[1] ?? "";
+
+  it("sends a link to a known address and nothing to an unknown one, with the same answer", async () => {
+    const { service, sent } = await setupReset();
+    await expect(service.requestPasswordReset("nobody@example.com")).resolves.toBeUndefined();
+    expect(sent).toEqual([]);
+    await expect(service.requestPasswordReset("me@example.com")).resolves.toBeUndefined();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.to).toBe("me@example.com");
+    expect(sent[0]?.text).toContain("https://game.example/?reset=");
+  });
+
+  it("keeps only the hash of the token, and the link sets the password once", async () => {
+    const { service, sent, resets, passwords } = await setupReset();
+    await service.requestPasswordReset("me@example.com");
+    const token = linkToken(sent[0]!.text);
+    expect(token.length).toBeGreaterThanOrEqual(40);
+    expect(resets[0]?.tokenHash).not.toContain(token);
+    await service.resetPassword(token, "Nuova123");
+    expect(await bcrypt.compare("Nuova123", passwords.get("me")!)).toBe(true);
+    await expect(service.resetPassword(token, "Altra1234")).rejects.toThrow(/non è valido o è scaduto/);
+  });
+
+  it("refuses an expired link", async () => {
+    const { service, sent, resets } = await setupReset();
+    await service.requestPasswordReset("me@example.com");
+    resets[0]!.expiresAt = new Date(Date.now() - 1000);
+    await expect(service.resetPassword(linkToken(sent[0]!.text), "Nuova123")).rejects.toThrow(/scaduto/);
+  });
+
+  it("sends at most one email every few minutes to the same account", async () => {
+    const { service, sent } = await setupReset();
+    await service.requestPasswordReset("me@example.com");
+    await service.requestPasswordReset("me@example.com");
+    expect(sent).toHaveLength(1);
+  });
+
+  it("tells a Google-only account how to sign in instead of sending a link", async () => {
+    const { service, sent } = await setupReset(null);
+    await service.requestPasswordReset("me@example.com");
+    expect(sent[0]?.text).toContain("Continua con Google");
+    expect(sent[0]?.text).not.toContain("?reset=");
+  });
+
+  it("answers 503 when no email service is configured", async () => {
+    const service = new AuthService({} as UserRepository, new InMemoryFactRepository(), null, null);
+    await expect(service.requestPasswordReset("me@example.com")).rejects.toThrow(/non è attivo/);
   });
 });

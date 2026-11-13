@@ -3,6 +3,8 @@ import "./AuthScreen.css";
 import logoSvg from "../../assets/logo.svg";
 import { apiGoogleSignIn, type Player } from "../../auth/authClient";
 import { ForgotPasswordFlow } from "./ForgotPasswordFlow";
+import { ResetPasswordForm } from "./ResetPasswordForm";
+import { SecurityQuestionFlow } from "./SecurityQuestionFlow";
 import { GoogleLinkForm } from "./GoogleLinkForm";
 import { GoogleProfileForm } from "./GoogleProfileForm";
 import { GoogleSignIn } from "./GoogleSignIn";
@@ -13,14 +15,20 @@ interface AuthScreenProps {
   readonly onContinue: (player: Player) => void;
   /** Why the player is here again, for example an expired session. */
   readonly notice?: string | undefined;
+  /** The token of a reset link the page was opened with (ADR 0012): the screen starts on the new password. */
+  readonly resetToken?: string | undefined;
+  /** The password was changed with the reset link. */
+  readonly onResetDone?: () => void;
 }
 
-type Mode = "login" | "register" | "forgot" | "google" | "google-link";
+type Mode = "login" | "register" | "forgot" | "forgot-question" | "reset" | "google" | "google-link";
 
 const TITLES: Record<Mode, string> = {
   login: "Bentornato",
   register: "Crea un profilo",
-  forgot: "Recupero Password",
+  forgot: "Recupera la password",
+  "forgot-question": "Domanda segreta",
+  reset: "Nuova password",
   google: "Benvenuto",
   "google-link": "Collega Google",
 };
@@ -32,9 +40,9 @@ const SPLASH_MS = 1200;
  * The first screen: the logo, then a sheet with the login, registration or password reset form.
  * Each form keeps its own fields; only the email is shared, so switching form does not lose it.
  */
-export function AuthScreen({ onContinue, notice }: AuthScreenProps) {
+export function AuthScreen({ onContinue, notice, resetToken, onResetDone }: AuthScreenProps) {
   const [showForm, setShowForm] = useState(false);
-  const [mode, setMode] = useState<Mode>("login");
+  const [mode, setMode] = useState<Mode>(resetToken ? "reset" : "login");
   const [email, setEmail] = useState("");
   // A first Google sign-in waiting for the nickname and the consent (ADR 0011).
   const [googleProfile, setGoogleProfile] = useState<{ credential: string; suggestedNickname: string }>();
@@ -97,7 +105,18 @@ export function AuthScreen({ onContinue, notice }: AuthScreenProps) {
         )}
         {mode === "login" && <LoginForm email={email} onEmail={setEmail} onLoggedIn={onContinue} />}
         {mode === "register" && <RegisterForm email={email} onEmail={setEmail} onRegistered={onContinue} />}
-        {mode === "forgot" && <ForgotPasswordFlow email={email} onEmail={setEmail} onDone={backToLogin} />}
+        {mode === "forgot" && <ForgotPasswordFlow email={email} onEmail={setEmail} onSecurityQuestion={() => setMode("forgot-question")} />}
+        {mode === "forgot-question" && <SecurityQuestionFlow email={email} onEmail={setEmail} onDone={backToLogin} />}
+        {mode === "reset" && resetToken && (
+          <ResetPasswordForm
+            token={resetToken}
+            onDone={() => {
+              setMode("login");
+              onResetDone?.();
+            }}
+            onNewLink={() => setMode("forgot")}
+          />
+        )}
 
         {mode === "login" && (
           <div className="forgot-password-container">
@@ -126,7 +145,7 @@ export function AuthScreen({ onContinue, notice }: AuthScreenProps) {
             </>
           )}
 
-          {(mode === "forgot" || mode === "google" || mode === "google-link") && (
+          {(mode === "forgot" || mode === "forgot-question" || mode === "reset" || mode === "google" || mode === "google-link") && (
             <button type="button" className="toggle-view__back" onClick={backToLogin}>
               Torna al Login
             </button>
