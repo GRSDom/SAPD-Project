@@ -84,7 +84,9 @@ export function MonumentSheet({
           )}
 
           {hasQuiz ? (
-            stamped ? (
+            // [DEV ONLY] Skip stamp requirement so quiz can be tested without visiting the POI.
+            // Comment out the `import.meta.env.DEV ||` part when done testing.
+            (import.meta.env.DEV || stamped) ? (
               canTakeQuiz ? (
                 <button className="btn btn--ghost" type="button" onClick={onQuiz}>
                   {quiz.status === "open" && quiz.questions.length < perWeek

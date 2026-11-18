@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { optionOrder, QUIZ_POINTS, type Poi, type Question } from "@sapd/game-core";
 import { useDialog } from "./useDialog";
 
@@ -25,12 +25,43 @@ export function QuizRunner({ poi, playerId, questions: offered, onAnswer, onClos
 
   useDialog(panel, onClose);
 
-  const pick = (i: number) => {
-    if (!question || choice !== undefined) return;
-    setChoice(i);
-    if (i === question.answer) setRight((n) => n + 1);
-    onAnswer(question, i);
-  };
+  const pick = useCallback(
+    (i: number) => {
+      if (!question || choice !== undefined) return;
+      setChoice(i);
+      if (i === question.answer) setRight((n) => n + 1);
+      onAnswer(question, i);
+    },
+    [question, choice, onAnswer],
+  );
+
+  // Keyboard navigation: ArrowRight / Enter advance to the next question after answering;
+  // number keys 1–4 select an option by its displayed position.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (finished) return;
+
+      // Advance to the next question (or summary) after answering.
+      if (choice !== undefined && (e.key === "ArrowRight" || e.key === "Enter")) {
+        e.preventDefault();
+        setIndex((n) => n + 1);
+        setChoice(undefined);
+        return;
+      }
+
+      // Pick an option by keyboard number (1-based, matching displayed order).
+      if (choice === undefined && question) {
+        const ordered = optionOrder(playerId, question);
+        const num = parseInt(e.key, 10);
+        if (num >= 1 && num <= ordered.length) {
+          e.preventDefault();
+          pick(ordered[num - 1]!);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [choice, finished, question, playerId, pick]);
 
   return (
     <div className="backdrop" onClick={onClose}>
