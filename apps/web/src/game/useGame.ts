@@ -134,6 +134,89 @@ export function useGame(playerId: string): GameState {
     setHeading(degrees);
   }, []);
 
+  // Keyboard navigation: move player position across Lucera using Arrow keys (Shift + Arrow for faster movement).
+  useEffect(() => {
+    const BASE_STEP_LAT = 0.00012; // ~13 metres
+    const BASE_STEP_LON = 0.00015; // ~13 metres at Lucera latitude
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      // Don't intercept when user is typing in form inputs or taking a quiz
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (document.querySelector(".quiz")) return;
+
+      let dLat = 0;
+      let dLon = 0;
+      let newHeading: number | undefined;
+
+      switch (e.key) {
+        case "ArrowUp":
+          dLat = BASE_STEP_LAT;
+          newHeading = 0;
+          break;
+        case "ArrowDown":
+          dLat = -BASE_STEP_LAT;
+          newHeading = 180;
+          break;
+        case "ArrowLeft":
+          dLon = -BASE_STEP_LON;
+          newHeading = 270;
+          break;
+        case "ArrowRight":
+          dLon = BASE_STEP_LON;
+          newHeading = 90;
+          break;
+        default:
+          return;
+      }
+
+      e.preventDefault();
+
+      // Faster sprint with Shift key (5x step)
+      const multiplier = e.shiftKey ? 5 : 1;
+      dLat *= multiplier;
+      dLon *= multiplier;
+
+      // Start at Piazza Duomo (Lucera centre) if no fix is available yet
+      const current = fixRef.current ?? {
+        lat: luceraPois[0]?.geofence.center.lat ?? 41.5079,
+        lon: luceraPois[0]?.geofence.center.lon ?? 15.3346,
+      };
+
+      const newFix: LocationFix = {
+        lat: current.lat + dLat,
+        lon: current.lon + dLon,
+        accuracyMeters: 5,
+        heading: newHeading,
+      };
+
+      signalLostRef.current = false;
+      setLocationError(undefined);
+      fixRef.current = newFix;
+      setFix(newFix);
+
+      if (newHeading !== undefined) {
+        showHeading(newHeading);
+      }
+
+      const nextInside = new Set(
+        luceraPois.filter((p) => isInsideGeofence(newFix, p.geofence)).map((p) => p.id),
+      );
+      setInsideIds(nextInside);
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showHeading]);
+
   const startLocation = useCallback(() => {
     void browserHeading.enable().then(setCompassOn);
     compassRef.current = undefined;
