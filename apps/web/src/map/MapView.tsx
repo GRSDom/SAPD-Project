@@ -254,9 +254,14 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
 
   useEffect(() => {
     const m = map.current;
-    if (!m || following) return;
-    m.easeTo({ pitch: flat ? 0 : TILT_DEGREES, duration: 300 });
-  }, [flat, following]);
+    if (!m) return;
+    m.easeTo({
+      pitch: flat ? 0 : TILT_DEGREES,
+      zoom: flat ? FLAT_ZOOM : FOLLOW_ZOOM,
+      padding: followPadding(flat),
+      duration: 350,
+    });
+  }, [flat]);
 
   const handleRecenter = () => {
     setFollowing(true);

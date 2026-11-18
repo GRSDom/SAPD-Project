@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { completesLoop, type Question } from "@sapd/game-core";
 import type { Player } from "./auth/authClient";
 import { useGame } from "./game/useGame";
@@ -65,6 +65,28 @@ export function App({ player, onLogout, onAccountDeleted, onUpdatePlayer }: AppP
         ? "Alcune azioni non sono ancora state inviate: restano su questo telefono e partono al prossimo accesso."
         : undefined;
   const modalOpen = !!openPoi || !!quizPoi || !!tutorial.step || cityKey.stage !== "none";
+
+  // Keyboard shortcut: toggle 2D/3D view with the "2" key on desktop when looking at the map
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (tab === "map" && !modalOpen && e.key === "2") {
+        e.preventDefault();
+        setFlat((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [tab, modalOpen]);
 
   const stamp = (poiId: string) => {
     const poi = game.pois.find((p) => p.id === poiId);
