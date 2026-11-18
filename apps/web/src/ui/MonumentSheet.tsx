@@ -15,6 +15,7 @@ interface Props {
   readonly quiz: QuizState;
   readonly meters: number | undefined;
   readonly canStamp: boolean;
+  readonly canQuiz: boolean;
   readonly uncertain: boolean;
   readonly signalLost: boolean;
   readonly accuracyMeters?: number | undefined;
@@ -32,6 +33,7 @@ export function MonumentSheet({
   quiz,
   meters,
   canStamp,
+  canQuiz,
   uncertain,
   signalLost,
   accuracyMeters,
@@ -43,7 +45,7 @@ export function MonumentSheet({
   const radius = poi.geofence.radiusMeters;
   const hasQuiz = (content?.quiz.length ?? 0) > 0;
 
-  const canTakeQuiz = quiz.status === "open";
+  const canTakeQuiz = quiz.status === "open" && canQuiz;
   const perWeek = Math.min(QUIZ_QUESTIONS_PER_WEEK, content?.quiz.length ?? 0);
   // Counted on the questions answered so far, like the quiz itself, not on the whole pool of the place.
   const soFar = result && result.answered > 0 ? ` · esatte finora ${result.correct} su ${result.answered}` : "";
@@ -84,15 +86,30 @@ export function MonumentSheet({
           )}
 
           {hasQuiz ? (
-            // [DEV ONLY] Skip stamp requirement so quiz can be tested without visiting the POI.
-            // Comment out the `import.meta.env.DEV ||` part when done testing.
-            (import.meta.env.DEV || stamped) ? (
-              canTakeQuiz ? (
-                <button className="btn btn--ghost" type="button" onClick={onQuiz}>
-                  {quiz.status === "open" && quiz.questions.length < perWeek
-                    ? `Continua il quiz · ${quiz.questions.length} ${quiz.questions.length === 1 ? "domanda rimasta" : "domande rimaste"}`
-                    : `Quiz della settimana · ${perWeek} ${perWeek === 1 ? "domanda" : "domande"}${soFar}`}
-                </button>
+            stamped ? (
+              quiz.status === "open" ? (
+                <>
+                  <button
+                    className="btn btn--ghost"
+                    type="button"
+                    disabled={!canTakeQuiz}
+                    aria-describedby={!canTakeQuiz ? "quiz-help" : undefined}
+                    onClick={onQuiz}
+                  >
+                    {quiz.questions.length < perWeek
+                      ? "Continua il quiz · " + quiz.questions.length + (quiz.questions.length === 1 ? " domanda rimasta" : " domande rimaste")
+                      : "Quiz della settimana · " + perWeek + (perWeek === 1 ? " domanda" : " domande") + soFar}
+                  </button>
+                  {!canTakeQuiz && (
+                    <p id="quiz-help" className="help">
+                      {signalLost
+                        ? "Segnale GPS perso: attendi che torni per fare il quiz."
+                        : uncertain
+                          ? "Posizione GPS poco precisa" + (accuracyMeters !== undefined ? " (±" + Math.round(accuracyMeters) + " m)" : "") + ": attendi un segnale migliore per fare il quiz."
+                          : "Per fare il quiz devi essere dentro il cerchio di " + radius + " m" + (meters !== undefined ? ": ora sei a " + Math.round(meters) + " m" : "") + "."}
+                    </p>
+                  )}
+                </>
               ) : (
                 <div style={{ marginTop: "16px", textAlign: "center" }}>
                   <button className="btn btn--ghost" type="button" disabled style={{ opacity: 0.5, cursor: "not-allowed" }}>

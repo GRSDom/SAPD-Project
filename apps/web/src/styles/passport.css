@@ -50,6 +50,10 @@
   gap: 10px;
 }
 
+.cards > li {
+  display: flex;
+}
+
 .card {
   width: 100%;
   text-align: left;
@@ -62,6 +66,7 @@
   cursor: pointer;
   display: flex;
   flex-direction: column;
+  height: 100%;
   min-height: 44px;
 }
 
@@ -69,8 +74,13 @@
   border: 2px solid var(--ink);
 }
 
-.card__photo {
-  height: 96px;
+.card .card__photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  height: auto;
+  object-fit: cover;
+  flex-shrink: 0;
+  display: block;
 }
 
 .card__name {

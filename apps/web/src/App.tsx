@@ -99,6 +99,7 @@ export function App({ player, onLogout, onAccountDeleted, onUpdatePlayer }: AppP
   };
 
   const openQuiz = (poiId: string) => {
+    if (!game.canQuiz(poiId)) return;
     const quiz = game.quizFor(poiId);
     setQuizRun(quiz.status === "open" ? quiz.questions : []);
     setQuizId(poiId);
@@ -226,6 +227,7 @@ export function App({ player, onLogout, onAccountDeleted, onUpdatePlayer }: AppP
           quiz={game.quizFor(openPoi.id)}
           meters={game.metersTo(openPoi.id)}
           canStamp={game.canStamp(openPoi.id)}
+          canQuiz={game.canQuiz(openPoi.id)}
           uncertain={game.uncertain}
           signalLost={game.signalLost}
           accuracyMeters={game.accuracyMeters}

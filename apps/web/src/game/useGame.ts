@@ -91,6 +91,7 @@ export interface GameState {
   readonly monthly: Score;
   /** This week's quiz of a place for this player: the questions left, or locked until Monday (ADR 0010). */
   readonly quizFor: (poiId: string) => QuizState;
+  readonly canQuiz: (poiId: string) => boolean;
   readonly next: { readonly poi: Poi; readonly meters: number } | undefined;
   readonly metersTo: (poiId: string) => number | undefined;
   readonly canStamp: (poiId: string) => boolean;
@@ -134,6 +135,8 @@ export function useGame(playerId: string): GameState {
     setHeading(degrees);
   }, []);
 
+  // [DEV ONLY] Keyboard navigation disabled for production:
+  /*
   // Keyboard navigation: move player position across Lucera using Arrow keys (Shift + Arrow for faster movement).
   useEffect(() => {
     const BASE_STEP_LAT = 0.00012; // ~13 metres
@@ -217,6 +220,7 @@ export function useGame(playerId: string): GameState {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [showHeading]);
 
+  */
   const startLocation = useCallback(() => {
     void browserHeading.enable().then(setCompassOn);
     compassRef.current = undefined;
@@ -396,6 +400,16 @@ export function useGame(playerId: string): GameState {
     },
     [loaded, fix, progress, signalLost],
   );
+  const canQuiz = useCallback(
+    (poiId: string) => {
+      const poi = luceraPois.find((p) => p.id === poiId);
+      if (!poi || !progress.stamped.has(poiId) || !loaded || signalLost) return false;
+      if (quizFor(poiId).status !== "open") return false;
+      return !!fix && isUsableFix(fix) && isInsideGeofence(fix, poi.geofence);
+    },
+    [loaded, fix, progress, signalLost, quizFor],
+  );
+
 
   const stamp = useCallback(
     (poiId: string) => {
@@ -455,6 +469,7 @@ export function useGame(playerId: string): GameState {
       total,
       monthly,
       quizFor,
+      canQuiz,
       next,
       metersTo,
       canStamp,
@@ -483,6 +498,7 @@ export function useGame(playerId: string): GameState {
       total,
       monthly,
       quizFor,
+      canQuiz,
       next,
       metersTo,
       canStamp,
