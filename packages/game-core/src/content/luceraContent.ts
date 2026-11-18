@@ -348,6 +348,25 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("mosaici", "Mosaici Di San Giusto", "Autore locale", "Pubblico dominio", undefined, "mosaici.png"),
   }),
+  draft({
+    poiId: "santa-caterina",
+    subtitle: "Centro Storico",
+    story:
+      "Incastonata nel cuore del centro storico di Lucera e dominata dall'antica chiesa omonima, Piazza Santa Caterina è da secoli uno degli angoli più raccolti e suggestivi della città vecchia. Luogo di incontro quotidiano tra vicoli storici e palazzi d'epoca, la piazza è stata oggetto di un importante intervento di riqualificazione urbana per valorizzarne la pavimentazione, l'illuminazione e il decoro. Nel 2026 il sindaco Giuseppe Pitta l'ha ufficialmente reinaugurata, restituendo a cittadini ed esploratori un salotto urbano rinnovato, accogliente e pienamente vivibile.",
+    quiz: [
+      q("santa-caterina", 1, "Chi ha reinaugurato Piazza Santa Caterina nel 2026 dopo i lavori di riqualificazione?", ["Il sindaco Giuseppe Pitta", "Federico II di Svevia", "Carlo I d'Angiò"], 0, "Nel 2026 il sindaco Giuseppe Pitta ha ufficialmente reinaugurato la piazza rinnovata."),
+      q("santa-caterina", 2, "In quale anno si è svolta la cerimonia di reinaugurazione di Piazza Santa Caterina?", ["Nel 1932", "Nel 2026", "Nel 1871"], 1, "La piazza è stata restituita alla città dopo i lavori di restyling proprio nel 2026."),
+      q("santa-caterina", 3, "In quale zona di Lucera si trova Piazza Santa Caterina?", ["Nel cuore del centro storico", "Sul colle Albano accanto alla Fortezza", "Lungo il torrente Celone"], 0, "È una delle piazzette più caratteristiche incastonate nel tessuto antico del centro storico."),
+      q("santa-caterina", 4, "Quale edificio religioso storico si affaccia sulla piazza dandole il nome?", ["La Basilica di San Giusto", "La Chiesa di Santa Caterina", "Il Santuario di San Francesco"], 1, "La piazza prende il nome dall'antica Chiesa di Santa Caterina che vi si affaccia."),
+      q("santa-caterina", 5, "Qual era l'obiettivo principale degli interventi conclusi con la riapertura del 2026?", ["Valorizzare pavimentazione, illuminazione e arredo urbano", "Costruire un grande stadio moderno", "Trasformarla in una fortificazione militare"], 0, "La riqualificazione ha puntato a rinnovare pavimentazione, luci e spazi pedonali nel rispetto del contesto storico."),
+      q("santa-caterina", 6, "Che ruolo ha sempre svolto Piazza Santa Caterina nella vita del quartiere?", ["Un raccolto punto di ritrovo tra i vicoli della città vecchia", "Il porto mercantile della città", "La polveriera principale del castello"], 0, "Da sempre rappresenta un luogo intimo di socialità e passaggio per i residenti del centro."),
+      q("santa-caterina", 7, "Cosa caratterizza l'architettura che circonda Piazza Santa Caterina?", ["Palazzi d'epoca, scorci raccolti e vicoli storici", "Grattacieli contemporanei in vetro e acciaio", "Mura ciclopiche dell'età del ferro"], 0, "La piazza è abbracciata da edifici storici e tipiche stradine del centro antico lucerino."),
+      q("santa-caterina", 8, "Perché la reinaugurazione del 2026 è stata significativa per la comunità lucerina?", ["Perché ha restituito alla cittadinanza uno spazio storico rinnovato e vivibile", "Perché ha segnato la fondazione della colonia romana", "Perché vi fu firmato un trattato internazionale"], 0, "L'intervento ha ridato nuova luce e piena fruibilità a uno degli angoli più amati del centro storico."),
+      q("santa-caterina", 9, "Cosa rende speciale questa tappa durante l'esplorazione a piedi di Lucera?", ["Il connubio tra l'atmosfera storica dei vicoli e il decoro dello spazio rinnovato", "La vista diretta sul mare Adriatico", "La presenza di una funivia panoramica"], 0, "Permette di respirare l'autenticità del centro storico valorizzato dal restyling urbano."),
+      q("santa-caterina", 10, "Qual è il modo migliore per apprezzare Piazza Santa Caterina durante la visita?", ["Soffermarsi a osservare la facciata della chiesa, i palazzi storici e la nuova illuminazione", "Attraversarla di corsa senza guardarsi intorno", "Cercarvi i resti delle gradinate dell'anfiteatro romano"], 0, "Merita una sosta per ammirare l'armonia tra gli edifici storici e il nuovo arredo urbano."),
+    ],
+    photo: commons("santa-caterina", "Piazza Santa Caterina", "Autore locale", "Pubblico dominio", undefined, "santa-caterina.png"),
+  }),
 ];
 
 const byPoi = new Map(luceraContent.map((c) => [c.poiId, c]));
