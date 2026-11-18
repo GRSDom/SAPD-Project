@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { completesLoop, type Question } from "@sapd/game-core";
 import type { Player } from "./auth/authClient";
 import { useGame } from "./game/useGame";
@@ -66,6 +66,22 @@ export function App({ player, onLogout, onAccountDeleted, onUpdatePlayer }: AppP
         : undefined;
   const modalOpen = !!openPoi || !!quizPoi || !!tutorial.step || cityKey.stage !== "none";
 
+  // Keyboard shortcut: toggle 2D/3D view with the "2" key on desktop when looking at the map
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) {
+        return;
+      }
+      if (tab === "map" && !modalOpen && e.key === "2") {
+        e.preventDefault();
+        setFlat((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [tab, modalOpen]);
+
   const stamp = (poiId: string) => {
     const poi = game.pois.find((p) => p.id === poiId);
     // Read before the stamp: whether this one completes the loop (game-core rule, once).
@@ -77,6 +93,7 @@ export function App({ player, onLogout, onAccountDeleted, onUpdatePlayer }: AppP
   };
 
   const openQuiz = (poiId: string) => {
+    if (!game.canQuiz(poiId)) return;
     const quiz = game.quizFor(poiId);
     setQuizRun(quiz.status === "open" ? quiz.questions : []);
     setQuizId(poiId);
@@ -204,6 +221,7 @@ export function App({ player, onLogout, onAccountDeleted, onUpdatePlayer }: AppP
           quiz={game.quizFor(openPoi.id)}
           meters={game.metersTo(openPoi.id)}
           canStamp={game.canStamp(openPoi.id)}
+          canQuiz={game.canQuiz(openPoi.id)}
           uncertain={game.uncertain}
           signalLost={game.signalLost}
           accuracyMeters={game.accuracyMeters}

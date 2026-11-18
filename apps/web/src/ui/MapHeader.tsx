@@ -28,8 +28,15 @@ export function MapHeader({ player, sync, saveError, flat, onToggleFlat, onProfi
         <span>{player.nickname}</span>
       </button>
 
-      <button className="chip chip--round btn-2d" type="button" aria-pressed={flat} aria-label="Vista dall'alto" onClick={onToggleFlat}>
-        2D
+      <button
+        className="chip chip--round btn-2d"
+        type="button"
+        aria-pressed={flat}
+        aria-label={flat ? "Passa alla vista prospettica (3D)" : "Passa alla vista dall'alto (2D)"}
+        title={flat ? "Passa alla vista 3D" : "Passa alla vista 2D"}
+        onClick={onToggleFlat}
+      >
+        {flat ? "3D" : "2D"}
       </button>
 
       {sync.status === "offline" ? (

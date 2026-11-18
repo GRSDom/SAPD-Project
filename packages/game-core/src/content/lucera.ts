@@ -33,6 +33,13 @@ export const luceraPois: readonly Poi[] = [
   poi("piazza-san-giacomo", "Piazza San Giacomo", 41.508245, 15.339162),
   poi("piazza-del-carmine", "Piazza del Carmine", 41.509718, 15.335966),
   poi("piazza-ruggero-bonghi", "Piazza Ruggero Bonghi", 41.507084, 15.332757),
+  poi("mosaici", "Mosaici Di San Giusto", 41.513163, 15.330569),
+  poi("santa-caterina", "Piazza Santa Caterina", 41.506599, 15.337519),
+  poi("sfasani", "Casa natale di San Francesco Antonio Fasani", 41.510550, 15.335837),
+  poi("piazza-della-repubblica", "Piazza Della Reppublica", 41.507370, 15.333243),
+  poi("san-domenico", "Chiesa di San Domenico", 41.508931, 15.332609),
+  poi("madonna-della-pieta", "Chiesa Madonna della Pietà", 41.504835, 15.332506),
+  poi("opera-san-giuseppe", "Opera San Giuseppe", 41.508210, 15.328317),
 ];
 
 /** Every POI of the game, in the order the demo walks them (about 8.4 km in a straight line). */
@@ -47,12 +54,19 @@ export const luceraCentreLoop: readonly string[] = [
   "porta-foggia",
   "museo-fiorelli",
   "biblioteca-comunale",
+  "mosaici",
   "terme-romane",
   "piazza-san-giacomo",
   "piazza-del-carmine",
   "piazza-ruggero-bonghi",
   "fortezza",
   "anfiteatro",
+  "santa-caterina",
+  "sfasani",
+  "piazza-della-repubblica",
+  "san-domenico",
+  "madonna-della-pieta",
+  "opera-san-giuseppe",
 ];
 
 const byId = new Map(luceraPois.map((p) => [p.id, p]));

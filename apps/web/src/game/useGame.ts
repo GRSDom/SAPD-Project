@@ -91,6 +91,7 @@ export interface GameState {
   readonly monthly: Score;
   /** This week's quiz of a place for this player: the questions left, or locked until Monday (ADR 0010). */
   readonly quizFor: (poiId: string) => QuizState;
+  readonly canQuiz: (poiId: string) => boolean;
   readonly next: { readonly poi: Poi; readonly meters: number } | undefined;
   readonly metersTo: (poiId: string) => number | undefined;
   readonly canStamp: (poiId: string) => boolean;
@@ -134,6 +135,92 @@ export function useGame(playerId: string): GameState {
     setHeading(degrees);
   }, []);
 
+  // [DEV ONLY] Keyboard navigation disabled for production:
+  /*
+  // Keyboard navigation: move player position across Lucera using Arrow keys (Shift + Arrow for faster movement).
+  useEffect(() => {
+    const BASE_STEP_LAT = 0.00012; // ~13 metres
+    const BASE_STEP_LON = 0.00015; // ~13 metres at Lucera latitude
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      // Don't intercept when user is typing in form inputs or taking a quiz
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (document.querySelector(".quiz")) return;
+
+      let dLat = 0;
+      let dLon = 0;
+      let newHeading: number | undefined;
+
+      switch (e.key) {
+        case "ArrowUp":
+          dLat = BASE_STEP_LAT;
+          newHeading = 0;
+          break;
+        case "ArrowDown":
+          dLat = -BASE_STEP_LAT;
+          newHeading = 180;
+          break;
+        case "ArrowLeft":
+          dLon = -BASE_STEP_LON;
+          newHeading = 270;
+          break;
+        case "ArrowRight":
+          dLon = BASE_STEP_LON;
+          newHeading = 90;
+          break;
+        default:
+          return;
+      }
+
+      e.preventDefault();
+
+      // Faster sprint with Shift key (5x step)
+      const multiplier = e.shiftKey ? 5 : 1;
+      dLat *= multiplier;
+      dLon *= multiplier;
+
+      // Start at Piazza Duomo (Lucera centre) if no fix is available yet
+      const current = fixRef.current ?? {
+        lat: luceraPois[0]?.geofence.center.lat ?? 41.5079,
+        lon: luceraPois[0]?.geofence.center.lon ?? 15.3346,
+      };
+
+      const newFix: LocationFix = {
+        lat: current.lat + dLat,
+        lon: current.lon + dLon,
+        accuracyMeters: 5,
+        heading: newHeading,
+      };
+
+      signalLostRef.current = false;
+      setLocationError(undefined);
+      fixRef.current = newFix;
+      setFix(newFix);
+
+      if (newHeading !== undefined) {
+        showHeading(newHeading);
+      }
+
+      const nextInside = new Set(
+        luceraPois.filter((p) => isInsideGeofence(newFix, p.geofence)).map((p) => p.id),
+      );
+      setInsideIds(nextInside);
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showHeading]);
+
+  */
   const startLocation = useCallback(() => {
     void browserHeading.enable().then(setCompassOn);
     compassRef.current = undefined;
@@ -313,6 +400,15 @@ export function useGame(playerId: string): GameState {
     },
     [loaded, fix, progress, signalLost],
   );
+  const canQuiz = useCallback(
+    (poiId: string) => {
+      const poi = luceraPois.find((p) => p.id === poiId);
+      if (!poi || !progress.stamped.has(poiId) || !loaded || signalLost) return false;
+      if (quizFor(poiId).status !== "open") return false;
+      return !!fix && isUsableFix(fix) && isInsideGeofence(fix, poi.geofence);
+    },
+    [loaded, fix, progress, signalLost, quizFor],
+  );
 
   const stamp = useCallback(
     (poiId: string) => {
@@ -372,6 +468,7 @@ export function useGame(playerId: string): GameState {
       total,
       monthly,
       quizFor,
+      canQuiz,
       next,
       metersTo,
       canStamp,
@@ -400,6 +497,7 @@ export function useGame(playerId: string): GameState {
       total,
       monthly,
       quizFor,
+      canQuiz,
       next,
       metersTo,
       canStamp,

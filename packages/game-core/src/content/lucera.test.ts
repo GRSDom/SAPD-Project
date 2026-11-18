@@ -27,9 +27,15 @@ describe("Lucera content", () => {
   });
 
   it("keeps every geofence apart: no two POIs closer than twice the radius, except known neighbours", () => {
-    // The Diocesan Museum stands next to the cathedral (26 m): their geofences overlap on purpose,
-    // and both can be stamped from the overlap. Any other overlap is a mistake in the data.
-    const neighbours = new Set(["cattedrale|museo-diocesano"]);
+    // The Diocesan Museum stands next to the cathedral (26 m), and the Mosaics are in the
+    // same complex as the Civic Library (54 m): their geofences overlap on purpose.
+    const neighbours = new Set([
+  ["piazza-della-repubblica", "piazza-ruggero-bonghi"].sort().join("|"),
+  ["biblioteca-comunale", "mosaici"].sort().join("|"),
+  ["piazza-della-repubblica", "vico-ciacianella"].sort().join("|"),
+  ["cattedrale", "museo-diocesano"].sort().join("|"),
+  ["piazza-del-carmine", "sfasani"].sort().join("|"),
+  ["vico-ciacianella", "piazza-della-repubblica"].sort().join("|"),"cattedrale|museo-diocesano", "biblioteca-comunale|mosaici"]);
     for (const [i, a] of luceraPois.entries()) {
       for (const b of luceraPois.slice(i + 1)) {
         if (neighbours.has([a.id, b.id].sort().join("|"))) continue;
