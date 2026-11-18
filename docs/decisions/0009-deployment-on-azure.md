@@ -59,3 +59,17 @@ The Azure DNS name always carries the region (`sapd-lucera.spaincentral.cloudapp
 - **For players.** A new address is a new origin for the browser. Installing from it means a new app, a new login and a new local store. The progress comes back from the server (ADR 0005 amendment of 2026-11-11), except for facts that were never sent.
 - **Renewal.** The free year ends in November 2027. Renew the domain, or switch `CANONICAL_HOST` back to the Azure name.
 
+
+## Amendment 2026-11-13: the database on the VM's loopback, and a read-only account
+
+**Context.** The team wanted to browse the production data with DBCode. In production the database had no port at all. Only an SSH tunnel to the container's Docker address worked, and that address changes when the container is recreated.
+
+**Decision.**
+- `docker-compose.prod.yml` publishes PostgreSQL on `127.0.0.1:5432` of the VM only. The Azure firewall still allows only 22, 80 and 443, so the database is reachable only through an SSH tunnel, at a fixed address.
+- `deploy/create-readonly-db-user.sh` creates `sapd_lettura`, once, on the VM:
+  - it has `SELECT` on every table, present and future;
+  - its transactions are read-only by default;
+  - its password is generated on the VM and kept in `/etc/sapd/readonly-db.env` (root, mode 600), never printed.
+- Browsing uses that account. The main user is kept for maintenance. The runbook (docs/deploy/azure.md, "Looking at the database") has the tunnel and the DBCode settings.
+
+**Consequences.** Recreating the `db` container to apply the port takes a few seconds of downtime for the API. The account can read password and security-answer hashes and emails: screenshots and exports of `players` are personal data.
