@@ -329,6 +329,25 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("anfiteatro", "Anfiteatro Romano", "Autore locale", "Pubblico dominio", undefined, "anfiteatro.jpg"),
   }),
+  draft({
+    poiId: "mosaici",
+    subtitle: "Ex Convento del SS. Salvatore",
+    story:
+      "Negli anni Novanta, durante i lavori per la diga sul torrente Celone a pochi chilometri da Lucera, emerse per caso uno straordinario complesso paleocristiano del V secolo d.C., sorto su un'antica villa rustica romana. Il sito custodiva circa 500 metri quadri di mosaici policromi e una rarissima 'chiesa doppia' con battistero circolare, abbandonata alla fine del VII secolo. Dal dicembre 2018 l'intero tappeto musivo, intreccio di motivi adriatici, greci e nordafricani, è visitabile negli orti dell'Ex Convento del SS. Salvatore.",
+    quiz: [
+      q("mosaici", 1, "A quale epoca risale il grande pavimento musivo della basilica di San Giusto?", ["XIII secolo (epoca federiciana)", "V secolo d.C. (epoca paleocristiana)", "II secolo a.C. (epoca repubblicana)"], 1, "Il ciclo musivo principale risale al V secolo d.C., in piena età paleocristiana."),
+      q("mosaici", 2, "In che modo vennero scoperti i Mosaici di San Giusto negli anni Novanta?", ["Durante gli scavi per la costruzione della diga sul torrente Celone", "Sotto il pavimento della Cattedrale di Lucera", "Durante il restauro dell'Anfiteatro romano"], 0, "Furono rinvenuti nella valle del Celone proprio grazie ai lavori per la diga."),
+      q("mosaici", 3, "Dove sono conservati ed esposti oggi al pubblico i mosaici a Lucera?", ["Nei sotterranei del Castello", "Dentro il Museo Civico Fiorelli", "Negli orti dell'Ex Convento del SS. Salvatore"], 2, "Dal dicembre 2018 sono musealizzati in un padiglione dedicato negli orti dell'Ex Convento del SS. Salvatore."),
+      q("mosaici", 4, "Quanto è grande complessivamente il tappeto musivo recuperato?", ["Circa 500 metri quadri", "Circa 40 metri quadri", "Oltre 3.000 metri quadri"], 0, "Ricopriva per intero la basilica con un'estensione di circa 500 m²."),
+      q("mosaici", 5, "Cosa sorgeva sul sito prima della costruzione della basilica cristiana?", ["Un tempio dedicato ad Apollo", "Una villa rustica romana con impianti per la produzione del vino", "Un accampamento militare medievale"], 1, "La basilica nacque su un'ampia villa romana dotata di torchio, vasche e magazzini."),
+      q("mosaici", 6, "Quale rarissima particolarità architettonica caratterizzava il complesso di San Giusto?", ["Era interamente scavato nel tufo", "Aveva una cupola rivestita d'oro", "Era una 'chiesa doppia' con due basiliche affiancate e battistero circolare"], 2, "L'aggiunta di una chiesa gemella tra V e VI secolo lo rese un rarissimo esempio di chiesa doppia."),
+      q("mosaici", 7, "Quali motivi decorativi dominano la navata centrale del mosaico?", ["Cerchi concentrici e spirali di tradizione adriatica e greca", "Scene di battaglie navali", "Ritratti di imperatori romani"], 0, "La navata centrale presenta raffinati giochi geometrici di cerchi concentrici e spirali."),
+      q("mosaici", 8, "Quali simboli e geometrie caratterizzano invece le navate laterali?", ["Solo iscrizioni in latino", "Rombi, nodi, losanghe e croci greche con echi nordafricani", "Mosaici monocromi bianchi"], 1, "Le navate laterali fondono motivi geometrici e croci greche di ispirazione nordafricana."),
+      q("mosaici", 9, "A partire da quale periodo il complesso di San Giusto andò incontro al declino e all'abbandono?", ["Dalla fine del VII secolo d.C.", "Dopo il terremoto del 1980", "Nel XV secolo"], 0, "Il sito conobbe un progressivo degrado dalla fine del VII secolo d.C., venendo poi sigillato dal fango."),
+      q("mosaici", 10, "In quale anno il padiglione espositivo a Lucera è stato aperto al pubblico?", ["Nel 1995", "Nel dicembre 2018", "Nel 2005"], 1, "Dopo vent'anni dal ritrovamento, i mosaici sono stati aperti al pubblico il 15 dicembre 2018."),
+    ],
+    photo: commons("mosaici", "Mosaici Di San Giusto", "Autore locale", "Pubblico dominio", undefined, "mosaici.png"),
+  }),
 ];
 
 const byPoi = new Map(luceraContent.map((c) => [c.poiId, c]));

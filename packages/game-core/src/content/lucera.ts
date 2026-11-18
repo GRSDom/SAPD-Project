@@ -33,6 +33,7 @@ export const luceraPois: readonly Poi[] = [
   poi("piazza-san-giacomo", "Piazza San Giacomo", 41.508245, 15.339162),
   poi("piazza-del-carmine", "Piazza del Carmine", 41.509718, 15.335966),
   poi("piazza-ruggero-bonghi", "Piazza Ruggero Bonghi", 41.507084, 15.332757),
+  poi("mosaici", "Mosaici Di San Giusto", 41.513163, 15.330569),
 ];
 
 /** Every POI of the game, in the order the demo walks them (about 8.4 km in a straight line). */
@@ -47,6 +48,7 @@ export const luceraCentreLoop: readonly string[] = [
   "porta-foggia",
   "museo-fiorelli",
   "biblioteca-comunale",
+  "mosaici",
   "terme-romane",
   "piazza-san-giacomo",
   "piazza-del-carmine",
