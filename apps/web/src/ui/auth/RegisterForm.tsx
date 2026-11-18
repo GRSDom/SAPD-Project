@@ -11,11 +11,9 @@ interface Props {
   readonly onRegistered: (player: Player) => void;
 }
 
-/** A new account: nickname, email, the security question used to reset the password, and the password. */
+/** A new account: nickname, email (also how the password is recovered, ADR 0012), password and consent. */
 export function RegisterForm({ email, onEmail, onRegistered }: Props) {
   const [nickname, setNickname] = useState("");
-  const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState("");
   const [password, setPassword] = useState("");
   const [consent, setConsent] = useState(false);
   const { state, loading, handle, errorFor } = useSubmission();
@@ -23,9 +21,8 @@ export function RegisterForm({ email, onEmail, onRegistered }: Props) {
   const submit = handle(async () => {
     const problem = passwordProblem(password);
     if (problem) throw new FieldError("password", problem);
-    if (!question.trim() || !answer.trim()) throw new Error("Inserisci una domanda e una risposta segreta valide");
     if (!consent) throw new FieldError("consent", "Per giocare devi accettare l'informativa sulla privacy");
-    const tokens = await apiRegister(nickname, email, password, question, answer, PRIVACY_VERSION);
+    const tokens = await apiRegister(nickname, email, password, PRIVACY_VERSION);
     onRegistered(tokens.player);
   });
 
@@ -38,20 +35,21 @@ export function RegisterForm({ email, onEmail, onRegistered }: Props) {
         autoComplete="nickname"
         required
         minLength={2}
+        maxLength={20}
         disabled={loading}
         value={nickname}
         onValue={setNickname}
       />
-      <Field label="Email" type="email" placeholder="nome@esempio.it" autoComplete="email" required disabled={loading} value={email} onValue={onEmail} />
-      <Field label="Domanda segreta" type="text" placeholder="es. In che città sei nato?" required disabled={loading} value={question} onValue={setQuestion} />
       <Field
-        label="Risposta segreta"
-        help="Serve per recuperare la password. Maiuscole e spazi all'inizio o alla fine non contano."
-        type="text"
+        label="Email"
+        type="email"
+        placeholder="nome@esempio.it"
+        help="Serve per recuperare la password: ti mandiamo un link."
+        autoComplete="email"
         required
         disabled={loading}
-        value={answer}
-        onValue={setAnswer}
+        value={email}
+        onValue={onEmail}
       />
       <Field
         label="Password"

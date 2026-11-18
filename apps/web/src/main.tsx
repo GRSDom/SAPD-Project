@@ -14,11 +14,26 @@ import "./styles/index.css";
 const loadApp = () => import("./App");
 const App = lazy(() => loadApp().then((m) => ({ default: m.App })));
 
+/**
+ * The reset email links to `/?reset=<token>` (ADR 0012). The token is read once and taken out of the
+ * address bar and the history, so it is not left on screen, in a bookmark or in a shared link.
+ */
+function takeResetToken(): string | undefined {
+  const url = new URL(window.location.href);
+  const token = url.searchParams.get("reset") ?? undefined;
+  if (token) {
+    url.searchParams.delete("reset");
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  }
+  return token;
+}
+
 function Root() {
   // null = session unknown (checking), undefined = not logged in, Player = logged in
   const [player, setPlayer] = useState<Player | null | undefined>(null);
   // Why the login is shown again, if there is something to say (expired session, deleted account).
   const [notice, setNotice] = useState<string>();
+  const [resetToken, setResetToken] = useState(takeResetToken);
 
   // The server refused the session (expired refresh token, deleted account): back to the login, saying why.
   useEffect(() => {
@@ -59,6 +74,27 @@ function Root() {
   useEffect(() => {
     if (player === undefined) void loadApp();
   }, [player]);
+
+  // Opened from a reset email: the new password first, whatever session this device has.
+  if (resetToken) {
+    return (
+      <AuthScreen
+        resetToken={resetToken}
+        onResetDone={() => {
+          // Back to the login with the new password, also if another session was open on this device.
+          clearTokens();
+          setPlayer(undefined);
+          setNotice("Password cambiata: accedi con la nuova password.");
+          setResetToken(undefined);
+        }}
+        onContinue={(p) => {
+          setResetToken(undefined);
+          setNotice(undefined);
+          setPlayer(p);
+        }}
+      />
+    );
+  }
 
   // Still checking stored tokens – show nothing (avoids flash).
   if (player === null) return null;

@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Optional,
   ServiceUnavailableException,
   UnauthorizedException,
 } from "@nestjs/common";
@@ -16,6 +17,25 @@ import { USER_REPOSITORY } from "./auth.tokens.js";
 import type { PlayerRow, UserRepository } from "./userRepository.js";
 import { GOOGLE_VERIFIER, type GoogleTokenVerifier } from "./googleIdentity.js";
 import { FACT_REPOSITORY, type FactRepository } from "../sync/factRepository.js";
+import { MAILER, type Mailer, type MailMessage } from "../mail/mailer.js";
+import { googleAccountEmail, resetEmail } from "../mail/messages.js";
+import { createHash, randomBytes } from "node:crypto";
+
+/** Injection token of the app's public address, used in the links of the emails. */
+export const APP_URL = "APP_URL";
+
+/** How long the link in a reset email works. */
+export const RESET_TOKEN_TTL_MS = 30 * 60_000;
+/** At most one reset email per account in this time, whatever the rate limit per address allows. */
+export const RESET_EMAIL_EVERY_MS = 2 * 60_000;
+
+const hashToken = (token: string) => createHash("sha256").update(token, "utf8").digest("hex");
+
+/** 32 random bytes for the link (base64url), and the hash the database keeps instead. */
+function randomToken(): { value: string; hash: string } {
+  const value = randomBytes(32).toString("base64url");
+  return { value, hash: hashToken(value) };
+}
 
 /** The fields of a PostgreSQL error that this service reads (unique-violation handling). */
 interface PgError {
@@ -106,15 +126,58 @@ export class AuthService {
     private readonly facts: FactRepository,
     @Inject(GOOGLE_VERIFIER)
     private readonly google: GoogleTokenVerifier | null = null,
+    /** Null when no email service is configured: the email reset then answers 503. */
+    @Optional()
+    @Inject(MAILER)
+    private readonly mailer: Mailer | null = null,
+    /** Where the links in the emails point: the app's public address, from configuration (APP_URL). */
+    @Optional()
+    @Inject(APP_URL)
+    private readonly appUrl: string = "http://localhost:5173",
   ) {}
+
+  /**
+   * Starts a password reset by email (ADR 0012). The answer is the same whether the email has an
+   * account or not, and the email is sent without waiting for it, so neither the answer nor its
+   * timing tells who plays. One email every RESET_EMAIL_EVERY_MS per account at most.
+   */
+  async requestPasswordReset(email: string): Promise<void> {
+    if (!this.mailer) throw new ServiceUnavailableException("Il recupero della password via email non è attivo");
+    const player = await this.users.findByEmail(email);
+    if (!player) return;
+    const last = await this.users.lastPasswordResetAt(player.id);
+    if (last && Date.now() - last.getTime() < RESET_EMAIL_EVERY_MS) return;
+
+    let message: MailMessage;
+    if (player.password_hash === null) {
+      // Nothing to reset: say how this account signs in. Recorded too, for the one-email-every-few-minutes rule.
+      await this.users.createPasswordReset(player.id, randomToken().hash, new Date());
+      message = googleAccountEmail(player.email, this.appUrl);
+    } else {
+      const token = randomToken();
+      await this.users.createPasswordReset(player.id, token.hash, new Date(Date.now() + RESET_TOKEN_TTL_MS));
+      message = resetEmail(player.email, `${this.appUrl}/?reset=${token.value}`);
+    }
+    // Not awaited: a slow mail service must not make a known address answer later than an unknown one.
+    this.mailer.send(message).catch((error: unknown) => {
+      console.error(`[mail] reset email not sent: ${error instanceof Error ? error.message : "unknown error"}`);
+    });
+  }
+
+  /** Sets a new password with the token of a reset email; the token works once and for RESET_TOKEN_TTL_MS. */
+  async resetPassword(token: string, newPass: string): Promise<void> {
+    const playerId = await this.users.consumePasswordReset(hashToken(token));
+    if (!playerId) throw new BadRequestException("Il link non è valido o è scaduto: chiedine uno nuovo");
+    await this.users.updatePassword(playerId, await bcrypt.hash(newPass, BCRYPT_ROUNDS));
+  }
 
   /** `privacyVersion` is the notice the player accepted; it is stored with the time of acceptance. */
   async register(
     nickname: string,
     email: string,
     password: string,
-    securityQuestion: string,
-    securityAnswer: string,
+    /** Only from clients older than the email reset (ADR 0012); new accounts recover by email. */
+    security: { readonly question: string; readonly answer: string } | null,
     privacyVersion: string,
   ): Promise<AuthTokens> {
     const emailExists = await this.users.emailExists(email);
@@ -129,12 +192,12 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
-    const securityAnswerHash = await bcrypt.hash(securityAnswer.trim().toLowerCase(), BCRYPT_ROUNDS);
+    const securityAnswerHash = security ? await bcrypt.hash(security.answer.trim().toLowerCase(), BCRYPT_ROUNDS) : null;
 
     const id = crypto.randomUUID();
 
     try {
-      const player = await this.users.create(id, nickname, email, passwordHash, securityQuestion.trim(), securityAnswerHash, privacyVersion);
+      const player = await this.users.create(id, nickname, email, passwordHash, security?.question.trim() ?? null, securityAnswerHash, privacyVersion);
 
       return tokensFor(player);
     } catch (error) {

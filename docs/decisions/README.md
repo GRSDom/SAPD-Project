@@ -15,3 +15,4 @@ One file per decision, numbered in order (`0001-short-title.md`), copied from [0
 | [0009](0009-deployment-on-azure.md) | Deployment on Azure with Docker | proposed |
 | [0010](0010-scores-quiz-attempts-and-ranking.md) | Scores, quiz attempts and the monthly ranking | proposed |
 | [0011](0011-sign-in-with-google.md) | Sign in with Google | proposed |
+| [0012](0012-password-reset-by-email.md) | Password reset by email | proposed |

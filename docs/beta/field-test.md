@@ -56,6 +56,12 @@ The table to fill in is in the Italian version.
 - The passport and the points must match on both phones (or on a phone and a computer).
 - A stamp made on the first phone must appear on the second after closing and reopening the app.
 
+## Forgotten password
+
+- Log out, tap "Hai dimenticato la password?" and type your email. Within a couple of minutes the email "ArtDex · reimposta la password" arrives; note whether it landed in spam.
+- Open the link on the phone: "Nuova password" appears. Set one, then log in with it.
+- Open the same link again: it must say the link is not valid.
+
 ## Several players (only after PR #60)
 
 - Each player registers, accepts the notice, and follows or skips the tutorial.

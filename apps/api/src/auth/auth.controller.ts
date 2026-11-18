@@ -11,8 +11,8 @@ interface RegisterBody {
   nickname: unknown;
   email: unknown;
   password: unknown;
-  securityQuestion: unknown;
-  securityAnswer: unknown;
+  securityQuestion?: unknown;
+  securityAnswer?: unknown;
   /** The version of the privacy notice the player accepted (ADR 0008). */
   privacyVersion: unknown;
 }
@@ -82,14 +82,16 @@ export class AuthController {
     const nickname = normalizeNickname(body.nickname);
     const email = requireEmail(body.email);
     const password = requireString(body.password, "password", LIMITS.passwordMax);
-    const securityQuestion = requireString(body.securityQuestion, "securityQuestion", LIMITS.securityQuestion);
-    const securityAnswer = requireString(body.securityAnswer, "securityAnswer", LIMITS.securityAnswer);
+    // New accounts recover the password by email (ADR 0012); clients older than that still send a
+    // security question, which is kept for them.
+    const question = optionalString(body.securityQuestion, LIMITS.securityQuestion);
+    const answer = optionalString(body.securityAnswer, LIMITS.securityAnswer);
     // No account without the accepted privacy notice: the client sends the version it showed.
     const privacyVersion = requirePrivacyVersion(body.privacyVersion);
 
     validatePassword(password);
 
-    return this.auth.register(nickname, email, password, securityQuestion, securityAnswer, privacyVersion);
+    return this.auth.register(nickname, email, password, question && answer ? { question, answer } : null, privacyVersion);
   }
 
   @Post("login")
@@ -128,6 +130,28 @@ export class AuthController {
 
     await this.auth.resetPasswordWithQuestion(email, securityAnswer, newPass);
 
+    return { success: true };
+  }
+
+  /** Sends a reset link to the email if it has an account; the answer never says whether it does (ADR 0012). */
+  @Post("forgot-password")
+  @Throttle(SENSITIVE_LIMIT)
+  @HttpCode(200)
+  async forgotPassword(@Body() body: { email: unknown }): Promise<{ success: boolean }> {
+    await this.auth.requestPasswordReset(requireEmail(body.email));
+    return { success: true };
+  }
+
+  /** Sets a new password with the token from the reset email. */
+  @Post("reset-password")
+  @Throttle(SENSITIVE_LIMIT)
+  @HttpCode(200)
+  async resetPassword(@Body() body: { token: unknown; newPass: unknown }): Promise<{ success: boolean }> {
+    const token = requireString(body.token, "token", 100);
+    if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) throw new BadRequestException("Il link non è valido o è scaduto: chiedine uno nuovo");
+    const newPass = requireString(body.newPass, "newPass", LIMITS.passwordMax);
+    validatePassword(newPass);
+    await this.auth.resetPassword(token, newPass);
     return { success: true };
   }
 

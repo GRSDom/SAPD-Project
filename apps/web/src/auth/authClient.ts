@@ -224,23 +224,8 @@ export function authedDelete(path: string): Promise<void> {
   return authed<void>("DELETE", path);
 }
 
-export async function apiRegister(
-  nickname: string,
-  email: string,
-  password: string,
-  securityQuestion: string,
-  securityAnswer: string,
-  privacyVersion: string,
-): Promise<AuthTokens> {
-  const t = (await apiCall("/auth/register", {
-    nickname,
-    email,
-    password,
-    securityQuestion,
-    securityAnswer,
-    privacyVersion,
-  })) as AuthTokens;
-
+export async function apiRegister(nickname: string, email: string, password: string, privacyVersion: string): Promise<AuthTokens> {
+  const t = (await apiCall("/auth/register", { nickname, email, password, privacyVersion })) as AuthTokens;
   saveTokens(t);
   return t;
 }
@@ -253,6 +238,16 @@ export async function apiLogin(email: string, password: string): Promise<AuthTok
 
   saveTokens(t);
   return t;
+}
+
+/** Asks for a reset link by email (ADR 0012). The answer is the same whether the address has an account or not. */
+export async function apiForgotPassword(email: string): Promise<void> {
+  await apiCall("/auth/forgot-password", { email });
+}
+
+/** Sets a new password with the token of the reset link. */
+export async function apiResetPassword(token: string, newPass: string): Promise<void> {
+  await apiCall("/auth/reset-password", { token, newPass });
 }
 
 export async function apiGetSecurityQuestion(email: string): Promise<{ securityQuestion: string }> {
