@@ -105,8 +105,14 @@ export function MonumentSheet({
                       {signalLost
                         ? "Segnale GPS perso: attendi che torni per fare il quiz."
                         : uncertain
-                          ? "Posizione GPS poco precisa" + (accuracyMeters !== undefined ? " (±" + Math.round(accuracyMeters) + " m)" : "") + ": attendi un segnale migliore per fare il quiz."
-                          : "Per fare il quiz devi essere dentro il cerchio di " + radius + " m" + (meters !== undefined ? ": ora sei a " + Math.round(meters) + " m" : "") + "."}
+                          ? "Posizione GPS poco precisa" +
+                            (accuracyMeters !== undefined ? " (±" + Math.round(accuracyMeters) + " m)" : "") +
+                            ": attendi un segnale migliore per fare il quiz."
+                          : "Per fare il quiz devi essere dentro il cerchio di " +
+                            radius +
+                            " m" +
+                            (meters !== undefined ? ": ora sei a " + Math.round(meters) + " m" : "") +
+                            "."}
                     </p>
                   )}
                 </>

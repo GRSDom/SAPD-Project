@@ -410,7 +410,6 @@ export function useGame(playerId: string): GameState {
     [loaded, fix, progress, signalLost, quizFor],
   );
 
-
   const stamp = useCallback(
     (poiId: string) => {
       if (progress.stamped.has(poiId)) return false;
