@@ -208,3 +208,24 @@ The amendment of 2026-11-09 kept the cached profile whenever the refresh failed,
 - `{ nickname, email }`, plus the password when the email changes, from the form.
 
 A test checks that an avatar saved on one device keeps a nickname changed on another.
+
+## Amendment 2026-11-23: open beta, with limits for groups, a nickname filter and a minimum age
+
+**Context.** The open beta invites people the team does not know, also in groups (a class on one Wi-Fi shares one address), and shows every nickname in a public ranking.
+
+**Decision.**
+- **Rate limits per address** (`rate-limits.ts`):
+  - login, registration, Google sign-in and refresh: 10 → **40 a minute**, so a group signing up together is not locked out (bcrypt keeps each attempt slow);
+  - email reset, password change, deletion, progress reset: 5 → **20 every 15 minutes** (the reset email has its own limit of one every 2 minutes per account);
+  - the old security question stays at **5 every 15 minutes** (`SECURITY_QUESTION_LIMIT`), because an answer is easier to guess than a password.
+- **Nickname filter.** `normalizeNickname` refuses names containing roots of insults, blasphemies and hate words (`isOffensive`). Before matching it normalizes:
+  - case and accents;
+  - digits read as letters (4 → a, 0 → o);
+  - spaces and symbols;
+  - repeated letters.
+
+  The roots are chosen not to hit ordinary words or surnames ("nazionale", "trapezio", "Porta Troia", Negro, Bocchino). A test checks them, together with every place name. It is a first filter, not moderation: `deploy/rename-player.sh` renames a player by hand.
+- **Minimum age 14.** In Italy a person under 14 cannot consent alone to this processing (GDPR art. 8, Codice privacy art. 2-quinquies), and the beta collects no parent's consent. The consent box reads "Ho almeno 14 anni, ho letto l'informativa…" at registration, at the first Google sign-in and when linking Google. The notice (version `2026-11-23`) says who can play, and that an account of a younger person is deleted.
+- **Bug reports.** Profile → "Segnala un problema" opens an email to the project contact. It has prompts and a technical line (browser, installed app or not, time) that the player sees and can delete. Nothing is sent by itself.
+
+**Consequences.** Group sign-ups work; offensive names are mostly stopped at the door and the rest can be fixed in a minute. A school activity with pupils under 14 needs a parent consent flow first.

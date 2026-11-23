@@ -25,7 +25,7 @@ export function GoogleLinkForm({ credential, email, onSignedIn, onForgot }: Prop
   const { state, loading, handle, errorFor } = useSubmission();
 
   const submit = handle(async () => {
-    if (!consent) throw new FieldError("consent", "Per collegare Google devi accettare l'informativa sulla privacy");
+    if (!consent) throw new FieldError("consent", "Per collegare Google devi avere almeno 14 anni e accettare l'informativa sulla privacy");
     const answer = await apiGoogleSignIn(credential, { password, privacyVersion: PRIVACY_VERSION });
     if (!("player" in answer)) throw new Error("Collegamento con Google non completato: riprova");
     onSignedIn(answer.player);

@@ -30,8 +30,8 @@ describe("Lucera content", () => {
     expect(positions.size).toBeGreaterThan(1);
   });
 
-  it("marks every item as unverified until the team checks it", () => {
-    for (const c of luceraContent) expect(c.verified).toBe(false);
+  it("ships only content the team has checked against its sources", () => {
+    for (const c of luceraContent) expect(c.verified).toBe(true);
   });
 
   it("gives every photo a licence, an author and a source", () => {

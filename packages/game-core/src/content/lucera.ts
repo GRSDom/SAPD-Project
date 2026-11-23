@@ -3,10 +3,9 @@ import type { Poi } from "../domain/poi.js";
 import { interpolateRoute } from "../domain/route.js";
 
 /**
- * Candidate points of interest of Lucera, taken from `docs/city/lucera/map-and-data.md`.
- * PROVISIONAL: coordinates come from OpenStreetMap (the museum from Wikidata) and sources
- * disagree by tens of metres; every geofence centre must be surveyed on site before release.
- * Stories and quizzes are not here: they have to be verified by the team first.
+ * The points of interest of Lucera, from `docs/city/lucera/map-and-data.md`. The coordinates started
+ * from OpenStreetMap (the museum from Wikidata) and every geofence centre was checked on site by
+ * the team before the open beta (2026-11-23). Stories and quizzes are in luceraContent.ts.
  */
 const radiusMeters = 50;
 const poi = (id: string, name: string, lat: number, lon: number): Poi => ({

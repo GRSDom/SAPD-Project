@@ -6,10 +6,10 @@ import { useDialog } from "./useDialog";
  * Version of the notice below. The registration sends it and the server stores it with the time of
  * acceptance (GDPR art. 7(1)); change it whenever the text changes in substance.
  */
-export const PRIVACY_VERSION = "2026-11-13";
+export const PRIVACY_VERSION = "2026-11-23";
 
-/** The address testers write to about their data. */
-const CONTACT = "d.grasso4@studenti.poliba.it";
+/** The address testers write to about their data, and with their bug reports. */
+export const CONTACT = "d.grasso4@studenti.poliba.it";
 /** The latest date the beta data are deleted. */
 const KEEP_UNTIL = "28/02/2027";
 
@@ -47,6 +47,12 @@ export function PrivacyNotice({ onClose }: { readonly onClose: () => void }) {
             2026/2027). Per qualsiasi richiesta sui tuoi dati: {CONTACT}.
           </p>
 
+          <h3>Chi può giocare</h3>
+          <p>
+            Chi ha almeno 14 anni. Sotto i 14 anni il consenso al trattamento dei dati deve darlo un genitore, e in questa beta non lo raccogliamo: chi ha meno
+            di 14 anni non può registrarsi. Se scopriamo un account di una persona più giovane, lo cancelliamo.
+          </p>
+
           <h3>Quali dati e perché</h3>
           <ul>
             <li>
@@ -65,7 +71,8 @@ export function PrivacyNotice({ onClose }: { readonly onClose: () => void }) {
               inviate né salvate.
             </li>
             <li>
-              <strong>Classifica</strong>: nickname, avatar e punti del mese sono visibili agli altri giocatori.
+              <strong>Classifica</strong>: nickname, avatar e punti del mese sono visibili agli altri giocatori. Un nickname offensivo può essere cambiato da
+              noi.
             </li>
             <li>
               <strong>Sul telefono</strong> restano i progressi e alcune preferenze (la scheda aperta, il tutorial già visto), nella memoria del browser.

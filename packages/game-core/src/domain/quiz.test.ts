@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { PoiContent, Question } from "./content.js";
 import type { ProgressFact } from "./progress.js";
-import { canAnswer, optionOrder, quizState, quizWeekStart, QUIZ_QUESTIONS_PER_WEEK, weeklyQuestions } from "./quiz.js";
+import { canAnswer, canTakeQuizHere, optionOrder, quizState, quizWeekStart, QUIZ_QUESTIONS_PER_WEEK, weeklyQuestions, type QuizState } from "./quiz.js";
+import type { Poi } from "./poi.js";
 
 const question = (n: number): Question => ({ id: `castle-${n}`, text: "?", options: ["a", "b", "c", "d"], answer: 0, explanation: "" });
 const pool = Array.from({ length: 10 }, (_, i) => question(i + 1));
@@ -115,5 +116,28 @@ describe("quizState", () => {
   it("says so when the place has no quiz", () => {
     expect(quizState("p1", [], undefined, now)).toEqual({ status: "none" });
     expect(quizState("p1", [], { ...content, quiz: [] }, now)).toEqual({ status: "none" });
+  });
+});
+
+describe("canTakeQuizHere (ADR 0010, amended 2026-11-23)", () => {
+  const place: Poi = { id: "castle", name: "Castle", geofence: { center: { lat: 41.5, lon: 15.33 }, radiusMeters: 50 } };
+  const open: QuizState = { status: "open", questions: [] };
+  const locked: QuizState = { status: "locked", nextAt: new Date("2026-11-30T00:00:00Z") };
+  const here = { lat: 41.5, lon: 15.33, accuracyMeters: 5 };
+  const farAway = { lat: 41.51, lon: 15.33, accuracyMeters: 5 }; // about 1.1 km north
+
+  it("opens the quiz on site, for a stamped place with questions left this week", () => {
+    expect(canTakeQuizHere(place, here, true, open)).toBe(true);
+  });
+
+  it("keeps it closed away from the place, without a fix, or with a vague one", () => {
+    expect(canTakeQuizHere(place, farAway, true, open)).toBe(false);
+    expect(canTakeQuizHere(place, undefined, true, open)).toBe(false);
+    expect(canTakeQuizHere(place, { ...here, accuracyMeters: 80 }, true, open)).toBe(false);
+  });
+
+  it("needs the stamp first, and a quiz still open this week", () => {
+    expect(canTakeQuizHere(place, here, false, open)).toBe(false);
+    expect(canTakeQuizHere(place, here, true, locked)).toBe(false);
   });
 });

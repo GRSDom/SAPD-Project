@@ -93,3 +93,15 @@ PR #53 grew the pool to ten questions per place and asked for a different rule: 
 **Consequences.**
 - Setting the phone back still opens the previous week's draw, at most two more questions per place.
 - Tests: `sync.test.ts` covers the drift margin, a phone one week ahead, the previous and older weeks, an old visit, and a deferred fact delivered when the server's clock catches up.
+
+## Amendment 2026-11-23: the quiz is taken on site
+
+**Context.** PR #76 made the weekly quiz of a place available only while the player stands inside its circle, the same condition as the stamp. The check was written in the React layer (`useGame.canQuiz`), which ADR 0002 keeps free of game rules.
+
+**Decision.**
+- `canTakeQuizHere(poi, fix, stamped, quiz)` in `quiz.ts` decides it. The place must be stamped, its quiz open this week, and the fix precise enough (`isUsableFix`) and inside the circle. `useGame` only adds the platform state: progress loaded, GPS signal not lost. Tests in `quiz.test.ts`.
+- Like the stamp, the rule is applied on the device only. Facts carry no position (ADR 0005), so the server cannot verify where an answer was given; it keeps enforcing the weekly draw and the dates (amendment of 2026-11-12).
+
+**Consequences.**
+- The quiz becomes a reason to go back to a place every week, which fits the brief: physically reaching a place unlocks its content.
+- A player who changed phone keeps the stamps restored from the server, but takes the quiz only on site.

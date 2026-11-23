@@ -4,13 +4,14 @@ import type { AuthTokens, GoogleLinkNeeded, GoogleProfileNeeded } from "./auth.t
 import { AuthService } from "./auth.service.js";
 import { CurrentPlayer, JwtAuthGuard, type AuthenticatedPlayer } from "./jwt-auth.guard.js";
 import { Throttle } from "@nestjs/throttler";
-import { CREDENTIALS_LIMIT, SENSITIVE_LIMIT } from "../rate-limits.js";
+import { CREDENTIALS_LIMIT, SECURITY_QUESTION_LIMIT, SENSITIVE_LIMIT } from "../rate-limits.js";
 import { LIMITS, normalizeNickname, optionalString, requireString, validateEmail, validatePassword } from "./validation.js";
 
 interface RegisterBody {
   nickname: unknown;
   email: unknown;
   password: unknown;
+  /** Sent by clients older than the email reset; ignored (ADR 0012). */
   securityQuestion?: unknown;
   securityAnswer?: unknown;
   /** The version of the privacy notice the player accepted (ADR 0008). */
@@ -82,16 +83,14 @@ export class AuthController {
     const nickname = normalizeNickname(body.nickname);
     const email = requireEmail(body.email);
     const password = requireString(body.password, "password", LIMITS.passwordMax);
-    // New accounts recover the password by email (ADR 0012); clients older than that still send a
-    // security question, which is kept for them.
-    const question = optionalString(body.securityQuestion, LIMITS.securityQuestion);
-    const answer = optionalString(body.securityAnswer, LIMITS.securityAnswer);
+    // New accounts recover the password by email only (ADR 0012): a security question sent by an old
+    // client is ignored, so no new account has one.
     // No account without the accepted privacy notice: the client sends the version it showed.
     const privacyVersion = requirePrivacyVersion(body.privacyVersion);
 
     validatePassword(password);
 
-    return this.auth.register(nickname, email, password, question && answer ? { question, answer } : null, privacyVersion);
+    return this.auth.register(nickname, email, password, privacyVersion);
   }
 
   @Post("login")
@@ -102,14 +101,14 @@ export class AuthController {
   }
 
   @Post("security-question")
-  @Throttle(SENSITIVE_LIMIT)
+  @Throttle(SECURITY_QUESTION_LIMIT)
   @HttpCode(200)
   async getSecurityQuestion(@Body() body: { email: unknown }): Promise<{ securityQuestion: string }> {
     return this.auth.getSecurityQuestion(requireEmail(body.email));
   }
 
   @Post("verify-security-answer")
-  @Throttle(SENSITIVE_LIMIT)
+  @Throttle(SECURITY_QUESTION_LIMIT)
   @HttpCode(200)
   async verifySecurityAnswer(@Body() body: { email: unknown; securityAnswer: unknown }): Promise<{ success: boolean }> {
     const email = requireEmail(body.email);
@@ -119,7 +118,7 @@ export class AuthController {
   }
 
   @Post("reset-password-question")
-  @Throttle(SENSITIVE_LIMIT)
+  @Throttle(SECURITY_QUESTION_LIMIT)
   @HttpCode(200)
   async resetPasswordWithQuestion(@Body() body: { email: unknown; securityAnswer: unknown; newPass: unknown }): Promise<{ success: boolean }> {
     const email = requireEmail(body.email);

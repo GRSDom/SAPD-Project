@@ -71,8 +71,10 @@ describe("AuthService.register", () => {
       },
     } as unknown as UserRepository;
     const service = new AuthService(users, new InMemoryFactRepository());
-    await service.register("Nuovo", "nuovo@example.com", "Password1", null, "2026-11-11");
+    await service.register("Nuovo", "nuovo@example.com", "Password1", "2026-11-11");
     expect(created[0]?.at(-1)).toBe("2026-11-11");
+    // No security question for new accounts: they recover the password by email (ADR 0012).
+    expect(created[0]?.slice(4, 6)).toEqual([null, null]);
   });
 });
 

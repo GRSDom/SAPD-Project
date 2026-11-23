@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   answerFact,
+  canTakeQuizHere,
   bearingBetween,
   chooseHeading,
   DEFAULT_EXIT_MARGIN_METERS,
@@ -135,23 +136,19 @@ export function useGame(playerId: string): GameState {
     setHeading(degrees);
   }, []);
 
-  // [DEV ONLY] Keyboard navigation disabled for production:
-  /*
-  // Keyboard navigation: move player position across Lucera using Arrow keys (Shift + Arrow for faster movement).
+  // Development only (npm run dev): move the player across Lucera with the arrow keys, Shift for longer
+  // steps, to try places without walking. The production build has no such code: Vite replaces
+  // import.meta.env.DEV with false and the minifier drops the branch, so the game there uses the real
+  // GPS only (PR #50). DevTools > Sensors still works as well (docs/development.md).
   useEffect(() => {
+    if (!import.meta.env.DEV) return;
     const BASE_STEP_LAT = 0.00012; // ~13 metres
     const BASE_STEP_LON = 0.00015; // ~13 metres at Lucera latitude
 
     const onKeyDown = (e: KeyboardEvent) => {
       // Don't intercept when user is typing in form inputs or taking a quiz
       const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable)
-      ) {
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) {
         return;
       }
       if (document.querySelector(".quiz")) return;
@@ -210,17 +207,13 @@ export function useGame(playerId: string): GameState {
         showHeading(newHeading);
       }
 
-      const nextInside = new Set(
-        luceraPois.filter((p) => isInsideGeofence(newFix, p.geofence)).map((p) => p.id),
-      );
+      const nextInside = new Set(luceraPois.filter((p) => isInsideGeofence(newFix, p.geofence)).map((p) => p.id));
       setInsideIds(nextInside);
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [showHeading]);
-
-  */
   const startLocation = useCallback(() => {
     void browserHeading.enable().then(setCompassOn);
     compassRef.current = undefined;
@@ -400,12 +393,12 @@ export function useGame(playerId: string): GameState {
     },
     [loaded, fix, progress, signalLost],
   );
+  // The quiz of a place is taken on site, like the stamp: the rule is game-core's (ADR 0010, amended).
   const canQuiz = useCallback(
     (poiId: string) => {
       const poi = luceraPois.find((p) => p.id === poiId);
-      if (!poi || !progress.stamped.has(poiId) || !loaded || signalLost) return false;
-      if (quizFor(poiId).status !== "open") return false;
-      return !!fix && isUsableFix(fix) && isInsideGeofence(fix, poi.geofence);
+      if (!poi || !loaded || signalLost) return false;
+      return canTakeQuizHere(poi, fix, progress.stamped.has(poiId), quizFor(poiId));
     },
     [loaded, fix, progress, signalLost, quizFor],
   );

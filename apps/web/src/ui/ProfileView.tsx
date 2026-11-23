@@ -3,7 +3,28 @@ import { AVATAR_LIST, AnimatedAvatar } from "./avatars";
 import { apiUpdateProfile, apiChangePassword, apiDeleteAccount, type Player } from "../auth/authClient";
 import { CityKeyIcon } from "./CityKeyAward";
 import { LoadingScreen } from "./LoadingScreen";
-import { PrivacyNotice } from "./PrivacyNotice";
+import { CONTACT, PrivacyNotice } from "./PrivacyNotice";
+
+/**
+ * "Segnala un problema": an email to the team, ready to fill in, with what helps reproduce a bug. The
+ * technical line is visible in the email and can be deleted before sending; nothing is sent by itself.
+ */
+function reportProblemLink(): string {
+  const body = [
+    "Cosa è successo:",
+    "",
+    "",
+    "Cosa ti aspettavi:",
+    "",
+    "",
+    "Dove eri (luogo del gioco), se c'entra:",
+    "",
+    "",
+    "--",
+    `Dati tecnici (puoi cancellarli): ${navigator.userAgent} · ${window.matchMedia("(display-mode: standalone)").matches ? "app installata" : "browser"} · ${new Date().toISOString()}`,
+  ].join("\n");
+  return `mailto:${CONTACT}?subject=${encodeURIComponent("ArtDex beta: segnalazione")}&body=${encodeURIComponent(body)}`;
+}
 
 const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
@@ -412,13 +433,16 @@ export function ProfileView({
       )}
 
       <section className="profile-section">
-        <h2 className="view__section">Guida e privacy</h2>
+        <h2 className="view__section">Guida, privacy e segnalazioni</h2>
         <button type="button" className="btn btn--ghost" onClick={onReplayTutorial}>
           Rivedi il tutorial del sindaco
         </button>
         <button type="button" className="btn btn--ghost" onClick={() => setShowPrivacy(true)}>
           Informativa sulla privacy
         </button>
+        <a className="btn btn--ghost btn--link" href={reportProblemLink()}>
+          Segnala un problema
+        </a>
         {showPrivacy && <PrivacyNotice onClose={() => setShowPrivacy(false)} />}
       </section>
 

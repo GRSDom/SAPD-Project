@@ -1,5 +1,9 @@
 import type { PoiContent, Question } from "./content.js";
+import { isInsideGeofence } from "./geo.js";
+import { isUsableFix } from "./location.js";
+import type { Poi } from "./poi.js";
 import type { ProgressFact } from "./progress.js";
+import type { LocationFix } from "../ports/index.js";
 
 /**
  * Weekly quiz (ADR 0010, amended). Every week each player gets QUIZ_QUESTIONS_PER_WEEK questions
@@ -107,4 +111,14 @@ export function quizState(playerId: string, facts: readonly ProgressFact[], cont
   }
   const left = weeklyQuestions(playerId, content, week).filter((q) => !answered.has(q.id));
   return left.length > 0 ? { status: "open", questions: left } : { status: "locked", nextAt: new Date(week + WEEK_MS) };
+}
+
+/**
+ * Whether the player can take the weekly quiz of a place now: only on site, like the stamp (ADR 0010,
+ * amended 2026-11-23). The place must be stamped, its quiz open this week, and the last fix precise
+ * enough and inside the place's circle. Like the stamp, it is checked on the device only: facts
+ * carry no position (ADR 0005), so the server cannot tell where an answer was given.
+ */
+export function canTakeQuizHere(poi: Poi, fix: LocationFix | undefined, stamped: boolean, quiz: QuizState, maxAccuracyMeters?: number): boolean {
+  return stamped && quiz.status === "open" && fix !== undefined && isUsableFix(fix, maxAccuracyMeters) && isInsideGeofence(fix, poi.geofence);
 }

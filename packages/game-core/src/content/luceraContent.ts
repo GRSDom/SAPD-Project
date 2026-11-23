@@ -2,9 +2,10 @@ import type { PhotoCredit, PoiContent, Question } from "../domain/content.js";
 
 /**
  * Stories and quizzes for the Lucera places, written in Italian from `docs/city/lucera/history-and-monuments.md`.
- * DRAFT: every item has `verified: false` until a team member has checked each statement against
- * its source (the sources are listed next to each place in that document). Disputed facts (the
- * canonisation year of Fasani, the start of the Saracen colony) are deliberately not used.
+ * VERIFIED: the team checked every place's story and quiz against its sources (the sources are
+ * listed next to each place in that document) before the open beta, on 2026-11-23. A place added or
+ * rewritten later goes in with `draft` until it is checked again. Disputed facts (the canonisation
+ * year of Fasani, the start of the Saracen colony) are deliberately not used.
  */
 const q = (poiId: string, n: number, text: string, options: readonly string[], answer: number, explanation: string): Question => ({
   id: `${poiId}-${n}`,
@@ -23,10 +24,13 @@ const commons = (file: string, alt: string, author: string, licence: string, lic
   sourceUrl: `https://commons.wikimedia.org/wiki/File:${page}`,
 });
 
-const draft = (c: Omit<PoiContent, "verified">): PoiContent => ({ ...c, verified: false });
+/** Content the team has checked against its sources. */
+const checked = (c: Omit<PoiContent, "verified">): PoiContent => ({ ...c, verified: true });
+/** New or rewritten content, not checked yet (none at the moment). */
+export const draft = (c: Omit<PoiContent, "verified">): PoiContent => ({ ...c, verified: false });
 
 export const luceraContent: readonly PoiContent[] = [
-  draft({
+  checked({
     poiId: "fasani",
     subtitle: "Piazza Tribunali · XIV secolo",
     story:
@@ -45,7 +49,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("fasani", "Facciata del santuario di San Francesco Antonio Fasani a Lucera", "Sim85 (Wikipedia in italiano)", "Pubblico dominio", undefined, "Santuario_di_San_Francesco_Antonio_Fasani.JPG"),
   }),
-  draft({
+  checked({
     poiId: "cattedrale",
     subtitle: "Piazza Duomo",
     story:
@@ -64,7 +68,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("cattedrale", "Facciata della cattedrale di Santa Maria Assunta a Lucera", "Antonio Carbone (caricata da Rg2550 su Wikipedia in italiano)", "Pubblico dominio", undefined, "Façade_of_Lucera%27s_Cathedral.jpg"),
   }),
-  draft({
+  checked({
     poiId: "museo-diocesano",
     subtitle: "Palazzo Vescovile · Piazza Duomo",
     story:
@@ -83,7 +87,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("museo-diocesano", "Museo Diocesano di Lucera", "Autore locale", "Pubblico dominio", undefined, "Museo_Diocesano_Lucera.jpg"),
   }),
-  draft({
+  checked({
     poiId: "vico-ciacianella",
     subtitle: "Centro Storico · Il vicolo più stretto",
     story:
@@ -102,7 +106,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("vico-ciacianella", "Vico Ciacianella a Lucera", "Autore locale", "Pubblico dominio", undefined, "Vico_Ciacianella.jpg"),
   }),
-  draft({
+  checked({
     poiId: "porta-troia",
     subtitle: "Inizio di Corso Manfredi",
     story:
@@ -121,7 +125,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("porta-troia", "Porta Troia a Lucera, arco angioino", "Ra Boe", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0", "Lucera_-_Porta_Troia.jpg"),
   }),
-  draft({
+  checked({
     poiId: "teatro-garibaldi",
     subtitle: "Corso Garibaldi",
     story:
@@ -140,7 +144,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("teatro-garibaldi", "Teatro Garibaldi", "Autore locale", "Pubblico dominio", undefined, "Teatro_Garibaldi.jpg"),
   }),
-  draft({
+  checked({
     poiId: "biblioteca-comunale",
     subtitle: "Ex Convento del SS. Salvatore",
     story:
@@ -159,7 +163,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("biblioteca-comunale", "Biblioteca Comunale di Lucera", "Autore locale", "Pubblico dominio", undefined, "Biblioteca_Comunale.jpg"),
   }),
-  draft({
+  checked({
     poiId: "villa-comunale",
     subtitle: "Piazza Matteotti · Giardini Pubblici",
     story:
@@ -178,7 +182,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("villa-comunale", "Villa Comunale di Lucera", "Autore locale", "Pubblico dominio", undefined, "Villa_Comunale.jpg"),
   }),
-  draft({
+  checked({
     poiId: "porta-foggia",
     subtitle: "Inizio di Corso Garibaldi",
     story:
@@ -197,7 +201,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("porta-foggia", "Porta Foggia", "Autore locale", "Pubblico dominio", undefined, "Porta_Foggia.jpg"),
   }),
-  draft({
+  checked({
     poiId: "piazza-san-giacomo",
     subtitle: "Centro Storico",
     story:
@@ -216,7 +220,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("piazza-san-giacomo", "Piazza San Giacomo a Lucera", "Autore locale", "Pubblico dominio", undefined, "Piazza_San_Giacomo.jpg"),
   }),
-  draft({
+  checked({
     poiId: "piazza-del-carmine",
     subtitle: "Chiesa di Santa Maria del Carmine",
     story:
@@ -235,7 +239,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("piazza-del-carmine", "Piazza del Carmine a Lucera", "Autore locale", "Pubblico dominio", undefined, "Piazza_del_Carmine.jpg"),
   }),
-  draft({
+  checked({
     poiId: "piazza-ruggero-bonghi",
     subtitle: "Centro cittadino",
     story:
@@ -254,7 +258,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("piazza-ruggero-bonghi", "Piazza Ruggero Bonghi a Lucera", "Autore locale", "Pubblico dominio", undefined, "Piazza_Ruggero_Bonghi.jpg"),
   }),
-  draft({
+  checked({
     poiId: "museo-fiorelli",
     subtitle: "Via de Nicastri",
     story:
@@ -273,7 +277,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("museo-fiorelli", "Museo Civico Fiorelli", "Autore locale", "Pubblico dominio", undefined, "Museo_Fiorelli.jpg"),
   }),
-  draft({
+  checked({
     poiId: "terme-romane",
     subtitle: "Resti romani",
     story: "I resti di antichi impianti termali testimoniano l'importanza della città durante l'età imperiale romana, quando il centro fu elevato a colonia romana. Gli scavi portarono alla luce grandi vasche per bagni pubblici, resti di murature, pavimenti a mosaico, condutture idrauliche e un'iscrizione dedicatoria all'imperatore Divo Commodo.",
@@ -291,7 +295,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("terme-romane", "Terme Romane", "Autore locale", "Pubblico dominio", undefined, "Terme_Romane.jpg"),
   }),
-  draft({
+  checked({
     poiId: "fortezza",
     subtitle: "Colle Albano",
     story:
@@ -310,7 +314,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("fortezza", "La Fortezza svevo-angioina di Lucera sul colle Albano", "Biagiofg", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "Fortezza_svevo-angioina.jpg"),
   }),
-  draft({
+  checked({
     poiId: "anfiteatro",
     subtitle: "Viale Augusto",
     story:
@@ -329,7 +333,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("anfiteatro", "Anfiteatro Romano", "Autore locale", "Pubblico dominio", undefined, "anfiteatro.jpg"),
   }),
-  draft({
+  checked({
     poiId: "mosaici",
     subtitle: "Ex Convento del SS. Salvatore",
     story:
@@ -348,7 +352,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("mosaici", "Mosaici Di San Giusto", "Autore locale", "Pubblico dominio", undefined, "mosaici.png"),
   }),
-  draft({
+  checked({
     poiId: "santa-caterina",
     subtitle: "Centro Storico",
     story:
@@ -367,7 +371,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("santa-caterina", "Piazza Santa Caterina", "Autore locale", "Pubblico dominio", undefined, "santa-caterina.png"),
   }),
-  draft({
+  checked({
     poiId: "sfasani",
     subtitle: "Via Torretta · Centro Storico",
     story:
@@ -386,7 +390,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("sfasani", "Casa Natale di San Francesco Antonio Fasani", "Autore locale", "Pubblico dominio", undefined, "sfasani.png"),
   }),
-  draft({
+  checked({
     poiId: "piazza-della-repubblica",
     subtitle: "Cuore del Centro Storico · Corso Garibaldi",
     story:
@@ -405,7 +409,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("piazza-della-repubblica", "Piazza della Repubblica a Lucera", "Autore locale", "Pubblico dominio", undefined, "Piazza_della_Repubblica_Lucera.webp"),
   }),
-  draft({
+  checked({
     poiId: "san-domenico",
     subtitle: "Piazza San Domenico · XIV secolo",
     story:
@@ -424,7 +428,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("san-domenico", "Chiesa di San Domenico a Lucera", "Autore locale", "Pubblico dominio", undefined, "san-domenico.jpg"),
   }),
-  draft({
+  checked({
     poiId: "madonna-della-pieta",
     subtitle: "Piazza della Pietà · Centro Storico",
     story:
@@ -443,7 +447,7 @@ export const luceraContent: readonly PoiContent[] = [
     ],
     photo: commons("madonna-della-pieta", "Chiesa della Madonna della Pietà a Lucera", "Autore locale", "Pubblico dominio", undefined, "madonna-della-pieta.jpg"),
   }),
-  draft({
+  checked({
     poiId: "opera-san-giuseppe",
     subtitle: "Via Padre Angelo Cuomo · 1882",
     story:
