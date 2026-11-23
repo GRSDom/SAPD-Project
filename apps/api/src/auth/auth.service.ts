@@ -172,14 +172,7 @@ export class AuthService {
   }
 
   /** `privacyVersion` is the notice the player accepted; it is stored with the time of acceptance. */
-  async register(
-    nickname: string,
-    email: string,
-    password: string,
-    /** Only from clients older than the email reset (ADR 0012); new accounts recover by email. */
-    security: { readonly question: string; readonly answer: string } | null,
-    privacyVersion: string,
-  ): Promise<AuthTokens> {
+  async register(nickname: string, email: string, password: string, privacyVersion: string): Promise<AuthTokens> {
     const emailExists = await this.users.emailExists(email);
 
     if (emailExists) {
@@ -192,12 +185,11 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
-    const securityAnswerHash = security ? await bcrypt.hash(security.answer.trim().toLowerCase(), BCRYPT_ROUNDS) : null;
-
     const id = crypto.randomUUID();
 
     try {
-      const player = await this.users.create(id, nickname, email, passwordHash, security?.question.trim() ?? null, securityAnswerHash, privacyVersion);
+      // No security question: new accounts recover the password by email (ADR 0012).
+      const player = await this.users.create(id, nickname, email, passwordHash, null, null, privacyVersion);
 
       return tokensFor(player);
     } catch (error) {

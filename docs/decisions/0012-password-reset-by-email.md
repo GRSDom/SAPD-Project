@@ -62,3 +62,7 @@ The bug hunt of 2026-11-12 also counted two routes that check the answer, so the
   - `mailer.test.ts`: the HMAC signature recomputed independently, a refused message, a missing key, HTML escaping;
   - one real email was sent through ACS during development.
 - Patterns: **ports and adapters** (`Mailer`); **token hashing** (like passwords, a stored secret is useless if the database leaks); **uniform response** against account enumeration.
+
+## Amendment 2026-11-23: no security question for any new account
+
+The registration ignores a security question even when an old client still sends one, so no account created from now on has one: email is the only way to recover a password. Accounts created before 2026-11-13 keep their question and the old flow, behind its own strict rate limit (5 attempts every 15 minutes, ADR 0008). Those accounts all have an email, so they can use the email reset as well. Once nobody uses the old flow, it can be removed.
