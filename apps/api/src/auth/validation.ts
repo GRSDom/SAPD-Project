@@ -70,11 +70,14 @@ export function normalizeNickname(value: unknown): string {
 }
 
 /**
- * Roots of insults, blasphemies and hate words that have no place in a public ranking. They are
- * matched inside the normalized name, so they are chosen not to occur in ordinary names and words:
- * left out are "troia" (Porta Troia is a monument of Lucera), "negro" and "bocchin" (Italian surnames),
- * "nazi" (nazionale), "rape" (trapezio), "isis" (crisis) and "duce" (Carducesare). It is a first
- * filter, not moderation: a name that slips through is renamed by hand (deploy/rename-player.sh).
+ * Roots of insults, blasphemies and hate words that have no place in a public ranking, matched
+ * anywhere inside the normalized name (spaces, accents, repeats and 4-for-a removed). They are chosen
+ * not to occur in ordinary names and words: left out are "troia" (Porta Troia is a monument of
+ * Lucera), "nazi" (nazionale), "rape" (trapezio), "isis" (crisis) and "duce" (Carducesare). The team
+ * chose to block "negr" and "bocchin" although they also stop the surnames Negri, Negroni and
+ * Bocchino, "kite" although it stops "kitesurf", and "mamma" although it stops Mamadou.
+ * It is a first filter, not moderation: a name that slips through is renamed by hand
+ * (deploy/rename-player.sh).
  */
 const OFFENSIVE_ROOTS = [
   // Italian
@@ -106,7 +109,22 @@ const OFFENSIVE_ROOTS = [
   "handicappat",
   "mongolo",
   "ritardat",
+  // Added by the team (dialect and more)
+  "ktm",
+  "negr",
+  "bocchin",
+  "bucchin",
+  "kite",
+  "sperm",
+  "trimon",
+  "trmon",
+  "vafammo",
+  "mamt",
+  "mamma",
+  "cularott",
   // English
+  "penis",
+  "vagina",
   "fuck",
   "shit",
   "nigg",
@@ -122,20 +140,69 @@ const OFFENSIVE_ROOTS = [
   "siegheil",
 ];
 
-/** Lower case, no accents, digits and symbols read as the letters they imitate, letters and repeats squeezed. */
-function squeeze(nickname: string): string {
-  const leet: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", $: "s", "!": "i" };
-  return nickname
+/**
+ * Short or ambiguous words, blocked only as a whole word of the nickname (or, with a final "*", as the
+ * start of one): inside other words they are harmless. As roots, "patt" stopped Patrizia and Patrick,
+ * "pene" Penelope, "mort" Immortale and Mortara, "mocc" the surname Moccia, "sort" Sortino, "frat"
+ * Fratini, "culo" Culotta, "gay" Gaya, "finocch" Finocchiaro. Words are split at spaces, symbols and
+ * capital letters ("TuaMamma"); an apostrophe joins ("pat't" is the word "patt"). The team chose to
+ * block "padre" as a word, which also stops "Padre Pio".
+ */
+const OFFENSIVE_WORDS = [
+  "gay",
+  "gays",
+  "lesbic*",
+  "finocchio",
+  "finocchi",
+  "murt",
+  "mort",
+  "morti",
+  "mocc",
+  "mock",
+  "mok",
+  "mamm*",
+  "patt",
+  "patete",
+  "pattete",
+  "padre",
+  "sorella",
+  "sort",
+  "sorete",
+  "fratello",
+  "frat",
+  "fratt",
+  "fratete",
+  "culo",
+  "culone",
+  "pene",
+];
+
+const LEET: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", $: "s", "!": "i" };
+
+/** Lower case, no accents, digits and symbols read as the letters they imitate. */
+const plain = (text: string) =>
+  text
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
-    .replace(/[0134578@$!]/g, (c) => leet[c] ?? c)
+    .replace(/[0134578@$!]/g, (c) => LEET[c] ?? c);
+
+/** Only the letters, repeats squeezed ("C4zzz o" -> "cazo"): how roots are matched. */
+const squeeze = (text: string) =>
+  plain(text)
     .replace(/[^a-z]/g, "")
     .replace(/(.)\1+/g, "$1");
-}
 
-/** Whether the nickname contains one of OFFENSIVE_ROOTS, however it is spelt (spaces, accents, 4 for a, "cazzzo"). */
+/** The words of a nickname: split at spaces, symbols and capitals; an apostrophe joins. */
+const wordsOf = (nickname: string) =>
+  plain(nickname.replace(/['’`]/g, "").replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2"))
+    .split(/[^a-z]+/)
+    .filter(Boolean);
+
+/** Whether the nickname contains an offensive root anywhere, or an offensive word as a whole word. */
 export function isOffensive(nickname: string): boolean {
   const name = squeeze(nickname);
-  return OFFENSIVE_ROOTS.some((root) => name.includes(root.replace(/(.)\1+/g, "$1")));
+  if (OFFENSIVE_ROOTS.some((root) => name.includes(squeeze(root)))) return true;
+  const words = wordsOf(nickname);
+  return OFFENSIVE_WORDS.some((entry) => (entry.endsWith("*") ? words.some((w) => w.startsWith(entry.slice(0, -1))) : words.includes(entry)));
 }

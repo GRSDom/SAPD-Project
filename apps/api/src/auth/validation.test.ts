@@ -48,8 +48,35 @@ describe("requireString and validatePassword", () => {
 
 describe("isOffensive (public ranking, open beta)", () => {
   it("catches insults however they are spelt", () => {
-    for (const name of ["Cazzone", "C4zz0", "va ff an culo", "Fuuuuck", "Porco Dio", "stronzo99", "Merdà", "S!eg Heil"]) expect(isOffensive(name)).toBe(true);
+    for (const name of ["Cazzone", "C4zz0", "va ff an culo", "Fuuuuck", "Porco Dio", "stronzo99", "Merdà", "S!eg Heil"])
+      expect(isOffensive(name), name).toBe(true);
     expect(() => normalizeNickname("Il Cazzaro")).toThrow(/non è ammesso/);
+  });
+
+  it("catches the team's additions: dialect, family insults, as words or roots", () => {
+    const blocked = [
+      "Trimone",
+      "Mammt",
+      "TuaMamma",
+      "tua mamma",
+      "Mammeta",
+      "pat't",
+      "Sor't",
+      "Frat't",
+      "Il Culo",
+      "PeneGrande",
+      "Morti Tuoi",
+      "Mocc",
+      "Spermino",
+      "Ktm",
+      "Negro",
+      "Bocchino",
+      "Gay",
+      "Lesbica",
+      "Finocchio",
+      "Padre",
+    ];
+    for (const name of blocked) expect(isOffensive(name), name).toBe(true);
   });
 
   it("lets ordinary names and Lucera's places through", () => {
@@ -61,11 +88,24 @@ describe("isOffensive (public ranking, open beta)", () => {
       "Trapezio",
       "Crisi",
       "Carducci",
-      "Negro",
-      "Bocchino",
       "Kikka",
       "Duccio",
       "Federico II",
+      // Words that hold an ambiguous word inside them, not as a word of their own
+      "Patrizia",
+      "Patrick",
+      "Spatola",
+      "Penelope",
+      "Immortale",
+      "Mortara",
+      "Moccia",
+      "Moka",
+      "Finocchiaro",
+      "Sortino",
+      "Fratini",
+      "Culotta",
+      "Gaia",
+      "Gaya",
     ];
     for (const name of [...ordinary, ...luceraPois.map((p) => p.name)]) expect(isOffensive(name), name).toBe(false);
   });
