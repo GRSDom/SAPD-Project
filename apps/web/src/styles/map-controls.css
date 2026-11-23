@@ -86,3 +86,14 @@
   transform-origin: 18px 18px;
   transition: transform 0.2s ease-out;
 }
+
+/* The compass is off (on an iPhone it needs a tap to be allowed): a dashed ring and a grey needle
+   say it is waiting for that tap; the map then turns with the direction of travel only. */
+.compass--off {
+  border-style: dashed !important;
+}
+
+.compass--off .compass__needle {
+  opacity: 0.45;
+  filter: grayscale(1);
+}

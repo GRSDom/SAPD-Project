@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   answerFact,
   canTakeQuizHere,
-  bearingBetween,
   chooseHeading,
+  movementBearing,
   DEFAULT_EXIT_MARGIN_METERS,
   DEFAULT_MAX_ACCURACY_METERS,
   deriveProgress,
@@ -96,6 +96,10 @@ export interface GameState {
   readonly next: { readonly poi: Poi; readonly meters: number } | undefined;
   readonly metersTo: (poiId: string) => number | undefined;
   readonly canStamp: (poiId: string) => boolean;
+  /** The compass gives the direction the player faces; off, the map turns with the direction of travel. */
+  readonly compassOn: boolean;
+  /** Asks for the compass again (on an iPhone it works only from a tap); resolves whether it is on. */
+  readonly enableCompass: () => Promise<boolean>;
   /** The GPS lost the signal after the last fix: the map still shows it, but it does not stamp. */
   readonly signalLost: boolean;
   readonly stamp: (poiId: string) => boolean;
@@ -118,9 +122,21 @@ export function useGame(playerId: string): GameState {
   const [loaded, setLoaded] = useState(false);
   const [saveError, setSaveError] = useState(false);
 
+  // The compass is switched on, never off: on an iPhone the permission can be asked only from a tap,
+  // so the attempt on mount fails there while a later one from a tap succeeds, and whichever answered
+  // last used to decide.
+  const enableCompass = useCallback(
+    () =>
+      browserHeading.enable().then((ok) => {
+        if (ok) setCompassOn(true);
+        return ok;
+      }),
+    [],
+  );
+
   useEffect(() => {
-    void browserHeading.enable().then(setCompassOn);
-  }, []);
+    void enableCompass();
+  }, [enableCompass]);
 
   const store = useMemo(() => storeFor(playerId), [playerId]);
 
@@ -215,7 +231,7 @@ export function useGame(playerId: string): GameState {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [showHeading]);
   const startLocation = useCallback(() => {
-    void browserHeading.enable().then(setCompassOn);
+    void enableCompass();
     compassRef.current = undefined;
     movementRef.current = undefined;
     setFix(undefined);
@@ -224,7 +240,7 @@ export function useGame(playerId: string): GameState {
     setInsideIds(new Set());
     setLocating(true);
     setAttempt((n) => n + 1);
-  }, []);
+  }, [enableCompass]);
 
   useEffect(() => {
     if (!locating) return;
@@ -247,14 +263,16 @@ export function useGame(playerId: string): GameState {
       },
     };
 
-    const minMove = 4;
-    let last: Position | undefined;
+    // The last fix a direction of travel was measured from: it moves on only with a real move, so
+    // the drift of a phone standing still never turns the map (movementBearing, game-core).
+    let last: LocationFix | undefined;
     const stopView = shared.watch((f) => {
       setLocationError(undefined);
+      const walked = last ? movementBearing(last, f) : undefined;
       if (f.heading !== undefined) movementRef.current = f.heading;
-      else if (last && distanceMeters(last, f) > minMove) movementRef.current = bearingBetween(last, f);
+      else if (walked !== undefined) movementRef.current = walked;
       showHeading(chooseHeading(compassRef.current, movementRef.current, systemClock.now().getTime(), headingRef.current));
-      if (!last || f.heading !== undefined || distanceMeters(last, f) > minMove) last = f;
+      if (!last || f.heading !== undefined || walked !== undefined) last = f;
       fixRef.current = f;
       setFix(f);
     });
@@ -465,6 +483,8 @@ export function useGame(playerId: string): GameState {
       next,
       metersTo,
       canStamp,
+      compassOn,
+      enableCompass,
       signalLost,
       stamp,
       answer,
@@ -494,6 +514,8 @@ export function useGame(playerId: string): GameState {
       next,
       metersTo,
       canStamp,
+      compassOn,
+      enableCompass,
       signalLost,
       stamp,
       answer,

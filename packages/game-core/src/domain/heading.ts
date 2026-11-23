@@ -1,4 +1,5 @@
-import type { Position } from "./geo.js";
+import { distanceMeters, type Position } from "./geo.js";
+import type { LocationFix } from "../ports/index.js";
 
 /** Degrees in [0, 360). */
 export function normalizeDegrees(degrees: number): number {
@@ -9,6 +10,21 @@ export function normalizeDegrees(degrees: number): number {
 export function angleDifference(from: number, to: number): number {
   const d = normalizeDegrees(to - from);
   return d > 180 ? d - 360 : d;
+}
+
+/** Smallest move, in metres, that tells a direction of travel; the GPS error of the two fixes can raise it. */
+export const MIN_MOVEMENT_METERS = 8;
+
+/**
+ * The direction of travel between two fixes, or `undefined` when the move is within the GPS error.
+ * A phone standing still drifts by several metres from one fix to the next (more in narrow streets),
+ * and reading that drift as walking turned the map in random directions while the player stood still.
+ * Two fixes each within their error radius of the true place can be as far apart as the two radii
+ * together, so only a move longer than their sum is a move.
+ */
+export function movementBearing(from: LocationFix, to: LocationFix, minMeters: number = MIN_MOVEMENT_METERS): number | undefined {
+  const threshold = Math.max(minMeters, (from.accuracyMeters ?? 0) + (to.accuracyMeters ?? 0));
+  return distanceMeters(from, to) > threshold ? bearingBetween(from, to) : undefined;
 }
 
 /** Direction of travel in degrees clockwise from north, from two positions. */
