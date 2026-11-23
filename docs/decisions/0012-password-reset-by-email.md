@@ -66,3 +66,16 @@ The bug hunt of 2026-11-12 also counted two routes that check the answer, so the
 ## Amendment 2026-11-23: no security question for any new account
 
 The registration ignores a security question even when an old client still sends one, so no account created from now on has one: email is the only way to recover a password. Accounts created before 2026-11-13 keep their question and the old flow, behind its own strict rate limit (5 attempts every 15 minutes, ADR 0008). Those accounts all have an email, so they can use the email reset as well. Once nobody uses the old flow, it can be removed.
+
+## Amendment 2026-11-23: the emails come from noreply@artdexapp.tech
+
+**Context.** In the field test, the reset email arrived but landed in spam. It came from the Azure-managed domain (`DoNotReply@…azurecomm.net`), which mail providers do not associate with any site.
+
+**Decision.**
+- `artdexapp.tech` is a customer-managed domain of `sapd-artdex-email`, linked to `sapd-artdex-comm` next to the managed one.
+- The DNS records at Name.com are TXT domain verification, SPF (`include:spf.protection.outlook.com`), the two DKIM CNAMEs and a DMARC record (`p=none`). Azure verified the domain, SPF and both DKIM keys.
+- The sender is `noreply@artdexapp.tech`, shown as "ArtDex" (`MAIL_SENDER` in `.env.prod`). A test email through ACS was accepted.
+
+**Consequences.**
+- The messages are signed by the domain players see in the link, which is what spam filters check.
+- DMARC starts at `p=none` (monitor only). It can be tightened to `quarantine` once the reports show only ACS sends for the domain.
