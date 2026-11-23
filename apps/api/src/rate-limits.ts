@@ -10,8 +10,22 @@ export const RATE_LIMITS: ThrottlerModuleOptions = {
   errorMessage: "Troppe richieste: riprova tra qualche minuto.",
 };
 
-/** Login, registration and token refresh: 10 a minute per address. */
-export const CREDENTIALS_LIMIT = { default: { ttl: minutes(1), limit: 10 } };
+/**
+ * Login, registration, Google sign-in and token refresh: 40 a minute per address. A school class on
+ * one Wi-Fi shares one address, and 10 locked out the second half of the class at the open beta's
+ * group sessions; bcrypt (cost 12) still makes each attempt slow.
+ */
+export const CREDENTIALS_LIMIT = { default: { ttl: minutes(1), limit: 40 } };
 
-/** Security question, password reset, password change and account deletion: 5 every 15 minutes. */
-export const SENSITIVE_LIMIT = { default: { ttl: minutes(15), limit: 5 } };
+/**
+ * Password reset by email and its link, password change, account deletion, progress reset: 20 every
+ * 15 minutes per address. The reset email has its own limit of one every 2 minutes per account.
+ */
+export const SENSITIVE_LIMIT = { default: { ttl: minutes(15), limit: 20 } };
+
+/**
+ * The old security question (accounts created before the email reset, ADR 0012): 5 every 15 minutes,
+ * because an answer is far easier to guess than a password. Each route has its own counter, so the
+ * real budget of guesses is twice this.
+ */
+export const SECURITY_QUESTION_LIMIT = { default: { ttl: minutes(15), limit: 5 } };

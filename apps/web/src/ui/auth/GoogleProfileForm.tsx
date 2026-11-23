@@ -21,7 +21,7 @@ export function GoogleProfileForm({ credential, suggestedNickname, onSignedIn }:
   const { state, loading, handle, errorFor } = useSubmission();
 
   const submit = handle(async () => {
-    if (!consent) throw new FieldError("consent", "Per giocare devi accettare l'informativa sulla privacy");
+    if (!consent) throw new FieldError("consent", "Per giocare devi avere almeno 14 anni e accettare l'informativa sulla privacy");
     const answer = await apiGoogleSignIn(credential, { nickname, privacyVersion: PRIVACY_VERSION });
     if (!("player" in answer)) throw new Error("Accesso con Google non completato: riprova");
     onSignedIn(answer.player);

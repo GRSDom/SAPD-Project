@@ -9,7 +9,12 @@ interface Props {
   readonly error?: string | undefined;
 }
 
-/** The privacy consent of a new account (registration, first Google sign-in) or of linking Google, with the notice one tap away. */
+/**
+ * The privacy consent of a new account (registration, first Google sign-in) or of linking Google, with
+ * the notice one tap away. It also declares the minimum age: in Italy a person under 14 cannot consent
+ * to this processing alone (GDPR art. 8, Codice privacy art. 2-quinquies), and the beta does not
+ * collect a parent's consent.
+ */
 export function ConsentField({ checked, onChange, disabled, error }: Props) {
   const id = useId();
   const [showNotice, setShowNotice] = useState(false);
@@ -26,7 +31,7 @@ export function ConsentField({ checked, onChange, disabled, error }: Props) {
           onChange={(e) => onChange(e.target.checked)}
         />
         <label htmlFor={id}>
-          Ho letto l'
+          Ho almeno 14 anni, ho letto l'
           <button type="button" className="consent__link" onClick={() => setShowNotice(true)}>
             informativa sulla privacy
           </button>{" "}

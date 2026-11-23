@@ -135,6 +135,10 @@ The database listens only on the VM's loopback (`127.0.0.1:5432`): from a comput
 
 The `players` table holds password hashes and security-answer hashes: they are not passwords, but treat screenshots and exports of it as personal data.
 
+## Renaming a player (offensive nickname)
+
+`sudo sh /opt/sapd/deploy/rename-player.sh "<current nickname>" "<new nickname>"` on the VM (copy the script to `/opt/sapd/deploy` first: scripts are not pulled by the auto-update). The match ignores case; a name already taken is refused and nothing changes.
+
 ## Updating and rolling back
 
 - Update: merge to `main`; the VM picks it up by itself (step 6), or run `ssh ... "/opt/sapd/deploy/deploy.sh <new commit hash>"`.

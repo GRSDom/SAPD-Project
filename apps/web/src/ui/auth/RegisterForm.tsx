@@ -21,7 +21,7 @@ export function RegisterForm({ email, onEmail, onRegistered }: Props) {
   const submit = handle(async () => {
     const problem = passwordProblem(password);
     if (problem) throw new FieldError("password", problem);
-    if (!consent) throw new FieldError("consent", "Per giocare devi accettare l'informativa sulla privacy");
+    if (!consent) throw new FieldError("consent", "Per giocare devi avere almeno 14 anni e accettare l'informativa sulla privacy");
     const tokens = await apiRegister(nickname, email, password, PRIVACY_VERSION);
     onRegistered(tokens.player);
   });

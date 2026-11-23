@@ -4,7 +4,7 @@ import type { AuthTokens, GoogleLinkNeeded, GoogleProfileNeeded } from "./auth.t
 import { AuthService } from "./auth.service.js";
 import { CurrentPlayer, JwtAuthGuard, type AuthenticatedPlayer } from "./jwt-auth.guard.js";
 import { Throttle } from "@nestjs/throttler";
-import { CREDENTIALS_LIMIT, SENSITIVE_LIMIT } from "../rate-limits.js";
+import { CREDENTIALS_LIMIT, SECURITY_QUESTION_LIMIT, SENSITIVE_LIMIT } from "../rate-limits.js";
 import { LIMITS, normalizeNickname, optionalString, requireString, validateEmail, validatePassword } from "./validation.js";
 
 interface RegisterBody {
@@ -102,14 +102,14 @@ export class AuthController {
   }
 
   @Post("security-question")
-  @Throttle(SENSITIVE_LIMIT)
+  @Throttle(SECURITY_QUESTION_LIMIT)
   @HttpCode(200)
   async getSecurityQuestion(@Body() body: { email: unknown }): Promise<{ securityQuestion: string }> {
     return this.auth.getSecurityQuestion(requireEmail(body.email));
   }
 
   @Post("verify-security-answer")
-  @Throttle(SENSITIVE_LIMIT)
+  @Throttle(SECURITY_QUESTION_LIMIT)
   @HttpCode(200)
   async verifySecurityAnswer(@Body() body: { email: unknown; securityAnswer: unknown }): Promise<{ success: boolean }> {
     const email = requireEmail(body.email);
@@ -119,7 +119,7 @@ export class AuthController {
   }
 
   @Post("reset-password-question")
-  @Throttle(SENSITIVE_LIMIT)
+  @Throttle(SECURITY_QUESTION_LIMIT)
   @HttpCode(200)
   async resetPasswordWithQuestion(@Body() body: { email: unknown; securityAnswer: unknown; newPass: unknown }): Promise<{ success: boolean }> {
     const email = requireEmail(body.email);

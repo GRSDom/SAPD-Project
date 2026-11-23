@@ -65,5 +65,77 @@ export function normalizeNickname(value: unknown): string {
   }
   if (/\p{C}/u.test(nickname)) throw new BadRequestException("Il nickname contiene caratteri non ammessi");
   if (!/[\p{L}\p{N}]/u.test(nickname)) throw new BadRequestException("Il nickname deve contenere almeno una lettera o un numero");
+  if (isOffensive(nickname)) throw new BadRequestException("Questo nickname non è ammesso: scegline un altro");
   return nickname;
+}
+
+/**
+ * Roots of insults, blasphemies and hate words that have no place in a public ranking. They are
+ * matched inside the normalized name, so they are chosen not to occur in ordinary names and words:
+ * left out are "troia" (Porta Troia is a monument of Lucera), "negro" and "bocchin" (Italian surnames),
+ * "nazi" (nazionale), "rape" (trapezio), "isis" (crisis) and "duce" (Carducesare). It is a first
+ * filter, not moderation: a name that slips through is renamed by hand (deploy/rename-player.sh).
+ */
+const OFFENSIVE_ROOTS = [
+  // Italian
+  "cazz",
+  "minchi",
+  "merd",
+  "puttan",
+  "zoccol",
+  "vaffancul",
+  "fancul",
+  "coglion",
+  "stronz",
+  "frocio",
+  "froci",
+  "ricchion",
+  "culatton",
+  "pompin",
+  "sborr",
+  "figadipu",
+  "porcodio",
+  "diocan",
+  "diporco",
+  "dioboia",
+  "madonnaputt",
+  "porcamadon",
+  "mignott",
+  "bastard",
+  "terron",
+  "handicappat",
+  "mongolo",
+  "ritardat",
+  // English
+  "fuck",
+  "shit",
+  "nigg",
+  "fagg",
+  "cunt",
+  "bitch",
+  "whore",
+  "slut",
+  "retard",
+  // Hate
+  "hitler",
+  "heilhit",
+  "siegheil",
+];
+
+/** Lower case, no accents, digits and symbols read as the letters they imitate, letters and repeats squeezed. */
+function squeeze(nickname: string): string {
+  const leet: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", $: "s", "!": "i" };
+  return nickname
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[0134578@$!]/g, (c) => leet[c] ?? c)
+    .replace(/[^a-z]/g, "")
+    .replace(/(.)\1+/g, "$1");
+}
+
+/** Whether the nickname contains one of OFFENSIVE_ROOTS, however it is spelt (spaces, accents, 4 for a, "cazzzo"). */
+export function isOffensive(nickname: string): boolean {
+  const name = squeeze(nickname);
+  return OFFENSIVE_ROOTS.some((root) => name.includes(root.replace(/(.)\1+/g, "$1")));
 }

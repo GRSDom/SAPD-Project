@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isEmail, LIMITS, normalizeNickname, requireString, validatePassword } from "./validation.js";
+import { isEmail, isOffensive, LIMITS, normalizeNickname, requireString, validatePassword } from "./validation.js";
+import { luceraPois } from "@sapd/game-core";
 
 describe("isEmail", () => {
   it("accepts the addresses the old rule accepted and refuses the rest", () => {
@@ -42,5 +43,30 @@ describe("requireString and validatePassword", () => {
     expect(requireString("  ok  ", "campo")).toBe("ok");
     expect(() => validatePassword("a1".repeat(65))).toThrow(/al massimo/);
     expect(() => validatePassword("abcdefgh")).toThrow(/lettera e un numero/);
+  });
+});
+
+describe("isOffensive (public ranking, open beta)", () => {
+  it("catches insults however they are spelt", () => {
+    for (const name of ["Cazzone", "C4zz0", "va ff an culo", "Fuuuuck", "Porco Dio", "stronzo99", "Merdà", "S!eg Heil"]) expect(isOffensive(name)).toBe(true);
+    expect(() => normalizeNickname("Il Cazzaro")).toThrow(/non è ammesso/);
+  });
+
+  it("lets ordinary names and Lucera's places through", () => {
+    const ordinary = [
+      "Domenico",
+      "Samuel",
+      "Esploratrice",
+      "Nazionale",
+      "Trapezio",
+      "Crisi",
+      "Carducci",
+      "Negro",
+      "Bocchino",
+      "Kikka",
+      "Duccio",
+      "Federico II",
+    ];
+    for (const name of [...ordinary, ...luceraPois.map((p) => p.name)]) expect(isOffensive(name), name).toBe(false);
   });
 });

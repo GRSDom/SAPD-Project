@@ -21,3 +21,12 @@
   color: #4b5563;
   cursor: default;
 }
+
+/* A link that looks like a button (for example "Segnala un problema", a mailto: link). */
+.btn--link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+}
