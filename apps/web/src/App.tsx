@@ -138,7 +138,13 @@ export function App({ player, onLogout, onAccountDeleted, onUpdatePlayer }: AppP
         stamped={progress.stamped}
         flat={flat}
         northUp={northUp}
-        onToggleNorthUp={() => setNorthUp((v) => !v)}
+        compassOn={game.compassOn}
+        onToggleNorthUp={() => {
+          // On an iPhone the compass can be switched on only from a tap: the first tap on the compass
+          // asks for it; if it is refused, the tap does what it always does and points the map north.
+          if (game.compassOn) setNorthUp((v) => !v);
+          else void game.enableCompass().then((ok) => !ok && setNorthUp((v) => !v));
+        }}
         onSelectPoi={setOpenId}
       />
 

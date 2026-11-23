@@ -14,6 +14,8 @@ interface Props {
   readonly stamped: ReadonlySet<string>;
   readonly flat: boolean;
   readonly northUp: boolean;
+  /** Whether the compass is on; off, the first tap on the compass button asks for it. */
+  readonly compassOn: boolean;
   readonly onToggleNorthUp: () => void;
   readonly onSelectPoi: (poiId: string) => void;
 }
@@ -94,7 +96,7 @@ function puckElement(): HTMLDivElement {
   return el;
 }
 
-export function MapView({ pois, position, accuracyMeters, heading, activeId, stamped, flat, northUp, onToggleNorthUp, onSelectPoi }: Props) {
+export function MapView({ pois, position, accuracyMeters, heading, activeId, stamped, flat, northUp, compassOn, onToggleNorthUp, onSelectPoi }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const needle = useRef<SVGGElement>(null);
   const map = useRef<MapLibreMap | undefined>(undefined);
@@ -283,10 +285,17 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
     <>
       <div ref={container} className="map" />
       <button
-        className="compass"
+        className={`compass ${compassOn ? "" : "compass--off"}`}
         type="button"
         aria-pressed={northUp}
-        aria-label={northUp ? "Bussola: la mappa è orientata a nord. Tocca per orientarla dove guardi" : "Bussola: tocca per orientare la mappa a nord"}
+        aria-label={
+          !compassOn
+            ? "Bussola spenta: tocca per attivarla e orientare la mappa dove guardi"
+            : northUp
+              ? "Bussola: la mappa è orientata a nord. Tocca per orientarla dove guardi"
+              : "Bussola: tocca per orientare la mappa a nord"
+        }
+        title={!compassOn ? "Tocca per attivare la bussola" : undefined}
         onClick={onToggleNorthUp}
       >
         <svg viewBox="0 0 36 36" aria-hidden="true">

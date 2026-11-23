@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { angleDifference, bearingBetween, chooseHeading, compassHeading, COMPASS_MAX_AGE_MS, createHeadingFilter, normalizeDegrees } from "./heading.js";
+import {
+  angleDifference,
+  bearingBetween,
+  chooseHeading,
+  compassHeading,
+  COMPASS_MAX_AGE_MS,
+  createHeadingFilter,
+  movementBearing,
+  normalizeDegrees,
+} from "./heading.js";
 
 const close = (actual: number, expected: number) => expect(Math.abs(angleDifference(actual, expected))).toBeLessThan(0.5);
 
@@ -69,5 +78,25 @@ describe("chooseHeading", () => {
     expect(chooseHeading(compass, 45, 10_000 + COMPASS_MAX_AGE_MS + 1, 0)).toBe(45);
     expect(chooseHeading(undefined, 45, 0, 0)).toBe(45);
     expect(chooseHeading(undefined, undefined, 0, 77)).toBe(77);
+  });
+});
+
+describe("movementBearing", () => {
+  // About 1.11 m of latitude per 0.00001 degrees.
+  const at = (northMeters: number, accuracyMeters: number) => ({ lat: 41.5 + northMeters / 111_195, lon: 15.33, accuracyMeters });
+
+  it("gives the direction of a real walk", () => {
+    expect(movementBearing(at(0, 5), at(15, 5))).toBeCloseTo(0, 0);
+    expect(movementBearing(at(15, 5), at(0, 5))).toBeCloseTo(180, 0);
+  });
+
+  it("ignores the drift of a phone standing still, up to the two errors together", () => {
+    expect(movementBearing(at(0, 5), at(6, 5))).toBeUndefined();
+    expect(movementBearing(at(0, 5), at(9.5, 5))).toBeUndefined();
+  });
+
+  it("needs a move larger than the GPS errors of the two fixes together", () => {
+    expect(movementBearing(at(0, 25), at(30, 10))).toBeUndefined();
+    expect(movementBearing(at(0, 25), at(40, 10))).toBeCloseTo(0, 0);
   });
 });

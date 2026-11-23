@@ -76,3 +76,16 @@ The map was previously non-interactive (`interactive: false`), rigidly tethering
 **Decision.**
 - The adapter passes on every reading, rate-limited to one every 100 ms, repeating the last filtered heading when the filter keeps it still.
 - The `HeadingProvider` port documents it: each call says the compass is alive. The same value does not re-render anything.
+
+## Amendment 2026-11-23: no turning on GPS drift, and a compass that can be switched on with a tap
+
+**Context.** Testers reported that the map and the compass needle sometimes turned by themselves. Two causes, both deterministic.
+1. **GPS drift read as walking.** Without a live compass the map faces the direction of travel, taken from the last two fixes once they were more than 4 m apart. A phone standing still drifts by more than that from fix to fix, so the map pointed in random directions.
+2. **No compass on an iPhone from the second opening on.** Safari grants the compass only from a tap. The first time, "Usa la mia posizione" was that tap; afterwards the position starts by itself (LocationPrompt) and the compass request has no tap, so it fails silently. The map then turned only with the GPS, hence cause 1. Two requests could also answer in either order, and the last one won, so a success could be overwritten by a failure.
+
+**Decision.**
+- `movementBearing(from, to)` in game-core gives a direction of travel only for a move longer than 8 m and longer than the two fixes' error radii together, since two fixes of the same still place can be that far apart. Otherwise the map keeps its heading. Tests in `heading.test.ts`.
+- The compass is switched on and never off by a late answer (`enableCompass`).
+- When the compass is off, its button is dashed with a grey needle. The first tap asks for the compass, which an iPhone allows from a tap; if it is refused, the tap points the map north as before.
+
+**Checked in the browser.** Standing still with the GPS drifting 6 m in every direction, the map stays put (before: 0°, 45°, −135°, 135°, −45°, 180°). A 30 m walk north turns it to 0°. With an iPhone-like permission that needs a tap, the app reopened shows the compass off, and one tap switches it on.
