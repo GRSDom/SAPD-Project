@@ -18,7 +18,7 @@ import type { PlayerRow, UserRepository } from "./userRepository.js";
 import { GOOGLE_VERIFIER, type GoogleTokenVerifier } from "./googleIdentity.js";
 import { FACT_REPOSITORY, type FactRepository } from "../sync/factRepository.js";
 import { MAILER, type Mailer, type MailMessage } from "../mail/mailer.js";
-import { googleAccountEmail, resetEmail } from "../mail/messages.js";
+import { googleAccountEmail, resetEmail, verifyEmail } from "../mail/messages.js";
 import { createHash, randomBytes } from "node:crypto";
 
 /** Injection token of the app's public address, used in the links of the emails. */
@@ -26,6 +26,9 @@ export const APP_URL = "APP_URL";
 
 /** How long the link in a reset email works. */
 export const RESET_TOKEN_TTL_MS = 30 * 60_000;
+/** How long the link in a verification email works. */
+export const VERIFY_TOKEN_TTL_MS = 7 * 24 * 60 * 60_000;
+
 /** At most one reset email per account in this time, whatever the rate limit per address allows. */
 export const RESET_EMAIL_EVERY_MS = 2 * 60_000;
 
@@ -92,6 +95,7 @@ function makeTokens(payload: Omit<JwtPayload, "iat" | "exp">): AuthTokens {
       avatarId: payload.avatarId,
       introSeen: payload.introSeen,
       hasPassword: payload.hasPassword ?? true,
+      emailVerified: payload.ev ?? false,
     },
   };
 }
@@ -106,6 +110,7 @@ function tokensFor(player: PlayerRow): AuthTokens {
     introSeen: player.intro_seen,
     hasPassword: player.password_hash !== null,
     sv: player.session_version,
+    ev: player.email_verified_at !== null,
   });
 }
 
@@ -173,6 +178,40 @@ export class AuthService {
     const playerId = await this.users.consumePasswordReset(hashToken(token));
     if (!playerId) throw new BadRequestException("Il link non è valido o è scaduto: chiedine uno nuovo");
     await this.users.updatePassword(playerId, await bcrypt.hash(newPass, BCRYPT_ROUNDS));
+    // The link came to the account's email: the player has just proved the address is theirs.
+    await this.users.markEmailVerified(playerId);
+  }
+
+  /**
+   * Sends the "conferma la tua email" link (ADR 0011, amendment 2026-11-24), without waiting for the
+   * mail service. Without a mailer (production without email) nothing is sent and the email simply
+   * stays unverified.
+   */
+  private async sendVerification(playerId: string, email: string): Promise<void> {
+    if (!this.mailer) return;
+    const token = randomToken();
+    await this.users.createEmailVerification(playerId, email, token.hash, new Date(Date.now() + VERIFY_TOKEN_TTL_MS));
+    this.mailer.send(verifyEmail(email, `${this.appUrl}/?verify=${token.value}`)).catch((error: unknown) => {
+      console.error(`[mail] verification email not sent: ${error instanceof Error ? error.message : "unknown error"}`);
+    });
+  }
+
+  /** "Invia di nuovo" from the profile: a new link, at most one every RESET_EMAIL_EVERY_MS. */
+  async resendVerification(playerId: string): Promise<void> {
+    const player = await this.users.findById(playerId);
+    if (!player) throw new UnauthorizedException("Account non trovato");
+    if (player.email_verified_at !== null) return;
+    if (!this.mailer) throw new ServiceUnavailableException("L'invio delle email non è attivo");
+    const last = await this.users.lastEmailVerificationAt(playerId);
+    if (last && Date.now() - last.getTime() < RESET_EMAIL_EVERY_MS) return;
+    await this.sendVerification(player.id, player.email);
+  }
+
+  /** The link of a verification email: confirms the address it was sent to, once, within VERIFY_TOKEN_TTL_MS. */
+  async verifyEmail(token: string): Promise<void> {
+    if (!(await this.users.consumeEmailVerification(hashToken(token)))) {
+      throw new BadRequestException("Il link di conferma non è valido o è scaduto: chiedine uno nuovo dal profilo");
+    }
   }
 
   /** `privacyVersion` is the notice the player accepted; it is stored with the time of acceptance. */
@@ -193,6 +232,7 @@ export class AuthService {
 
     try {
       const player = await this.users.create(id, nickname, email, passwordHash, privacyVersion);
+      await this.sendVerification(player.id, player.email);
 
       return tokensFor(player);
     } catch (error) {
@@ -258,6 +298,8 @@ export class AuthService {
     try {
       const updated = await this.users.updateProfile(id, nickname, email, avatarId, introSeen);
       if (!updated) throw new UnauthorizedException("Account non trovato");
+      // A new address has to be confirmed again.
+      if (email !== player.email) await this.sendVerification(updated.id, updated.email);
       return tokensFor(updated);
     } catch (error) {
       const pgError = error as PgError;
@@ -325,14 +367,15 @@ export class AuthService {
   /**
    * Sign in with Google (ADR 0011). The ID token proves who the player is; the session is then ours,
    * as for a password login. A Google account is found by its id. A new player first chooses a
-   * nickname and accepts the notice (`profile`). When the verified Google email belongs to an
-   * account created with a password, Google is linked only with that account's password (`link`):
-   * the email of a password account was never verified, so linking on the email alone let whoever
-   * registered someone's address first take over that person's Google sign-in.
+   * nickname and accepts the notice (`profile`). When Google's email belongs to an existing account,
+   * Google proves the player owns that address, so it is linked after the notice is accepted (`link`),
+   * with no password (amendment 2026-11-24). If that account's email was never verified, whoever set
+   * its password did not prove the address was theirs: the password stops working and its sessions
+   * end, so an address registered by someone else goes back to its owner.
    */
   async googleSignIn(
     credential: string,
-    options: { profile?: { nickname: string; privacyVersion: string }; link?: { password: string; privacyVersion: string } } = {},
+    options: { profile?: { nickname: string; privacyVersion: string }; link?: { privacyVersion: string } } = {},
   ): Promise<AuthTokens | GoogleProfileNeeded | GoogleLinkNeeded> {
     if (!this.google) throw new ServiceUnavailableException("L'accesso con Google non è attivo");
 
@@ -348,11 +391,11 @@ export class AuthService {
 
     const sameEmail = await this.users.findByEmail(identity.email);
     if (sameEmail) {
-      if (sameEmail.google_sub !== null || sameEmail.password_hash === null) throw new ConflictException("Questa email è collegata a un altro account Google");
-      if (!options.link) return { needsPassword: true, email: sameEmail.email };
-      if (!(await bcrypt.compare(options.link.password, sameEmail.password_hash))) throw new ForbiddenException("Password non corretta");
+      if (sameEmail.google_sub !== null) throw new ConflictException("Questa email è collegata a un altro account Google");
+      const unverified = sameEmail.email_verified_at === null;
+      if (!options.link) return { needsConsent: true, email: sameEmail.email, unverified };
       // Google is a new way in: the notice that covers it is accepted now, and recorded.
-      return tokensFor(await this.users.linkGoogle(sameEmail.id, identity.sub, options.link.privacyVersion));
+      return tokensFor(await this.users.linkGoogle(sameEmail.id, identity.sub, options.link.privacyVersion, unverified));
     }
 
     const profile = options.profile;

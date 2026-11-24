@@ -13,6 +13,8 @@ export interface PlayerRow {
   intro_seen: boolean;
   /** Raised when the password changes: refresh tokens of an older version are refused (ADR 0008). */
   session_version: number;
+  /** When the player proved the email is theirs (link in the email, or Google); null until then (ADR 0011). */
+  email_verified_at: Date | null;
   /** Google's stable account id, when the player signs in with Google (ADR 0011). */
   google_sub: string | null;
   created_at: Date;
@@ -84,6 +86,22 @@ ALTER TABLE players DROP COLUMN IF EXISTS security_answer_hash;
 -- Sessions end when the password changes (ADR 0008, amendment 2026-11-24): the tokens carry this
 -- number, and a refresh token with an older one is refused.
 ALTER TABLE players ADD COLUMN IF NOT EXISTS session_version integer NOT NULL DEFAULT 0;
+
+-- Email verification (ADR 0011, amendment 2026-11-24): when the player proved the address is theirs.
+-- Accounts that sign in with Google proved it to Google, so they count as verified from the start.
+ALTER TABLE players ADD COLUMN IF NOT EXISTS email_verified_at timestamptz;
+UPDATE players SET email_verified_at = created_at WHERE email_verified_at IS NULL AND google_sub IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS email_verifications (
+  token_hash  text        PRIMARY KEY,
+  player_id   text        NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+  email       text        NOT NULL,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  expires_at  timestamptz NOT NULL,
+  used_at     timestamptz
+);
+
+CREATE INDEX IF NOT EXISTS email_verifications_player ON email_verifications (player_id, created_at);
 `;
 
 @Injectable()
@@ -110,7 +128,7 @@ export class UserRepository {
 
     const { rows } = await this.pool.query<PlayerRow>(
       `SELECT id, nickname, email, password_hash,
-              avatar_id, intro_seen, session_version, google_sub, created_at
+              avatar_id, intro_seen, session_version, google_sub, email_verified_at, created_at
        FROM players
        WHERE email = $1`,
       [email],
@@ -124,7 +142,7 @@ export class UserRepository {
 
     const { rows } = await this.pool.query<PlayerRow>(
       `SELECT id, nickname, email, password_hash,
-              avatar_id, intro_seen, session_version, google_sub, created_at
+              avatar_id, intro_seen, session_version, google_sub, email_verified_at, created_at
        FROM players
        WHERE id = $1`,
       [id],
@@ -163,7 +181,7 @@ export class UserRepository {
       )
       VALUES ($1, $2, $3, $4, $5, now())
       RETURNING id, nickname, email, password_hash,
-                avatar_id, intro_seen, session_version, google_sub, created_at`,
+                avatar_id, intro_seen, session_version, google_sub, email_verified_at, created_at`,
       [id, nickname, email, passwordHash, privacyVersion],
     );
 
@@ -177,12 +195,13 @@ export class UserRepository {
     const { rows } = await this.pool.query<PlayerRow>(
       `UPDATE players
        SET nickname = $2,
+           email_verified_at = CASE WHEN email = $3 THEN email_verified_at ELSE NULL END,
            email = $3,
            avatar_id = $4,
            intro_seen = COALESCE($5, intro_seen)
        WHERE id = $1
        RETURNING id, nickname, email, password_hash,
-                 avatar_id, intro_seen, session_version, google_sub, created_at`,
+                 avatar_id, intro_seen, session_version, google_sub, email_verified_at, created_at`,
       [id, nickname, email, avatarId, introSeen ?? null],
     );
 
@@ -194,7 +213,7 @@ export class UserRepository {
 
     const { rows } = await this.pool.query<PlayerRow>(
       `SELECT id, nickname, email, password_hash,
-              avatar_id, intro_seen, session_version, google_sub, created_at
+              avatar_id, intro_seen, session_version, google_sub, email_verified_at, created_at
        FROM players
        WHERE google_sub = $1`,
       [sub],
@@ -203,15 +222,23 @@ export class UserRepository {
     return rows[0] ?? null;
   }
 
-  /** Links a Google account to an existing player, who confirmed with the password and accepted the notice. */
-  async linkGoogle(id: string, sub: string, privacyVersion: string): Promise<PlayerRow> {
+  /**
+   * Links a Google account to an existing player, who accepted the notice. Google proved the email,
+   * so it is verified now. `takeOver`: the email was not verified, so whoever set the password did
+   * not prove the address is theirs; the password stops working and every session ends (ADR 0011).
+   */
+  async linkGoogle(id: string, sub: string, privacyVersion: string, takeOver: boolean): Promise<PlayerRow> {
     await this.init();
 
     const { rows } = await this.pool.query<PlayerRow>(
-      `UPDATE players SET google_sub = $2, privacy_version = $3, privacy_accepted_at = now() WHERE id = $1
+      `UPDATE players
+       SET google_sub = $2, privacy_version = $3, privacy_accepted_at = now(), email_verified_at = now(),
+           password_hash = CASE WHEN $4 THEN NULL ELSE password_hash END,
+           session_version = session_version + CASE WHEN $4 THEN 1 ELSE 0 END
+       WHERE id = $1
        RETURNING id, nickname, email, password_hash,
-              avatar_id, intro_seen, session_version, google_sub, created_at`,
-      [id, sub, privacyVersion],
+              avatar_id, intro_seen, session_version, google_sub, email_verified_at, created_at`,
+      [id, sub, privacyVersion, takeOver],
     );
 
     if (!rows[0]) throw new Error("Utente non trovato");
@@ -223,10 +250,10 @@ export class UserRepository {
     await this.init();
 
     const { rows } = await this.pool.query<PlayerRow>(
-      `INSERT INTO players (id, nickname, email, google_sub, privacy_version, privacy_accepted_at)
-       VALUES ($1, $2, $3, $4, $5, now())
+      `INSERT INTO players (id, nickname, email, google_sub, privacy_version, privacy_accepted_at, email_verified_at)
+       VALUES ($1, $2, $3, $4, $5, now(), now())
        RETURNING id, nickname, email, password_hash,
-              avatar_id, intro_seen, session_version, google_sub, created_at`,
+              avatar_id, intro_seen, session_version, google_sub, email_verified_at, created_at`,
       [id, nickname, email, sub, privacyVersion],
     );
 
@@ -262,6 +289,46 @@ export class UserRepository {
     return playerId;
   }
 
+  /** Keeps the hash of a new email verification token, for the address it was sent to. */
+  async createEmailVerification(playerId: string, email: string, tokenHash: string, expiresAt: Date): Promise<void> {
+    await this.init();
+    await this.pool.query("INSERT INTO email_verifications (token_hash, player_id, email, expires_at) VALUES ($1, $2, $3, $4)", [
+      tokenHash,
+      playerId,
+      email,
+      expiresAt,
+    ]);
+  }
+
+  /** When the player was last sent a verification email, to send at most one every few minutes. */
+  async lastEmailVerificationAt(playerId: string): Promise<Date | null> {
+    await this.init();
+    const { rows } = await this.pool.query<{ at: Date | null }>("SELECT max(created_at) AS at FROM email_verifications WHERE player_id = $1", [playerId]);
+    return rows[0]?.at ?? null;
+  }
+
+  /**
+   * Uses a verification token once: the player's email is verified when the token is unused, not
+   * expired, and was sent to the address the account still has. Returns whether it was.
+   */
+  async consumeEmailVerification(tokenHash: string): Promise<boolean> {
+    await this.init();
+    const { rows } = await this.pool.query<{ player_id: string; email: string }>(
+      "UPDATE email_verifications SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING player_id, email",
+      [tokenHash],
+    );
+    const used = rows[0];
+    if (!used) return false;
+    const verified = await this.pool.query("UPDATE players SET email_verified_at = now() WHERE id = $1 AND email = $2", [used.player_id, used.email]);
+    return (verified.rowCount ?? 0) > 0;
+  }
+
+  /** The player proved the email another way (the link of a password reset). */
+  async markEmailVerified(id: string): Promise<void> {
+    await this.init();
+    await this.pool.query("UPDATE players SET email_verified_at = now() WHERE id = $1 AND email_verified_at IS NULL", [id]);
+  }
+
   /**
    * Sets a new password and ends every session: the session version goes up, so the refresh tokens
    * issued before are refused. Returns the player with the new version, or null when it is gone.
@@ -272,7 +339,7 @@ export class UserRepository {
     const { rows } = await this.pool.query<PlayerRow>(
       `UPDATE players SET password_hash = $2, session_version = session_version + 1 WHERE id = $1
        RETURNING id, nickname, email, password_hash,
-                 avatar_id, intro_seen, session_version, google_sub, created_at`,
+                 avatar_id, intro_seen, session_version, google_sub, email_verified_at, created_at`,
       [id, newHash],
     );
     return rows[0] ?? null;

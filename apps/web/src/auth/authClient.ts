@@ -14,6 +14,8 @@ export interface Player {
   introSeen?: boolean;
   /** False for accounts that sign in with Google only (ADR 0011): no password to change or confirm. */
   hasPassword?: boolean;
+  /** Whether the email is confirmed; absent in tokens issued before email verification existed. */
+  emailVerified?: boolean;
 }
 
 export interface AuthTokens {
@@ -239,6 +241,16 @@ export async function apiLogin(email: string, password: string): Promise<AuthTok
   return t;
 }
 
+/** The link of a verification email (ADR 0011): confirms the address, signed in or not. */
+export async function apiVerifyEmail(token: string): Promise<void> {
+  await apiCall("/auth/verify-email", { token });
+}
+
+/** "Invia di nuovo": a new verification email for the signed-in player. */
+export async function apiResendVerification(): Promise<void> {
+  await authedPost("/auth/resend-verification", {});
+}
+
 /** Asks for a reset link by email (ADR 0012). The answer is the same whether the address has an account or not. */
 export async function apiForgotPassword(email: string): Promise<void> {
   await apiCall("/auth/forgot-password", { email });
@@ -302,10 +314,15 @@ export interface GoogleProfileNeeded {
   readonly suggestedNickname: string;
 }
 
-/** The Google email belongs to an account with a password: Google is linked after that password (ADR 0011). */
+/**
+ * Google's email belongs to an existing account: Google is linked after the notice is accepted, with
+ * no password (ADR 0011, amendment 2026-11-24). `unverified`: that account's email was never
+ * confirmed, so linking also ends its password and its sessions.
+ */
 export interface GoogleLinkNeeded {
-  readonly needsPassword: true;
+  readonly needsConsent: true;
   readonly email: string;
+  readonly unverified: boolean;
 }
 
 type GoogleAnswer = AuthTokens | GoogleProfileNeeded | GoogleLinkNeeded;
@@ -317,10 +334,10 @@ type GoogleAnswer = AuthTokens | GoogleProfileNeeded | GoogleLinkNeeded;
  */
 export async function apiGoogleSignIn(
   credential: string,
-  extra?: { nickname: string; privacyVersion: string } | { password: string; privacyVersion: string },
+  extra?: { nickname: string; privacyVersion: string } | { link: true; privacyVersion: string },
 ): Promise<GoogleAnswer> {
   const answer = await apiCall<GoogleAnswer>("/auth/google", { credential, ...extra });
-  if ("needsProfile" in answer || "needsPassword" in answer) return answer;
+  if ("needsProfile" in answer || "needsConsent" in answer) return answer;
   saveTokens(answer);
   return answer;
 }

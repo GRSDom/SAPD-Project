@@ -8,6 +8,8 @@ export interface JwtPayload {
   hasPassword?: boolean;
   /** The player's session version when the token was made; a refresh token of an older one is refused. */
   sv?: number;
+  /** Whether the player has proved the email is theirs (ADR 0011, amendment 2026-11-24). */
+  ev?: boolean;
   iat?: number;
   exp?: number;
 }
@@ -22,6 +24,7 @@ export interface AuthTokens {
     avatarId: string;
     introSeen: boolean;
     hasPassword: boolean;
+    emailVerified: boolean;
   };
 }
 
@@ -32,11 +35,12 @@ export interface GoogleProfileNeeded {
 }
 
 /**
- * A Google sign-in whose verified email belongs to an account created with a password: Google is
- * linked only after that account's password is given (ADR 0011, amendment 2026-11-12). The email
- * of a password account was never verified, so it proves nothing about who owns the account.
+ * A Google sign-in whose email belongs to an existing account: Google is linked after the player
+ * accepts the notice, with no password (ADR 0011, amendment 2026-11-24). `unverified`: the account's
+ * email was never confirmed, so linking also ends its password and its sessions.
  */
 export interface GoogleLinkNeeded {
-  needsPassword: true;
+  needsConsent: true;
   email: string;
+  unverified: boolean;
 }

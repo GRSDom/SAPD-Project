@@ -94,6 +94,7 @@ describe("AuthService.googleSignIn (ADR 0011)", () => {
       intro_seen: false,
       session_version: 0,
       google_sub: null,
+      email_verified_at: null,
       created_at: new Date(),
       ...p,
     }));
@@ -101,9 +102,10 @@ describe("AuthService.googleSignIn (ADR 0011)", () => {
       findByGoogleSub: (sub: string) => Promise.resolve(rows.find((r) => r.google_sub === sub) ?? null),
       findByEmail: (email: string) => Promise.resolve(rows.find((r) => r.email === email) ?? null),
       nicknameTaken: (nickname: string) => Promise.resolve(rows.some((r) => r.nickname.toLowerCase() === nickname.toLowerCase())),
-      linkGoogle: (id: string, sub: string, privacyVersion: string) => {
+      linkGoogle: (id: string, sub: string, privacyVersion: string, takeOver: boolean) => {
         const row = rows.find((r) => r.id === id)!;
-        row.google_sub = sub;
+        Object.assign(row, { google_sub: sub, email_verified_at: new Date() });
+        if (takeOver) Object.assign(row, { password_hash: null, session_version: row.session_version + 1 });
         linked.push({ id, privacyVersion });
         return Promise.resolve(row);
       },
@@ -129,19 +131,28 @@ describe("AuthService.googleSignIn (ADR 0011)", () => {
     expect(await service.googleSignIn("ada")).toMatchObject({ player: { id: "p0", nickname: "Ada", hasPassword: true } });
   });
 
-  it("links Google to a password account with the same email only with that account's password", async () => {
-    // The email of a password account was never verified: whoever registered it first is not
-    // necessarily its owner, so the Google email alone must not open that account (ADR 0011).
-    const hash = await bcrypt.hash("Password1", 4);
-    const { service, rows, linked } = setupGoogle([{ email: "ada@example.com", password_hash: hash }]);
-    expect(await service.googleSignIn("ada")).toEqual({ needsPassword: true, email: "ada@example.com" });
+  it("links Google to an account with a verified email after the notice, keeping its password", async () => {
+    // Google proves the player owns the address, and so did the verified account: the same person.
+    const { service, rows, linked } = setupGoogle([{ email: "ada@example.com", password_hash: "hash", email_verified_at: new Date() }]);
+    expect(await service.googleSignIn("ada")).toEqual({ needsConsent: true, email: "ada@example.com", unverified: false });
     expect(rows[0]?.google_sub).toBeNull();
-    await expect(service.googleSignIn("ada", { link: { password: "wrong", privacyVersion: "v2" } })).rejects.toThrow(ForbiddenException);
-    expect(rows[0]?.google_sub).toBeNull();
-    expect(await service.googleSignIn("ada", { link: { password: "Password1", privacyVersion: "v2" } })).toMatchObject({ player: { id: "p0" } });
-    expect(rows[0]).toMatchObject({ google_sub: "g-ada", password_hash: hash });
+    expect(await service.googleSignIn("ada", { link: { privacyVersion: "v2" } })).toMatchObject({
+      player: { id: "p0", hasPassword: true, emailVerified: true },
+    });
+    expect(rows[0]).toMatchObject({ google_sub: "g-ada", password_hash: "hash", session_version: 0 });
     // Google is a new way in: the notice accepted while linking is recorded.
     expect(linked).toEqual([{ id: "p0", privacyVersion: "v2" }]);
+  });
+
+  it("gives an account with an unverified email back to the owner of the address", async () => {
+    // Whoever set the password never proved the address was theirs (it may be someone else's):
+    // Google proves it now, so the old password stops working and its sessions end.
+    const { service, rows } = setupGoogle([{ email: "ada@example.com", password_hash: "squatter-hash" }]);
+    expect(await service.googleSignIn("ada")).toEqual({ needsConsent: true, email: "ada@example.com", unverified: true });
+    expect(await service.googleSignIn("ada", { link: { privacyVersion: "v2" } })).toMatchObject({
+      player: { id: "p0", hasPassword: false, emailVerified: true },
+    });
+    expect(rows[0]).toMatchObject({ google_sub: "g-ada", password_hash: null, session_version: 1 });
   });
 
   it("refuses an invalid token, a taken nickname, and works only when configured", async () => {
@@ -226,6 +237,7 @@ describe("AuthService password reset by email (ADR 0012)", () => {
   async function setupReset(passwordHash: string | null = "hash") {
     const resets: { tokenHash: string; playerId: string; createdAt: Date; expiresAt: Date; usedAt?: Date }[] = [];
     const passwords = new Map<string, string>();
+    const verified = new Set<string>();
     const row = { id: "me", email: "me@example.com", password_hash: passwordHash } as PlayerRow;
     const users = {
       findByEmail: (email: string) => Promise.resolve(email === row.email ? row : null),
@@ -250,6 +262,10 @@ describe("AuthService password reset by email (ADR 0012)", () => {
         passwords.set(id, hash);
         return Promise.resolve({ ...row, id, password_hash: hash, session_version: 1 });
       },
+      markEmailVerified: (id: string) => {
+        verified.add(id);
+        return Promise.resolve();
+      },
     } as unknown as UserRepository;
     const sent: { to: string; subject: string; text: string }[] = [];
     const mailer = {
@@ -259,7 +275,7 @@ describe("AuthService password reset by email (ADR 0012)", () => {
       },
     };
     const service = new AuthService(users, new InMemoryFactRepository(), null, mailer, "https://game.example");
-    return { service, sent, resets, passwords };
+    return { service, sent, resets, passwords, verified };
   }
   const linkToken = (text: string) => /\?reset=([A-Za-z0-9_-]+)/.exec(text)?.[1] ?? "";
 
@@ -274,13 +290,15 @@ describe("AuthService password reset by email (ADR 0012)", () => {
   });
 
   it("keeps only the hash of the token, and the link sets the password once", async () => {
-    const { service, sent, resets, passwords } = await setupReset();
+    const { service, sent, resets, passwords, verified } = await setupReset();
     await service.requestPasswordReset("me@example.com");
     const token = linkToken(sent[0]!.text);
     expect(token.length).toBeGreaterThanOrEqual(40);
     expect(resets[0]?.tokenHash).not.toContain(token);
     await service.resetPassword(token, "Nuova123");
     expect(await bcrypt.compare("Nuova123", passwords.get("me")!)).toBe(true);
+    // The link reached the account's mailbox: the email is verified too.
+    expect(verified.has("me")).toBe(true);
     await expect(service.resetPassword(token, "Altra1234")).rejects.toThrow(/non è valido o è scaduto/);
   });
 
@@ -348,5 +366,75 @@ describe("AuthService sessions end when the password changes (ADR 0008, amendmen
     await expect(service.refresh(phone.refreshToken)).rejects.toThrow(UnauthorizedException);
     // The device that changed the password got new tokens, which still work.
     await expect(service.refresh(changed.refreshToken)).resolves.toMatchObject({ player: { id: "me" } });
+  });
+});
+
+describe("AuthService email verification (ADR 0011, amendment 2026-11-24)", () => {
+  async function setupVerify() {
+    process.env.JWT_ACCESS_SECRET ??= "test-access-secret";
+    process.env.JWT_REFRESH_SECRET ??= "test-refresh-secret";
+    const row: PlayerRow = {
+      id: "me",
+      nickname: "Me",
+      email: "me@example.com",
+      password_hash: "hash",
+      avatar_id: "esploratore",
+      intro_seen: true,
+      session_version: 0,
+      google_sub: null,
+      email_verified_at: null,
+      created_at: new Date(),
+    };
+    const tokens: { hash: string; email: string; createdAt: Date; usedAt?: Date }[] = [];
+    const users = {
+      findById: () => Promise.resolve({ ...row }),
+      emailExists: () => Promise.resolve(false),
+      nicknameTaken: () => Promise.resolve(false),
+      create: () => Promise.resolve({ ...row }),
+      createEmailVerification: (_id: string, email: string, hash: string) => {
+        tokens.push({ hash, email, createdAt: new Date() });
+        return Promise.resolve();
+      },
+      lastEmailVerificationAt: () => Promise.resolve(tokens.at(-1)?.createdAt ?? null),
+      consumeEmailVerification: (hash: string) => {
+        const t = tokens.find((x) => x.hash === hash && !x.usedAt);
+        if (!t || t.email !== row.email) return Promise.resolve(false);
+        t.usedAt = new Date();
+        row.email_verified_at = new Date();
+        return Promise.resolve(true);
+      },
+    } as unknown as UserRepository;
+    const sent: { to: string; subject: string; text: string }[] = [];
+    const mailer = {
+      send: (m: { to: string; subject: string; text: string }) => {
+        sent.push(m);
+        return Promise.resolve();
+      },
+    };
+    return { service: new AuthService(users, new InMemoryFactRepository(), null, mailer, "https://game.example"), row, sent };
+  }
+  const verifyToken = (text: string) => /\?verify=([A-Za-z0-9_-]+)/.exec(text)?.[1] ?? "";
+
+  it("sends a confirmation link at registration, and the link verifies the email once", async () => {
+    const { service, row, sent } = await setupVerify();
+    const tokens = await service.register("Me", "me@example.com", "Password1", "v");
+    expect(tokens.player.emailVerified).toBe(false);
+    expect(sent[0]).toMatchObject({ to: "me@example.com", subject: "ArtDex · conferma la tua email" });
+    const token = verifyToken(sent[0]!.text);
+    await service.verifyEmail(token);
+    expect(row.email_verified_at).not.toBeNull();
+    await expect(service.verifyEmail(token)).rejects.toThrow(/non è valido o è scaduto/);
+  });
+
+  it("sends again from the profile at most every few minutes, and not to a verified email", async () => {
+    const { service, row, sent } = await setupVerify();
+    await service.resendVerification("me");
+    await service.resendVerification("me");
+    expect(sent).toHaveLength(1);
+    row.email_verified_at = new Date();
+    const { service: other, row: otherRow, sent: otherSent } = await setupVerify();
+    otherRow.email_verified_at = new Date();
+    await other.resendVerification("me");
+    expect(otherSent).toEqual([]);
   });
 });

@@ -88,3 +88,9 @@
   text-align: center;
   box-shadow: 0 6px 20px rgba(17, 24, 39, 0.25);
 }
+
+/* The same message, over any screen (the login has no tab bar): fixed to the window, above everything. */
+.toast--root {
+  position: fixed;
+  z-index: 120;
+}

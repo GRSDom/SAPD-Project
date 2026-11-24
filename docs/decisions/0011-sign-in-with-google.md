@@ -81,3 +81,28 @@ The same route turned a stolen 15-minute access token into permanent access: cha
 **Consequences.**
 - No takeover through the email. A residual squat remains: someone can still register an address that is not theirs and block its owner from registering with it. The owner can still sign in with Google only by knowing that password, so in practice they write to the contact in the privacy notice. Email verification removes this.
 - Tests: `auth.service.test.ts` covers link with and without the password, the email change with and without the password, the Google-only email, and 403 vs 401. The link form was tried in the browser with a simulated Google button.
+
+## Amendment 2026-11-24: email verification, and Google links without a password
+
+**Context.** The amendment of 2026-11-12 asked for the account's password before linking Google, because the email of a password account was never verified. That stopped the takeover, but:
+- whoever registered someone else's address kept it: the owner could not register, and could only win it back with a reset;
+- a player who forgot the password could not link Google at all.
+
+**Decision.**
+- **Verification.**
+  - A password registration sends "Conferma la tua email": a link `APP_URL/?verify=<token>` that works once and for 7 days. Only the hash of the token is stored (`email_verifications`), with the address it was sent to.
+  - `players.email_verified_at` records the proof. The tokens carry it (`ev`), and the profile asks to confirm, with "Mandami il link di conferma" (one email every 2 minutes at most).
+  - Changing the email clears the proof and sends a new link to the new address.
+  - A password reset by email also verifies the address, because the link reached that mailbox.
+  - Accounts that sign in with Google are verified from the start: Google already checked the address, and existing Google accounts are marked so at the API's start.
+- **Linking.** When Google's email belongs to an account, Google proves the player owns that address, so `POST /auth/google` answers `{ needsConsent, email, unverified }`. The "Collega Google" form asks only for the notice (age and consent), with no password.
+  - **Verified account:** it is the same person, and Google is linked; the password keeps working.
+  - **Unverified account:** whoever set the password did not prove the address was theirs. Linking clears that password and raises `session_version`, ending every session, so an address registered by someone else goes back to its owner, who keeps the account. The form tells the player.
+
+**Consequences.**
+- The squat of the 2026-11-12 amendment is closed, both by Google and by the email reset (which also ends sessions, ADR 0008).
+- A player who never confirmed and then links Google loses the password way in, and can make a new password with "Hai dimenticato la password?".
+- Accounts created before this change are unverified until they confirm, reset the password or link Google. The profile notice appears once their tokens carry `ev` (at the next refresh, within 15 minutes).
+- Tests:
+  - `auth.service.test.ts`: confirmation sent at registration; a link that works once; resend limited; reset verifies; linking a verified account keeps the password; linking an unverified one takes it over.
+  - Playwright: the profile notice and its resend; the link confirming the email ("Email confermata: grazie!", token removed from the URL, notice gone); the consent-only form in both cases, with a simulated Google button.

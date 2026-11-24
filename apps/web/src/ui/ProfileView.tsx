@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { AVATAR_LIST, AnimatedAvatar } from "./avatars";
-import { apiAuthConfig, apiUpdateProfile, apiChangePassword, apiDeleteAccount, type Player } from "../auth/authClient";
+import { apiAuthConfig, apiResendVerification, apiUpdateProfile, apiChangePassword, apiDeleteAccount, type Player } from "../auth/authClient";
 import { CityKeyIcon } from "./CityKeyAward";
 import { LoadingScreen } from "./LoadingScreen";
 import { CONTACT, PrivacyNotice } from "./PrivacyNotice";
@@ -76,6 +76,14 @@ export function ProfileView({
       current = false;
     };
   }, []);
+  // The email is not confirmed yet (ADR 0011): the notice offers to send the link again.
+  const [resent, setResent] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const resendVerification = () => {
+    setResent(null);
+    apiResendVerification()
+      .then(() => setResent({ type: "success", text: "Link inviato: controlla la posta (anche lo spam)." }))
+      .catch((err: unknown) => setResent({ type: "error", text: errorMessage(err) }));
+  };
   // Personal data form
   const [nickname, setNickname] = useState(player.nickname || "");
   const [email, setEmail] = useState(player.email || "");
@@ -300,6 +308,18 @@ export function ProfileView({
 
       <section className="profile-section">
         <h2 className="view__section">Dati personali</h2>
+        {player.emailVerified === false && player.hasPassword !== false && (
+          <div className="verify-email" role="status">
+            <p>
+              La tua email <strong>{player.email}</strong> non è ancora confermata. Confermala con il link che ti mandiamo: serve a recuperare l'account se
+              dimentichi la password.
+            </p>
+            <button type="button" className="btn btn--ghost" onClick={resendVerification}>
+              Mandami il link di conferma
+            </button>
+            {resent && <p className={`feedback ${resent.type === "success" ? "feedback--success" : "feedback--error"}`}>{resent.text}</p>}
+          </div>
+        )}
         <form className="profile-form" onSubmit={handleSaveProfile}>
           <div className="form-group">
             <label htmlFor="profile-nickname">Nickname</label>
