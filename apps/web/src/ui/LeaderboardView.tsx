@@ -56,12 +56,12 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
   }, [leaderboardData]);
 
   // Their rank (for example 9 or 11), or "-" before they score this month.
-  const myRankDisplay = myEntry ? `#${myEntry.rank}` : "-";
+  const myRankDisplay = myEntry && myEntry.points > 0 ? `#${myEntry.rank}` : "-";
 
-  // The screen shows the first ten.
-  const top10 = leaderboardData.slice(0, 10);
-  const top3 = top10.slice(0, 3);
-  const rest = top10.slice(3, 10);
+  // Every player is listed (the server sends them all): the podium is for those with points, the
+  // list below for everyone else, those without points last, in nickname order.
+  const top3 = leaderboardData.filter((entry) => entry.points > 0).slice(0, 3);
+  const rest = leaderboardData.slice(top3.length);
 
   if (isLoading) {
     return (
@@ -97,7 +97,7 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
         </section>
       )}
 
-      {!failed && leaderboardData.length === 0 && (
+      {!failed && top3.length === 0 && (
         <section className="leaderboard-note" role="status">
           <p>Questo mese nessuno ha ancora fatto punti. Timbra un luogo per entrare in classifica.</p>
         </section>
@@ -134,11 +134,12 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
 
       {rest.length > 0 && (
         <section className="leaderboard-list">
-          <h2 className="view__section">Dal 4° al 10° posto</h2>
+          <h2 className="view__section">{top3.length > 0 ? "Tutti gli altri esploratori" : "Gli esploratori"}</h2>
           <ul className="rank-cards" role="list">
             {rest.map((entry) => (
-              <li key={entry.nickname} className={`rank-card ${entry.isMe ? "rank-card--me" : ""}`}>
-                <span className="rank-card__num">{entry.rank}</span>
+              <li key={entry.nickname} className={`rank-card ${entry.isMe ? "rank-card--me" : ""} ${entry.points === 0 ? "rank-card--unscored" : ""}`}>
+                {/* No rank before the first point of the month: they are all tied at the bottom. */}
+                <span className="rank-card__num">{entry.points > 0 ? entry.rank : "–"}</span>
                 <AnimatedAvatar avatarId={entry.avatarId} size={42} />
                 <div className="rank-card__info">
                   <span className="rank-card__name">

@@ -136,6 +136,10 @@
 }
 
 .rank-card {
+  /* The ranking lists every player, possibly hundreds: rows off screen are not laid out or painted
+     (nor their animated avatars) until they scroll near the view. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 66px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -282,4 +286,9 @@
 
 .podium__item--empty .podium__bar {
   background: #e2e8f0;
+}
+
+/* Players with no point this month yet: listed after the others, a little quieter. */
+.rank-card--unscored .rank-card__pts {
+  color: #64748b;
 }

@@ -17,9 +17,6 @@ export interface LeaderboardEntry {
   badge?: string;
 }
 
-/** Rows published by the ranking (the caller's own row is added when it is further down). */
-export const LEADERBOARD_SIZE = 20;
-
 /**
  * How long a computed ranking is shared by every request. The ranking reads every fact of every
  * player of the month: computed for each request, 400 players opening it together saturated the
@@ -30,7 +27,7 @@ export const RANKING_CACHE_MS = 10_000;
 
 interface Ranking {
   readonly rows: readonly RankedPlayer[];
-  /** Nickname and avatar of the players in the top LEADERBOARD_SIZE. */
+  /** Nickname and avatar of every player. */
   readonly names: ReadonlyMap<string, { nickname: string; avatarId: string }>;
 }
 
@@ -45,14 +42,13 @@ export class LeaderboardService {
 
   /**
    * The ranking of the current calendar month (UTC), computed with the game-core scoring rule
-   * (ADR 0010): the same points the players see on their phones. Only the best
-   * LEADERBOARD_SIZE rows are published, plus the caller's own row if it is further down.
+   * (ADR 0010): the same points the players see on their phones. Every player is listed: those with
+   * points first, then those with none yet, tied at the next rank, in nickname order.
    */
   async getMonthlyLeaderboard(currentPlayerId: string, now: Date = new Date()): Promise<LeaderboardEntry[]> {
     const { rows, names } = await this.ranking(now);
-    const shown = rows.filter((r, i) => i < LEADERBOARD_SIZE || r.playerId === currentPlayerId);
     return Promise.all(
-      shown.map(async (r) => {
+      rows.map(async (r) => {
         const name = names.get(r.playerId) ?? (await this.publicName(r.playerId));
         return {
           rank: r.rank,
@@ -82,11 +78,15 @@ export class LeaderboardService {
   }
 
   private async compute(monthStart: Date): Promise<Ranking> {
-    const facts = await this.factRepository.loadActiveSince(monthStart);
-    const rows = rankPlayers(facts, luceraContentById, monthStart);
-    const top = rows.slice(0, LEADERBOARD_SIZE);
-    const names = new Map(await Promise.all(top.map(async (r) => [r.playerId, await this.publicName(r.playerId)] as const)));
-    return { rows, names };
+    const [facts, profiles] = await Promise.all([this.factRepository.loadActiveSince(monthStart), this.userRepository.listPublicProfiles()]);
+    const scored = rankPlayers(facts, luceraContentById, monthStart);
+    // Players with no point this month (or no play at all) are listed too, after the others, tied.
+    const scoredIds = new Set(scored.map((r) => r.playerId));
+    const unscored: RankedPlayer[] = profiles
+      .filter((p) => !scoredIds.has(p.id))
+      .map((p) => ({ playerId: p.id, points: 0, stamps: 0, correctAnswers: 0, rank: scored.length + 1 }));
+    const names = new Map(profiles.map((p) => [p.id, { nickname: p.nickname || "Esploratore", avatarId: p.avatar_id || "esploratore" }] as const));
+    return { rows: [...scored, ...unscored], names };
   }
 
   /** What the ranking shows of a player; a player that cannot be read keeps the default name. */
