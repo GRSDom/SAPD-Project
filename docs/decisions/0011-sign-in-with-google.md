@@ -91,7 +91,7 @@ The same route turned a stolen 15-minute access token into permanent access: cha
 **Decision.**
 - **Verification.**
   - A password registration sends "Conferma la tua email": a link `APP_URL/?verify=<token>` that works once and for 7 days. Only the hash of the token is stored (`email_verifications`), with the address it was sent to.
-  - `players.email_verified_at` records the proof. The tokens carry it (`ev`), and the profile asks to confirm, with "Invia di nuovo il link" (one email every 2 minutes at most).
+  - `players.email_verified_at` records the proof. The tokens carry it (`ev`), and the profile asks to confirm, with "Mandami il link di conferma" (one email every 2 minutes at most).
   - Changing the email clears the proof and sends a new link to the new address.
   - A password reset by email also verifies the address, because the link reached that mailbox.
   - Accounts that sign in with Google are verified from the start: Google already checked the address, and existing Google accounts are marked so at the API's start.

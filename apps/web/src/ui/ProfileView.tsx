@@ -311,10 +311,11 @@ export function ProfileView({
         {player.emailVerified === false && player.hasPassword !== false && (
           <div className="verify-email" role="status">
             <p>
-              Conferma la tua email: ti abbiamo mandato un link a <strong>{player.email}</strong>. Serve a recuperare l'account se dimentichi la password.
+              La tua email <strong>{player.email}</strong> non è ancora confermata. Confermala con il link che ti mandiamo: serve a recuperare l'account se
+              dimentichi la password.
             </p>
             <button type="button" className="btn btn--ghost" onClick={resendVerification}>
-              Invia di nuovo il link
+              Mandami il link di conferma
             </button>
             {resent && <p className={`feedback ${resent.type === "success" ? "feedback--success" : "feedback--error"}`}>{resent.text}</p>}
           </div>
