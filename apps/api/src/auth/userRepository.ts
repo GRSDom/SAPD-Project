@@ -289,6 +289,15 @@ export class UserRepository {
     return playerId;
   }
 
+  /** What the ranking shows of every player: id, nickname and avatar, in nickname order. */
+  async listPublicProfiles(): Promise<{ id: string; nickname: string; avatar_id: string }[]> {
+    await this.init();
+    const { rows } = await this.pool.query<{ id: string; nickname: string; avatar_id: string }>(
+      "SELECT id, nickname, avatar_id FROM players ORDER BY LOWER(nickname), id",
+    );
+    return rows;
+  }
+
   /** Keeps the hash of a new email verification token, for the address it was sent to. */
   async createEmailVerification(playerId: string, email: string, tokenHash: string, expiresAt: Date): Promise<void> {
     await this.init();

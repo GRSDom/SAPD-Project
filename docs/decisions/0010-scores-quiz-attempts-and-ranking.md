@@ -115,3 +115,20 @@ PR #53 grew the pool to ten questions per place and asked for a different rule: 
 **Consequences.**
 - The published ranking can be up to 10 s old; the player's own points on the phone are not affected.
 - With 400 players: no errors, ranking p95 7 ms.
+
+## Amendment 2026-11-24 (later): the ranking lists every player
+
+**Context.** Testers noticed that not every player appeared in the ranking. Three filters added up:
+- `rankPlayers` keeps only players with points;
+- the server read only the players who played this month (`loadActiveSince`) and sent the best 20 plus the caller;
+- the app showed the best 10.
+
+**Decision.**
+- The server lists every account. Players with points come first, ranked by the same rule. Those with none this month (or ever) follow, tied at the next rank, in nickname order (`listPublicProfiles`, one query that also gives every nickname and avatar).
+- The app keeps the podium for players with points and lists everyone else below it. A player without points shows "–" instead of a rank, in the list and in their own banner.
+- Rows off screen are not rendered (`content-visibility: auto`), so a long list stays smooth.
+
+**Consequences.**
+- The response grows with the number of accounts, about 100 bytes a player; the 10-second shared ranking keeps the cost flat.
+- With 1,107 accounts on a CPU four times slower than a laptop, the ranking appears in about 1.1 s. Ten scroll steps take 0.9 s, against 4.0 s without `content-visibility`.
+- The privacy notice already says that nickname, avatar and monthly points are visible to the other players. That now includes players with no points.
