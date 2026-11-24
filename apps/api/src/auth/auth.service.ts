@@ -105,6 +105,7 @@ function tokensFor(player: PlayerRow): AuthTokens {
     avatarId: player.avatar_id,
     introSeen: player.intro_seen,
     hasPassword: player.password_hash !== null,
+    sv: player.session_version,
   });
 }
 
@@ -164,7 +165,10 @@ export class AuthService {
     });
   }
 
-  /** Sets a new password with the token of a reset email; the token works once and for RESET_TOKEN_TTL_MS. */
+  /**
+   * Sets a new password with the token of a reset email; the token works once and for
+   * RESET_TOKEN_TTL_MS. Every session of the account ends (someone else may have been using it).
+   */
   async resetPassword(token: string, newPass: string): Promise<void> {
     const playerId = await this.users.consumePasswordReset(hashToken(token));
     if (!playerId) throw new BadRequestException("Il link non è valido o è scaduto: chiedine uno nuovo");
@@ -188,8 +192,7 @@ export class AuthService {
     const id = crypto.randomUUID();
 
     try {
-      // No security question: new accounts recover the password by email (ADR 0012).
-      const player = await this.users.create(id, nickname, email, passwordHash, null, null, privacyVersion);
+      const player = await this.users.create(id, nickname, email, passwordHash, privacyVersion);
 
       return tokensFor(player);
     } catch (error) {
@@ -270,7 +273,11 @@ export class AuthService {
     }
   }
 
-  async changePassword(id: string, oldPass: string, newPass: string): Promise<void> {
+  /**
+   * Changes the password and ends every other session (the session version goes up). The device that
+   * changed it gets new tokens, so it stays signed in.
+   */
+  async changePassword(id: string, oldPass: string, newPass: string): Promise<AuthTokens> {
     const player = await this.users.findById(id);
 
     if (!player) {
@@ -285,9 +292,9 @@ export class AuthService {
       throw wrongPassword();
     }
 
-    const newHash = await bcrypt.hash(newPass, BCRYPT_ROUNDS);
-
-    await this.users.updatePassword(id, newHash);
+    const updated = await this.users.updatePassword(id, await bcrypt.hash(newPass, BCRYPT_ROUNDS));
+    if (!updated) throw new UnauthorizedException("Utente non trovato");
+    return tokensFor(updated);
   }
 
   /**
@@ -313,52 +320,6 @@ export class AuthService {
     await this.users.deleteAccount(player.id);
     // Already gone with the cascade in PostgreSQL; the in-memory repository (tests) needs it.
     await this.facts.deleteAll(player.id);
-  }
-
-  async getSecurityQuestion(email: string): Promise<{ securityQuestion: string }> {
-    const player = await this.users.findByEmail(email.toLowerCase());
-
-    if (!player || !player.security_question) {
-      throw new UnauthorizedException("Account non trovato o senza domanda segreta");
-    }
-
-    return {
-      securityQuestion: player.security_question,
-    };
-  }
-
-  async verifySecurityAnswer(email: string, securityAnswer: string): Promise<{ success: boolean }> {
-    const player = await this.users.findByEmail(email.toLowerCase());
-
-    if (!player || !player.security_answer_hash) {
-      throw new UnauthorizedException("Risposta non corretta");
-    }
-
-    const valid = await bcrypt.compare(securityAnswer.trim().toLowerCase(), player.security_answer_hash);
-
-    if (!valid) {
-      throw new UnauthorizedException("Risposta non corretta");
-    }
-
-    return { success: true };
-  }
-
-  async resetPasswordWithQuestion(email: string, securityAnswer: string, newPass: string): Promise<void> {
-    const player = await this.users.findByEmail(email.toLowerCase());
-
-    if (!player || !player.security_answer_hash) {
-      throw new UnauthorizedException("Risposta non corretta");
-    }
-
-    const valid = await bcrypt.compare(securityAnswer.trim().toLowerCase(), player.security_answer_hash);
-
-    if (!valid) {
-      throw new UnauthorizedException("Risposta non corretta");
-    }
-
-    const newHash = await bcrypt.hash(newPass, BCRYPT_ROUNDS);
-
-    await this.users.updatePassword(player.id, newHash);
   }
 
   /**
@@ -410,10 +371,10 @@ export class AuthService {
   }
 
   async refresh(token: string): Promise<AuthTokens> {
-    let payload: { sub?: string };
+    let payload: { sub?: string; sv?: number };
 
     try {
-      payload = jwt.verify(token, requireSecret("JWT_REFRESH_SECRET")) as { sub?: string };
+      payload = jwt.verify(token, requireSecret("JWT_REFRESH_SECRET"), { algorithms: ["HS256"] }) as { sub?: string; sv?: number };
     } catch {
       throw new UnauthorizedException("Token non valido o scaduto");
     }
@@ -426,6 +387,11 @@ export class AuthService {
 
     if (!player) {
       throw new UnauthorizedException("Utente non trovato");
+    }
+
+    // The password changed after this token was made (here or on another device): the session is over.
+    if ((payload.sv ?? 0) !== player.session_version) {
+      throw new UnauthorizedException("La password è cambiata: accedi di nuovo");
     }
 
     return tokensFor(player);

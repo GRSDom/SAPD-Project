@@ -6,6 +6,8 @@ export interface JwtPayload {
   introSeen: boolean;
   /** False for accounts that sign in with Google only: the profile then hides the password forms. */
   hasPassword?: boolean;
+  /** The player's session version when the token was made; a refresh token of an older one is refused. */
+  sv?: number;
   iat?: number;
   exp?: number;
 }

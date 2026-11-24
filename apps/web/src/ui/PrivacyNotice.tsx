@@ -6,7 +6,7 @@ import { useDialog } from "./useDialog";
  * Version of the notice below. The registration sends it and the server stores it with the time of
  * acceptance (GDPR art. 7(1)); change it whenever the text changes in substance.
  */
-export const PRIVACY_VERSION = "2026-11-23";
+export const PRIVACY_VERSION = "2026-11-24";
 
 /** The address testers write to about their data, and with their bug reports. */
 export const CONTACT = "d.grasso4@studenti.poliba.it";
@@ -56,10 +56,9 @@ export function PrivacyNotice({ onClose }: { readonly onClose: () => void }) {
           <h3>Quali dati e perché</h3>
           <ul>
             <li>
-              <strong>Account</strong>: nickname, email, avatar e password (e la domanda di sicurezza, per gli account creati prima del 13/11/2026). La password
-              e la risposta alla domanda sono salvate solo in forma cifrata (non leggibile). Servono per entrare. L'email serve anche a recuperare la password:
-              se lo chiedi, ti mandiamo un link valido 30 minuti. Se entri con Google, Google ci comunica la tua email, il tuo nome e un codice che identifica
-              il tuo account Google: non riceviamo la tua password Google, e il nickname lo scegli tu.
+              <strong>Account</strong>: nickname, email, avatar e password. La password è salvata solo in forma cifrata (non leggibile). Servono per entrare.
+              L'email serve anche a recuperare la password: se lo chiedi, ti mandiamo un link valido 30 minuti. Se entri con Google, Google ci comunica la tua
+              email, il tuo nome e un codice che identifica il tuo account Google: non riceviamo la tua password Google, e il nickname lo scegli tu.
             </li>
             <li>
               <strong>Progressi</strong>: per ogni timbro, il luogo e la data e ora; per ogni risposta a un quiz, la domanda, la risposta scelta e la data e

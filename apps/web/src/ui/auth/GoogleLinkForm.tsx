@@ -10,7 +10,7 @@ interface Props {
   /** The email of the existing account, the same as the Google one. */
   readonly email: string;
   readonly onSignedIn: (player: Player) => void;
-  /** The player does not remember the password: the reset with the security question. */
+  /** The player does not remember the password: the reset by email. */
   readonly onForgot: () => void;
 }
 

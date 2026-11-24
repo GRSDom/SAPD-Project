@@ -175,7 +175,7 @@ export function ProfileView({
     setIsSaving(true);
     try {
       await apiChangePassword(oldPassword, newPassword);
-      setPasswordMsg({ type: "success", text: "Password aggiornata con successo!" });
+      setPasswordMsg({ type: "success", text: "Password aggiornata. Sugli altri dispositivi dovrai accedere di nuovo." });
       setOldPassword("");
       setNewPassword("");
       setConfirmPassword("");

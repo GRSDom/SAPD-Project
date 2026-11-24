@@ -4,7 +4,6 @@ import logoSvg from "../../assets/logo.svg";
 import { apiGoogleSignIn, type Player } from "../../auth/authClient";
 import { ForgotPasswordFlow } from "./ForgotPasswordFlow";
 import { ResetPasswordForm } from "./ResetPasswordForm";
-import { SecurityQuestionFlow } from "./SecurityQuestionFlow";
 import { GoogleLinkForm } from "./GoogleLinkForm";
 import { GoogleProfileForm } from "./GoogleProfileForm";
 import { GoogleSignIn } from "./GoogleSignIn";
@@ -21,13 +20,12 @@ interface AuthScreenProps {
   readonly onResetDone?: () => void;
 }
 
-type Mode = "login" | "register" | "forgot" | "forgot-question" | "reset" | "google" | "google-link";
+type Mode = "login" | "register" | "forgot" | "reset" | "google" | "google-link";
 
 const TITLES: Record<Mode, string> = {
   login: "Bentornato",
   register: "Crea un profilo",
   forgot: "Recupera la password",
-  "forgot-question": "Domanda segreta",
   reset: "Nuova password",
   google: "Benvenuto",
   "google-link": "Collega Google",
@@ -105,8 +103,7 @@ export function AuthScreen({ onContinue, notice, resetToken, onResetDone }: Auth
         )}
         {mode === "login" && <LoginForm email={email} onEmail={setEmail} onLoggedIn={onContinue} />}
         {mode === "register" && <RegisterForm email={email} onEmail={setEmail} onRegistered={onContinue} />}
-        {mode === "forgot" && <ForgotPasswordFlow email={email} onEmail={setEmail} onSecurityQuestion={() => setMode("forgot-question")} />}
-        {mode === "forgot-question" && <SecurityQuestionFlow email={email} onEmail={setEmail} onDone={backToLogin} />}
+        {mode === "forgot" && <ForgotPasswordFlow email={email} onEmail={setEmail} />}
         {mode === "reset" && resetToken && (
           <ResetPasswordForm
             token={resetToken}
@@ -145,7 +142,7 @@ export function AuthScreen({ onContinue, notice, resetToken, onResetDone }: Auth
             </>
           )}
 
-          {(mode === "forgot" || mode === "forgot-question" || mode === "reset" || mode === "google" || mode === "google-link") && (
+          {(mode === "forgot" || mode === "reset" || mode === "google" || mode === "google-link") && (
             <button type="button" className="toggle-view__back" onClick={backToLogin}>
               Torna al Login
             </button>

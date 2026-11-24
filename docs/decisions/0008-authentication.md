@@ -233,3 +233,17 @@ A test checks that an avatar saved on one device keeps a nickname changed on ano
 ## Amendment 2026-11-24: 600 requests a minute per address
 
 The load test (`tools/loadtest`) found that a class of 30 phones on one Wi-Fi went over the general limit of 120 requests a minute per address with their syncs alone: 159 of 282 were refused. Nothing was lost, since refused facts stay in the outbox, but the players would have seen "invio in corso" for minutes. The general limit is now 600 a minute per address. The routes that guess passwords and answers keep their tight limits (amendment of 2026-11-23).
+
+## Amendment 2026-11-24 (later): a password change ends the other sessions
+
+**Context.** Refresh tokens could not be revoked: after a password change or an email reset, a device someone else had signed in on kept its session for up to 7 days.
+
+**Decision.**
+- `players.session_version` goes up every time the password changes (`updatePassword`: change in the profile, or reset by email). Both tokens carry it (`sv`).
+- `refresh` refuses a token whose version is older, answering "La password è cambiata: accedi di nuovo".
+- The device that changed the password gets new tokens from `POST /auth/change-password`, so it stays signed in; the profile says the other devices must sign in again.
+- Tokens issued before this change have no `sv` and count as version 0, the starting value, so nobody was signed out by the deploy.
+
+**Consequences.**
+- An access token stays valid until it expires (at most 15 minutes): the guard does not read the database on every request. Revoking those too would cost one query per request, which the beta does not need.
+- Tests: two devices, a password change on one, the other's refresh refused, the changer's new tokens working. Tried against PostgreSQL.
