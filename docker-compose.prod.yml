@@ -31,6 +31,8 @@ services:
       MAIL_SENDER: ${MAIL_SENDER:-}
       # The links in the emails point here: the public address, never the request's Host header.
       APP_URL: https://${CANONICAL_HOST:?set CANONICAL_HOST in .env.prod}
+      # The beta questionnaire ("Dicci la tua" in the profile); empty hides the button.
+      FEEDBACK_URL: ${FEEDBACK_URL:-}
 
   web:
     image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER in .env.prod}/sapd-web:${IMAGE_TAG:-latest}

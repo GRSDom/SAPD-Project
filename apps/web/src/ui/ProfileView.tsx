@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { AVATAR_LIST, AnimatedAvatar } from "./avatars";
-import { apiUpdateProfile, apiChangePassword, apiDeleteAccount, type Player } from "../auth/authClient";
+import { apiAuthConfig, apiUpdateProfile, apiChangePassword, apiDeleteAccount, type Player } from "../auth/authClient";
 import { CityKeyIcon } from "./CityKeyAward";
 import { LoadingScreen } from "./LoadingScreen";
 import { CONTACT, PrivacyNotice } from "./PrivacyNotice";
@@ -65,6 +65,17 @@ export function ProfileView({
 }: Props) {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
+  // "Dicci la tua": the beta questionnaire, shown only once the team has published its link.
+  const [feedbackUrl, setFeedbackUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let current = true;
+    apiAuthConfig()
+      .then((config) => current && setFeedbackUrl(config.feedbackUrl ?? null))
+      .catch(() => undefined); // offline: no button, nothing to fill in without the network anyway
+    return () => {
+      current = false;
+    };
+  }, []);
   // Personal data form
   const [nickname, setNickname] = useState(player.nickname || "");
   const [email, setEmail] = useState(player.email || "");
@@ -440,6 +451,11 @@ export function ProfileView({
         <button type="button" className="btn btn--ghost" onClick={() => setShowPrivacy(true)}>
           Informativa sulla privacy
         </button>
+        {feedbackUrl && (
+          <a className="btn btn--link" href={feedbackUrl} target="_blank" rel="noopener noreferrer">
+            Dicci la tua sulla beta
+          </a>
+        )}
         <a className="btn btn--ghost btn--link" href={reportProblemLink()}>
           Segnala un problema
         </a>

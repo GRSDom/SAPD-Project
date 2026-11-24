@@ -160,10 +160,14 @@ export class AuthController {
     return { success: true };
   }
 
-  /** Public settings the login page needs: the Google client id, or null when sign-in with Google is off. */
+  /**
+   * Public settings of the app: the Google client id (null when sign-in with Google is off) and the
+   * address of the beta questionnaire (null until FEEDBACK_URL is set; only https links are given).
+   */
   @Get("config")
-  config(): { googleClientId: string | null } {
-    return { googleClientId: process.env["GOOGLE_CLIENT_ID"] || null };
+  config(): { googleClientId: string | null; feedbackUrl: string | null } {
+    const feedback = process.env["FEEDBACK_URL"] ?? "";
+    return { googleClientId: process.env["GOOGLE_CLIENT_ID"] || null, feedbackUrl: /^https:\/\/\S+$/.test(feedback) ? feedback : null };
   }
 
   @Post("google")

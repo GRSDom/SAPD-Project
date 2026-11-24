@@ -286,8 +286,14 @@ export async function apiDeleteAccount(confirmation: { password: string } | { co
 }
 
 /** Public settings of the login page: the Google client id, or null when sign-in with Google is off. */
-export async function apiAuthConfig(): Promise<{ googleClientId: string | null }> {
-  return request<{ googleClientId: string | null }>("GET", "/auth/config");
+export interface AppConfig {
+  readonly googleClientId: string | null;
+  /** The beta questionnaire, when the team has published it (FEEDBACK_URL on the server). */
+  readonly feedbackUrl?: string | null;
+}
+
+export async function apiAuthConfig(): Promise<AppConfig> {
+  return request<AppConfig>("GET", "/auth/config");
 }
 
 /** A first Google sign-in: the player chooses a nickname and accepts the privacy notice, then signs in again. */
