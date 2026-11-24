@@ -6,6 +6,11 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    // Node scripts run by hand (tools/loadtest): Node's globals (process, fetch, console) are theirs.
+    files: ["tools/**/*.mjs"],
+    rules: { "no-undef": "off" },
+  },
+  {
     // Architecture boundary (ADR 0002): game-core is pure TypeScript behind ports.
     files: ["packages/game-core/**/*.ts"],
     ignores: ["**/*.test.ts"],

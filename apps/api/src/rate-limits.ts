@@ -6,7 +6,10 @@ import { minutes, type ThrottlerModuleOptions } from "@nestjs/throttler";
  * shares a loose one that a normal player never reaches (a sync every few seconds at most).
  */
 export const RATE_LIMITS: ThrottlerModuleOptions = {
-  throttlers: [{ name: "default", ttl: minutes(1), limit: 120 }],
+  // 600 a minute per address: a school class shares one address, and in the load test of 2026-11-24
+  // 30 phones on one Wi-Fi went over the old 120 with their syncs alone (159 of 282 refused). The
+  // routes that guess passwords keep their own tight limits below.
+  throttlers: [{ name: "default", ttl: minutes(1), limit: 600 }],
   errorMessage: "Troppe richieste: riprova tra qualche minuto.",
 };
 

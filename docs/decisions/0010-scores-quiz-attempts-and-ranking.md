@@ -105,3 +105,13 @@ PR #53 grew the pool to ten questions per place and asked for a different rule: 
 **Consequences.**
 - The quiz becomes a reason to go back to a place every week, which fits the brief: physically reaching a place unlocks its content.
 - A player who changed phone keeps the stamps restored from the server, but takes the quiz only on site.
+
+## Amendment 2026-11-24: the ranking is shared for 10 seconds
+
+**Context.** The load test (`tools/loadtest`) found that 400 players opening the ranking together saturated the API: each request read and scored every fact of the month, and there were 1,939 timeouts.
+
+**Decision.** `LeaderboardService` computes the month's ranking once and shares it for `RANKING_CACHE_MS` (10 s). Requests arriving meanwhile wait for the same computation, and a failed computation is not kept. Which row is the caller's ("Tu") is still decided per request.
+
+**Consequences.**
+- The published ranking can be up to 10 s old; the player's own points on the phone are not affected.
+- With 400 players: no errors, ranking p95 7 ms.

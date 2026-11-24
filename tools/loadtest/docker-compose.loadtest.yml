@@ -1,0 +1,15 @@
+# Load test overlay: the VM's budget (Standard_B2ts_v2: 2 vCPU, ~0.8 GB RAM for everything).
+# TRUST_PROXY_HOPS 2 behind nginx alone lets the test pick each simulated phone's address with
+# X-Forwarded-For, so players from different networks get their own rate-limit counters.
+services:
+  db:
+    cpus: 0.8
+    mem_limit: 300m
+  api:
+    cpus: 1.0
+    mem_limit: 320m
+    environment:
+      TRUST_PROXY_HOPS: 2
+  web:
+    cpus: 0.2
+    mem_limit: 64m
