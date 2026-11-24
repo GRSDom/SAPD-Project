@@ -14,8 +14,7 @@ async function setup() {
     password_hash: await bcrypt.hash("Password1", 4),
     avatar_id: "esploratore",
     intro_seen: false,
-    security_question: null,
-    security_answer_hash: null,
+    session_version: 0,
     created_at: new Date(),
   };
   const players = new Map<string, PlayerRow>([[player.id, player]]);
@@ -73,8 +72,6 @@ describe("AuthService.register", () => {
     const service = new AuthService(users, new InMemoryFactRepository());
     await service.register("Nuovo", "nuovo@example.com", "Password1", "2026-11-11");
     expect(created[0]?.at(-1)).toBe("2026-11-11");
-    // No security question for new accounts: they recover the password by email (ADR 0012).
-    expect(created[0]?.slice(4, 6)).toEqual([null, null]);
   });
 });
 
@@ -95,8 +92,7 @@ describe("AuthService.googleSignIn (ADR 0011)", () => {
       password_hash: "hash",
       avatar_id: "esploratore",
       intro_seen: false,
-      security_question: null,
-      security_answer_hash: null,
+      session_version: 0,
       google_sub: null,
       created_at: new Date(),
       ...p,
@@ -178,8 +174,7 @@ describe("AuthService.updateProfile", () => {
       password_hash: passwordHash,
       avatar_id: "esploratore",
       intro_seen: true,
-      security_question: null,
-      security_answer_hash: null,
+      session_version: 0,
       google_sub: passwordHash === null ? "g-me" : null,
       created_at: new Date(),
     };
@@ -253,7 +248,7 @@ describe("AuthService password reset by email (ADR 0012)", () => {
       },
       updatePassword: (id: string, hash: string) => {
         passwords.set(id, hash);
-        return Promise.resolve();
+        return Promise.resolve({ ...row, id, password_hash: hash, session_version: 1 });
       },
     } as unknown as UserRepository;
     const sent: { to: string; subject: string; text: string }[] = [];
@@ -313,5 +308,45 @@ describe("AuthService password reset by email (ADR 0012)", () => {
   it("answers 503 when no email service is configured", async () => {
     const service = new AuthService({} as UserRepository, new InMemoryFactRepository(), null, null);
     await expect(service.requestPasswordReset("me@example.com")).rejects.toThrow(/non è attivo/);
+  });
+});
+
+describe("AuthService sessions end when the password changes (ADR 0008, amendment 2026-11-24)", () => {
+  async function setupSessions() {
+    process.env.JWT_ACCESS_SECRET ??= "test-access-secret";
+    process.env.JWT_REFRESH_SECRET ??= "test-refresh-secret";
+    const row: PlayerRow = {
+      id: "me",
+      nickname: "Me",
+      email: "me@example.com",
+      password_hash: await bcrypt.hash("Password1", 4),
+      avatar_id: "esploratore",
+      intro_seen: true,
+      session_version: 0,
+      google_sub: null,
+      created_at: new Date(),
+    };
+    const users = {
+      findById: (id: string) => Promise.resolve(id === "me" ? { ...row } : null),
+      findByEmail: (email: string) => Promise.resolve(email === row.email ? { ...row } : null),
+      updatePassword: (id: string, hash: string) => {
+        Object.assign(row, { password_hash: hash, session_version: row.session_version + 1 });
+        return Promise.resolve(id === "me" ? { ...row } : null);
+      },
+    } as unknown as UserRepository;
+    return new AuthService(users, new InMemoryFactRepository());
+  }
+
+  it("refuses the refresh tokens issued before a password change, and keeps this device signed in", async () => {
+    const service = await setupSessions();
+    const phone = await service.login("me@example.com", "Password1");
+    const laptop = await service.login("me@example.com", "Password1");
+    await expect(service.refresh(laptop.refreshToken)).resolves.toMatchObject({ player: { id: "me" } });
+
+    const changed = await service.changePassword("me", "Password1", "Nuova12345");
+    await expect(service.refresh(laptop.refreshToken)).rejects.toThrow(/accedi di nuovo/);
+    await expect(service.refresh(phone.refreshToken)).rejects.toThrow(UnauthorizedException);
+    // The device that changed the password got new tokens, which still work.
+    await expect(service.refresh(changed.refreshToken)).resolves.toMatchObject({ player: { id: "me" } });
   });
 });

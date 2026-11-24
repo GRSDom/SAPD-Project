@@ -13,8 +13,6 @@ export const LIMITS = {
   passwordMin: 8,
   /** bcrypt reads only the first 72 bytes; the cap keeps hashing cheap and the error honest. */
   passwordMax: 128,
-  securityQuestion: 120,
-  securityAnswer: 100,
   /** Any other free text field (ids, versions, tokens are checked on their own). */
   text: 200,
 } as const;

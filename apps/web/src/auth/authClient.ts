@@ -12,7 +12,6 @@ export interface Player {
   email: string;
   avatarId?: string;
   introSeen?: boolean;
-  securityQuestion?: string;
   /** False for accounts that sign in with Google only (ADR 0011): no password to change or confirm. */
   hasPassword?: boolean;
 }
@@ -250,25 +249,6 @@ export async function apiResetPassword(token: string, newPass: string): Promise<
   await apiCall("/auth/reset-password", { token, newPass });
 }
 
-export async function apiGetSecurityQuestion(email: string): Promise<{ securityQuestion: string }> {
-  return apiCall("/auth/security-question", { email });
-}
-
-export async function apiVerifySecurityAnswer(email: string, securityAnswer: string): Promise<{ success: boolean }> {
-  return apiCall("/auth/verify-security-answer", {
-    email,
-    securityAnswer,
-  });
-}
-
-export async function apiResetPasswordWithQuestion(email: string, securityAnswer: string, newPass: string): Promise<{ success: boolean }> {
-  return apiCall("/auth/reset-password-question", {
-    email,
-    securityAnswer,
-    newPass,
-  });
-}
-
 /** What a profile save changes; fields left out keep the value the server has. */
 export interface ProfileChanges {
   readonly nickname?: string;
@@ -290,11 +270,11 @@ export async function apiUpdateProfile(changes: ProfileChanges): Promise<AuthTok
   return t;
 }
 
-export async function apiChangePassword(oldPass: string, newPass: string): Promise<{ success: boolean }> {
-  return authedPost("/auth/change-password", {
-    oldPass,
-    newPass,
-  });
+/** Changes the password; the other devices are signed out, this one gets new tokens (ADR 0008). */
+export async function apiChangePassword(oldPass: string, newPass: string): Promise<AuthTokens> {
+  const t = await authedPost<AuthTokens>("/auth/change-password", { oldPass, newPass });
+  saveTokens(t);
+  return t;
 }
 
 /**

@@ -11,8 +11,8 @@ export interface PlayerRow {
   password_hash: string | null;
   avatar_id: string;
   intro_seen: boolean;
-  security_question: string | null;
-  security_answer_hash: string | null;
+  /** Raised when the password changes: refresh tokens of an older version are refused (ADR 0008). */
+  session_version: number;
   /** Google's stable account id, when the player signs in with Google (ADR 0011). */
   google_sub: string | null;
   created_at: Date;
@@ -26,8 +26,6 @@ CREATE TABLE IF NOT EXISTS players (
   password_hash text NOT NULL,
   avatar_id text NOT NULL DEFAULT 'esploratore',
   intro_seen boolean NOT NULL DEFAULT false,
-  security_question text,
-  security_answer_hash text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -37,11 +35,6 @@ ADD COLUMN IF NOT EXISTS avatar_id text NOT NULL DEFAULT 'esploratore';
 ALTER TABLE players
 ADD COLUMN IF NOT EXISTS intro_seen boolean NOT NULL DEFAULT false;
 
-ALTER TABLE players
-ADD COLUMN IF NOT EXISTS security_question text;
-
-ALTER TABLE players
-ADD COLUMN IF NOT EXISTS security_answer_hash text;
 
 -- Which privacy notice the player accepted at registration, and when (GDPR art. 7(1): the consent
 -- must be demonstrable). Accounts created before the notice existed have NULL.
@@ -83,7 +76,14 @@ CREATE TABLE IF NOT EXISTS password_resets (
 
 CREATE INDEX IF NOT EXISTS password_resets_player ON password_resets (player_id, created_at);
 
--- The security question is no longer asked at registration (ADR 0012); old accounts keep theirs.
+-- The security question is gone (ADR 0012, amendment 2026-11-24): passwords are recovered by email
+-- only, and the old questions and answer hashes are deleted, as data the game no longer needs.
+ALTER TABLE players DROP COLUMN IF EXISTS security_question;
+ALTER TABLE players DROP COLUMN IF EXISTS security_answer_hash;
+
+-- Sessions end when the password changes (ADR 0008, amendment 2026-11-24): the tokens carry this
+-- number, and a refresh token with an older one is refused.
+ALTER TABLE players ADD COLUMN IF NOT EXISTS session_version integer NOT NULL DEFAULT 0;
 `;
 
 @Injectable()
@@ -110,8 +110,7 @@ export class UserRepository {
 
     const { rows } = await this.pool.query<PlayerRow>(
       `SELECT id, nickname, email, password_hash,
-              avatar_id, intro_seen, security_question,
-              security_answer_hash, google_sub, created_at
+              avatar_id, intro_seen, session_version, google_sub, created_at
        FROM players
        WHERE email = $1`,
       [email],
@@ -125,8 +124,7 @@ export class UserRepository {
 
     const { rows } = await this.pool.query<PlayerRow>(
       `SELECT id, nickname, email, password_hash,
-              avatar_id, intro_seen, security_question,
-              security_answer_hash, google_sub, created_at
+              avatar_id, intro_seen, session_version, google_sub, created_at
        FROM players
        WHERE id = $1`,
       [id],
@@ -155,28 +153,18 @@ export class UserRepository {
     return rows[0]?.exists ?? false;
   }
 
-  async create(
-    id: string,
-    nickname: string,
-    email: string,
-    passwordHash: string,
-    securityQuestion: string | null,
-    securityAnswerHash: string | null,
-    privacyVersion: string,
-  ): Promise<PlayerRow> {
+  async create(id: string, nickname: string, email: string, passwordHash: string, privacyVersion: string): Promise<PlayerRow> {
     await this.init();
 
     const { rows } = await this.pool.query<PlayerRow>(
       `INSERT INTO players (
         id, nickname, email, password_hash,
-        security_question, security_answer_hash,
         privacy_version, privacy_accepted_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, now())
+      VALUES ($1, $2, $3, $4, $5, now())
       RETURNING id, nickname, email, password_hash,
-                avatar_id, intro_seen, security_question,
-                security_answer_hash, google_sub, created_at`,
-      [id, nickname, email, passwordHash, securityQuestion, securityAnswerHash, privacyVersion],
+                avatar_id, intro_seen, session_version, google_sub, created_at`,
+      [id, nickname, email, passwordHash, privacyVersion],
     );
 
     return rows[0]!;
@@ -194,8 +182,7 @@ export class UserRepository {
            intro_seen = COALESCE($5, intro_seen)
        WHERE id = $1
        RETURNING id, nickname, email, password_hash,
-                 avatar_id, intro_seen, security_question,
-                 security_answer_hash, google_sub, created_at`,
+                 avatar_id, intro_seen, session_version, google_sub, created_at`,
       [id, nickname, email, avatarId, introSeen ?? null],
     );
 
@@ -207,8 +194,7 @@ export class UserRepository {
 
     const { rows } = await this.pool.query<PlayerRow>(
       `SELECT id, nickname, email, password_hash,
-              avatar_id, intro_seen, security_question,
-              security_answer_hash, google_sub, created_at
+              avatar_id, intro_seen, session_version, google_sub, created_at
        FROM players
        WHERE google_sub = $1`,
       [sub],
@@ -224,8 +210,7 @@ export class UserRepository {
     const { rows } = await this.pool.query<PlayerRow>(
       `UPDATE players SET google_sub = $2, privacy_version = $3, privacy_accepted_at = now() WHERE id = $1
        RETURNING id, nickname, email, password_hash,
-              avatar_id, intro_seen, security_question,
-              security_answer_hash, google_sub, created_at`,
+              avatar_id, intro_seen, session_version, google_sub, created_at`,
       [id, sub, privacyVersion],
     );
 
@@ -233,7 +218,7 @@ export class UserRepository {
     return rows[0];
   }
 
-  /** A new player who signs in with Google: no password and no security question. */
+  /** A new player who signs in with Google: no password. */
   async createWithGoogle(id: string, nickname: string, email: string, sub: string, privacyVersion: string): Promise<PlayerRow> {
     await this.init();
 
@@ -241,8 +226,7 @@ export class UserRepository {
       `INSERT INTO players (id, nickname, email, google_sub, privacy_version, privacy_accepted_at)
        VALUES ($1, $2, $3, $4, $5, now())
        RETURNING id, nickname, email, password_hash,
-              avatar_id, intro_seen, security_question,
-              security_answer_hash, google_sub, created_at`,
+              avatar_id, intro_seen, session_version, google_sub, created_at`,
       [id, nickname, email, sub, privacyVersion],
     );
 
@@ -278,10 +262,20 @@ export class UserRepository {
     return playerId;
   }
 
-  async updatePassword(id: string, newHash: string): Promise<void> {
+  /**
+   * Sets a new password and ends every session: the session version goes up, so the refresh tokens
+   * issued before are refused. Returns the player with the new version, or null when it is gone.
+   */
+  async updatePassword(id: string, newHash: string): Promise<PlayerRow | null> {
     await this.init();
 
-    await this.pool.query("UPDATE players SET password_hash = $2 WHERE id = $1", [id, newHash]);
+    const { rows } = await this.pool.query<PlayerRow>(
+      `UPDATE players SET password_hash = $2, session_version = session_version + 1 WHERE id = $1
+       RETURNING id, nickname, email, password_hash,
+                 avatar_id, intro_seen, session_version, google_sub, created_at`,
+      [id, newHash],
+    );
+    return rows[0] ?? null;
   }
 
   async deleteAccount(id: string): Promise<void> {

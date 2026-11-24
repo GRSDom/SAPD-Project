@@ -41,7 +41,7 @@ interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "id" | 
   /** The visible label of the field. */
   readonly label: string;
   readonly onValue: (value: string) => void;
-  /** Shown between the label and the input, for example the security question being answered. */
+  /** Shown between the label and the input, for example a note about the field. */
   readonly hint?: ReactNode;
   /** Shown under the input all the time, for example the password rule (a placeholder would vanish while typing). */
   readonly help?: string;

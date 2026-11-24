@@ -4,16 +4,13 @@ import type { AuthTokens, GoogleLinkNeeded, GoogleProfileNeeded } from "./auth.t
 import { AuthService } from "./auth.service.js";
 import { CurrentPlayer, JwtAuthGuard, type AuthenticatedPlayer } from "./jwt-auth.guard.js";
 import { Throttle } from "@nestjs/throttler";
-import { CREDENTIALS_LIMIT, SECURITY_QUESTION_LIMIT, SENSITIVE_LIMIT } from "../rate-limits.js";
+import { CREDENTIALS_LIMIT, SENSITIVE_LIMIT } from "../rate-limits.js";
 import { LIMITS, normalizeNickname, optionalString, requireString, validateEmail, validatePassword } from "./validation.js";
 
 interface RegisterBody {
   nickname: unknown;
   email: unknown;
   password: unknown;
-  /** Sent by clients older than the email reset; ignored (ADR 0012). */
-  securityQuestion?: unknown;
-  securityAnswer?: unknown;
   /** The version of the privacy notice the player accepted (ADR 0008). */
   privacyVersion: unknown;
 }
@@ -83,8 +80,6 @@ export class AuthController {
     const nickname = normalizeNickname(body.nickname);
     const email = requireEmail(body.email);
     const password = requireString(body.password, "password", LIMITS.passwordMax);
-    // New accounts recover the password by email only (ADR 0012): a security question sent by an old
-    // client is ignored, so no new account has one.
     // No account without the accepted privacy notice: the client sends the version it showed.
     const privacyVersion = requirePrivacyVersion(body.privacyVersion);
 
@@ -98,38 +93,6 @@ export class AuthController {
   @HttpCode(200)
   async login(@Body() body: LoginBody): Promise<AuthTokens> {
     return this.auth.login(requireString(body.email, "email", LIMITS.email).toLowerCase(), requireString(body.password, "password", LIMITS.passwordMax));
-  }
-
-  @Post("security-question")
-  @Throttle(SECURITY_QUESTION_LIMIT)
-  @HttpCode(200)
-  async getSecurityQuestion(@Body() body: { email: unknown }): Promise<{ securityQuestion: string }> {
-    return this.auth.getSecurityQuestion(requireEmail(body.email));
-  }
-
-  @Post("verify-security-answer")
-  @Throttle(SECURITY_QUESTION_LIMIT)
-  @HttpCode(200)
-  async verifySecurityAnswer(@Body() body: { email: unknown; securityAnswer: unknown }): Promise<{ success: boolean }> {
-    const email = requireEmail(body.email);
-    const securityAnswer = requireString(body.securityAnswer, "securityAnswer", LIMITS.securityAnswer);
-
-    return this.auth.verifySecurityAnswer(email, securityAnswer);
-  }
-
-  @Post("reset-password-question")
-  @Throttle(SECURITY_QUESTION_LIMIT)
-  @HttpCode(200)
-  async resetPasswordWithQuestion(@Body() body: { email: unknown; securityAnswer: unknown; newPass: unknown }): Promise<{ success: boolean }> {
-    const email = requireEmail(body.email);
-    const securityAnswer = requireString(body.securityAnswer, "securityAnswer", LIMITS.securityAnswer);
-    const newPass = requireString(body.newPass, "newPass", LIMITS.passwordMax);
-
-    validatePassword(newPass);
-
-    await this.auth.resetPasswordWithQuestion(email, securityAnswer, newPass);
-
-    return { success: true };
   }
 
   /** Sends a reset link to the email if it has an account; the answer never says whether it does (ADR 0012). */
@@ -175,14 +138,13 @@ export class AuthController {
   @Throttle(SENSITIVE_LIMIT)
   @UseGuards(JwtAuthGuard)
   @HttpCode(200)
-  async changePassword(@Body() body: ChangePassBody, @CurrentPlayer() player: AuthenticatedPlayer): Promise<{ success: boolean }> {
+  async changePassword(@Body() body: ChangePassBody, @CurrentPlayer() player: AuthenticatedPlayer): Promise<AuthTokens> {
     const newPass = requireString(body.newPass, "newPass", LIMITS.passwordMax);
 
     validatePassword(newPass);
 
-    await this.auth.changePassword(player.id, requireString(body.oldPass, "oldPass", LIMITS.passwordMax), newPass);
-
-    return { success: true };
+    // New tokens for this device: the change ends every other session (ADR 0008).
+    return this.auth.changePassword(player.id, requireString(body.oldPass, "oldPass", LIMITS.passwordMax), newPass);
   }
 
   @Post("delete-account")

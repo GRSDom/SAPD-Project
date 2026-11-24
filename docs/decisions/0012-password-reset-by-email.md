@@ -79,3 +79,11 @@ The registration ignores a security question even when an old client still sends
 **Consequences.**
 - The messages are signed by the domain players see in the link, which is what spam filters check.
 - DMARC starts at `p=none` (monitor only). It can be tightened to `quarantine` once the reports show only ACS sends for the domain.
+
+## Amendment 2026-11-24: the security question is removed
+
+Every account has an email, and the reset by email works in production, so the old flow had no remaining use:
+- `security-question`, `verify-security-answer` and `reset-password-question` are gone, with their rate limit and the "Hai un account con la domanda segreta?" link;
+- the columns `security_question` and `security_answer_hash` are dropped at the API's start. They held the questions and answer hashes of 6 early accounts: data the game no longer needs (data minimisation). The nightly backups keep them for their 14 days.
+
+The privacy notice (version `2026-11-24`) no longer lists the security question. A password reset also ends every session (ADR 0008, amendment of 2026-11-24).
