@@ -229,3 +229,7 @@ A test checks that an avatar saved on one device keeps a nickname changed on ano
 - **Bug reports.** Profile → "Segnala un problema" opens an email to the project contact. It has prompts and a technical line (browser, installed app or not, time) that the player sees and can delete. Nothing is sent by itself.
 
 **Consequences.** Group sign-ups work; offensive names are mostly stopped at the door and the rest can be fixed in a minute. A school activity with pupils under 14 needs a parent consent flow first.
+
+## Amendment 2026-11-24: 600 requests a minute per address
+
+The load test (`tools/loadtest`) found that a class of 30 phones on one Wi-Fi went over the general limit of 120 requests a minute per address with their syncs alone: 159 of 282 were refused. Nothing was lost, since refused facts stay in the outbox, but the players would have seen "invio in corso" for minutes. The general limit is now 600 a minute per address. The routes that guess passwords and answers keep their tight limits (amendment of 2026-11-23).
