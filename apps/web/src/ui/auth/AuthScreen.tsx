@@ -44,8 +44,8 @@ export function AuthScreen({ onContinue, notice, resetToken, onResetDone }: Auth
   const [email, setEmail] = useState("");
   // A first Google sign-in waiting for the nickname and the consent (ADR 0011).
   const [googleProfile, setGoogleProfile] = useState<{ credential: string; suggestedNickname: string }>();
-  // A Google email that belongs to an account with a password: linking needs that password (ADR 0011).
-  const [googleLink, setGoogleLink] = useState<{ credential: string; email: string }>();
+  // A Google email that belongs to an existing account: linking needs the notice accepted (ADR 0011).
+  const [googleLink, setGoogleLink] = useState<{ credential: string; email: string; unverified: boolean }>();
   const [googleError, setGoogleError] = useState<string>();
 
   const onGoogleCredential = (credential: string) => {
@@ -55,8 +55,8 @@ export function AuthScreen({ onContinue, notice, resetToken, onResetDone }: Auth
         if ("needsProfile" in answer) {
           setGoogleProfile({ credential, suggestedNickname: answer.suggestedNickname });
           setMode("google");
-        } else if ("needsPassword" in answer) {
-          setGoogleLink({ credential, email: answer.email });
+        } else if ("needsConsent" in answer) {
+          setGoogleLink({ credential, email: answer.email, unverified: answer.unverified });
           setEmail(answer.email);
           setMode("google-link");
         } else onContinue(answer.player);
@@ -99,7 +99,7 @@ export function AuthScreen({ onContinue, notice, resetToken, onResetDone }: Auth
           <GoogleProfileForm credential={googleProfile.credential} suggestedNickname={googleProfile.suggestedNickname} onSignedIn={onContinue} />
         )}
         {mode === "google-link" && googleLink && (
-          <GoogleLinkForm credential={googleLink.credential} email={googleLink.email} onSignedIn={onContinue} onForgot={() => setMode("forgot")} />
+          <GoogleLinkForm credential={googleLink.credential} email={googleLink.email} unverified={googleLink.unverified} onSignedIn={onContinue} />
         )}
         {mode === "login" && <LoginForm email={email} onEmail={setEmail} onLoggedIn={onContinue} />}
         {mode === "register" && <RegisterForm email={email} onEmail={setEmail} onRegistered={onContinue} />}

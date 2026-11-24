@@ -74,3 +74,17 @@
   margin-top: 32px;
   padding-bottom: 20px;
 }
+
+/* "Conferma la tua email" in the profile (ADR 0011): a note in the ink, not an error. */
+.verify-email {
+  margin: 4px 0 14px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: #eef1fb;
+  font-size: 14px;
+}
+
+.verify-email .feedback {
+  margin-top: 8px;
+}

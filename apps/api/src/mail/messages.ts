@@ -50,3 +50,25 @@ export function googleAccountEmail(to: string, appUrl: string): MailMessage {
     ]),
   };
 }
+
+/** The email that confirms the address of a new account, or of a changed email (ADR 0011). */
+export function verifyEmail(to: string, link: string): MailMessage {
+  return {
+    to,
+    subject: "ArtDex · conferma la tua email",
+    text: [
+      "Ciao,",
+      "per finire la registrazione su ArtDex conferma che questo indirizzo è tuo. Apri questo link entro 7 giorni:",
+      link,
+      "Se non ti sei registrato tu, ignora questa email.",
+      "ArtDex · Lucera",
+    ].join("\n\n"),
+    html: page([
+      "Ciao,",
+      "per finire la registrazione su ArtDex conferma che questo indirizzo è tuo. Apri questo link entro 7 giorni:",
+      `<a href="${html(link)}" style="display:inline-block;padding:12px 20px;border-radius:24px;background:#2b3a8c;color:#fff;text-decoration:none;font-weight:700">Conferma la mia email</a>`,
+      `Se il pulsante non funziona, copia questo indirizzo nel browser:<br><span style="word-break:break-all">${html(link)}</span>`,
+      "Se non ti sei registrato tu, ignora questa email.",
+    ]),
+  };
+}

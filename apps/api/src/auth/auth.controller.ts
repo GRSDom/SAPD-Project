@@ -51,8 +51,8 @@ interface GoogleBody {
   /** Only on the first sign-in, after the player chose a nickname and accepted the notice. */
   nickname?: unknown;
   privacyVersion?: unknown;
-  /** Linking Google to an existing account with the same email: that account's password (ADR 0011). */
-  password?: unknown;
+  /** Linking Google to an existing account with the same email, after accepting the notice (ADR 0011). */
+  link?: unknown;
 }
 
 /** Google ID tokens are a little over 1 kB; refresh tokens are shorter. */
@@ -175,12 +175,32 @@ export class AuthController {
   @HttpCode(200)
   async google(@Body() body: GoogleBody): Promise<AuthTokens | GoogleProfileNeeded | GoogleLinkNeeded> {
     const credential = requireString(body.credential, "credential", TOKEN_MAX);
-    const password = optionalString(body.password, LIMITS.passwordMax);
-    if (password) return this.auth.googleSignIn(credential, { link: { password, privacyVersion: requirePrivacyVersion(body.privacyVersion) } });
+    if (body.link === true) return this.auth.googleSignIn(credential, { link: { privacyVersion: requirePrivacyVersion(body.privacyVersion) } });
     if (optionalString(body.nickname) === undefined) return this.auth.googleSignIn(credential);
     return this.auth.googleSignIn(credential, {
       profile: { nickname: normalizeNickname(body.nickname), privacyVersion: requirePrivacyVersion(body.privacyVersion) },
     });
+  }
+
+  /** The link of a verification email (no session needed: it may open in another browser). */
+  @Post("verify-email")
+  @Throttle(SENSITIVE_LIMIT)
+  @HttpCode(200)
+  async verifyEmail(@Body() body: { token: unknown }): Promise<{ success: boolean }> {
+    const token = requireString(body.token, "token", 100);
+    if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) throw new BadRequestException("Il link di conferma non è valido o è scaduto: chiedine uno nuovo dal profilo");
+    await this.auth.verifyEmail(token);
+    return { success: true };
+  }
+
+  /** "Invia di nuovo" in the profile: a new verification email. */
+  @Post("resend-verification")
+  @Throttle(SENSITIVE_LIMIT)
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(200)
+  async resendVerification(@CurrentPlayer() player: AuthenticatedPlayer): Promise<{ success: boolean }> {
+    await this.auth.resendVerification(player.id);
+    return { success: true };
   }
 
   @Post("refresh")
