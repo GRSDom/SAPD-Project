@@ -59,11 +59,18 @@ export function useSync(
   // One sync round or one reset at a time: a reset that ran while a restore was in flight was undone
   // by the restore's answer, read before the reset, which wrote every fact back.
   const lock = useRef<Promise<unknown>>(Promise.resolve());
-  const exclusive = useCallback(<T>(work: () => Promise<T>): Promise<T> => {
-    const result = lock.current.then(work);
-    lock.current = result.catch(() => undefined);
-    return result;
-  }, []);
+  // Across the tabs of the same browser too (Web Locks, when available): two tabs share one IndexedDB,
+  // and a restore read in one tab before the other confirmed a fact deleted that fact for a while.
+  const exclusive = useCallback(
+    <T>(work: () => Promise<T>): Promise<T> => {
+      const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+      const run = () => (locks && playerId ? locks.request(`sapd-sync-${playerId}`, work) : work());
+      const result = lock.current.then(run);
+      lock.current = result.catch(() => undefined);
+      return result;
+    },
+    [playerId],
+  );
 
   useEffect(() => {
     if (!store || !playerId || !ready) return;

@@ -343,15 +343,40 @@ export function useGame(playerId: string): GameState {
   const sync = useSync(store, httpApiClient, playerId, loaded, reloadFacts, reloadFacts);
   const requestSync = sync.request;
 
+  // Other tabs of this player, on the same device: told when this one changes the progress, so they
+  // load it again instead of showing (and answering from) an old copy until the next restore.
+  // The channel lives with the effect that opens it (in development React runs effects twice).
+  const otherTabs = useRef<BroadcastChannel | undefined>(undefined);
+  useEffect(() => {
+    if (typeof BroadcastChannel !== "function") return;
+    const channel = new BroadcastChannel(`sapd-progress-${playerId}`);
+    channel.onmessage = () => reloadFacts();
+    otherTabs.current = channel;
+    return () => {
+      otherTabs.current = undefined;
+      channel.close();
+    };
+  }, [playerId, reloadFacts]);
+  // A tab coming back to the front loads the progress too: the other tab may have played meanwhile.
+  useEffect(() => {
+    const onVisible = () => document.visibilityState === "visible" && reloadFacts();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [reloadFacts]);
+  const tellOtherTabs = useCallback(() => otherTabs.current?.postMessage("changed"), []);
+
   const record = useCallback(
     (fact: ProgressFact) => {
       setFacts((f) => (f.some((x) => x.id === fact.id) ? f : [...f, fact]));
       store
         .appendFact(fact)
-        .then(requestSync)
+        .then(() => {
+          tellOtherTabs();
+          requestSync();
+        })
         .catch(() => setSaveError(true));
     },
-    [store, requestSync],
+    [store, requestSync, tellOtherTabs],
   );
 
   const syncExclusive = sync.exclusive;
@@ -360,8 +385,9 @@ export function useGame(playerId: string): GameState {
     // Not while a sync round runs: a restore read before the reset would write the facts back.
     await syncExclusive(() => resetProgress(store, httpApiClient, playerId));
     setFacts([]);
+    tellOtherTabs();
     syncWake();
-  }, [store, playerId, syncExclusive, syncWake]);
+  }, [store, playerId, syncExclusive, syncWake, tellOtherTabs]);
 
   const progress = useMemo(() => deriveProgress(facts, luceraContentById), [facts]);
   // A place is confirmed once one of its visit facts has left the outbox (ADR 0005).

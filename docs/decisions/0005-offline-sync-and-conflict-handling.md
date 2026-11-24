@@ -135,3 +135,11 @@ Until now sync went one way, from the device to the server. A player who logged 
 - A storage error inside a round no longer leaves the status stuck on "invio in corso": the round counts as failed and is retried.
 
 **Not done.** Two tabs on the same device still share one IndexedDB without telling each other. A restore in one tab can briefly remove a fact the other just confirmed, until the next restore brings it back. It is rare and heals itself.
+
+## Amendment 2026-11-24: tabs of the same browser keep in step
+
+The amendment of 2026-11-12 left two tabs of one player on the same device out: they share one IndexedDB but did not tell each other anything. Now:
+- **Web Locks.** `useSync.exclusive` also takes `navigator.locks` (`sapd-sync-<player>`) when the browser has it (Safari 15.4+, Chrome), so sync rounds and resets of different tabs never overlap. A restore read in one tab before the other confirmed a fact can no longer delete that fact.
+- **BroadcastChannel.** After recording a fact or a reset, a tab posts on `sapd-progress-<player>`, and the other tabs load the progress again. A tab that comes back to the front loads it too.
+
+Checked with two tabs of one player: a stamp in the first shows in the second's passport at once (0 → 1); before, it stayed at 0. The offline scenarios pass with the lock on the production build: a stamp confirmed online, one waiting offline, an offline reload, and the waiting one confirmed back online.
