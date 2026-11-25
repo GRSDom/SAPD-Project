@@ -6,7 +6,7 @@ import { useDialog } from "./useDialog";
  * Version of the notice below. The registration sends it and the server stores it with the time of
  * acceptance (GDPR art. 7(1)); change it whenever the text changes in substance.
  */
-export const PRIVACY_VERSION = "2026-11-24b";
+export const PRIVACY_VERSION = "2026-11-25";
 
 /** The address testers write to about their data, and with their bug reports. */
 export const CONTACT = "d.grasso4@studenti.poliba.it";
@@ -71,8 +71,8 @@ export function PrivacyNotice({ onClose }: { readonly onClose: () => void }) {
               inviate né salvate.
             </li>
             <li>
-              <strong>Classifica</strong>: nickname, avatar e punti del mese sono visibili agli altri giocatori. Un nickname offensivo può essere cambiato da
-              noi.
+              <strong>Classifica</strong>: nickname, avatar e punti (classifica settimanale e globale) sono visibili agli altri giocatori. Un nickname offensivo
+              può essere cambiato da noi.
             </li>
             <li>
               <strong>Sul telefono</strong> restano i progressi e alcune preferenze (la scheda aperta, il tutorial già visto), nella memoria del browser.

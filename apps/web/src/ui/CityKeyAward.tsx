@@ -22,7 +22,7 @@ export function CityKeyIcon({ size = 72 }: { readonly size?: number }) {
 
 /**
  * The end of the loop: the mayor hands over the keys of the city. It says what the player did and
- * what is left to play for (the weekly quiz questions and the monthly ranking), and it can be opened
+ * what is left to play for (the weekly quiz questions and the weekly ranking), and it can be opened
  * again from the passport and the profile.
  */
 export function CityKeyAward({ places, points, onClose }: Props) {
@@ -55,7 +55,7 @@ export function CityKeyAward({ places, points, onClose }: Props) {
             <dd>{points.toLocaleString("it-IT")}</dd>
           </div>
         </dl>
-        <p className="city-key-next">La visita non finisce qui: ogni lunedì i quiz dei luoghi cambiano domande, e la classifica riparte ogni mese.</p>
+        <p className="city-key-next">La visita non finisce qui: ogni lunedì i quiz dei luoghi cambiano domande e la classifica settimanale si azzera.</p>
         <button type="button" className="btn" onClick={onClose}>
           Continua a esplorare
         </button>

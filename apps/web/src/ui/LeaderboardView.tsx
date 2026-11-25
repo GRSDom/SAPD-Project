@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { RankingPeriod, Score } from "@sapd/game-core";
 import { AnimatedAvatar } from "./avatars";
 import { authedGet, type Player, isOfflineError } from "../auth/authClient";
 import { LoadingScreen } from "./LoadingScreen";
@@ -17,18 +18,35 @@ interface LeaderboardEntry {
 /** Second, first, third: the winner stands in the middle. Empty places stay, so the podium keeps its shape. */
 const PODIUM_ORDER = [2, 1, 3] as const;
 
+/** What changes between the two rankings (ADR 0010, amendment 2026-11-25). */
+const PERIODS: Record<RankingPeriod, { label: string; empty: string; hint: string }> = {
+  weekly: {
+    label: "Settimanale",
+    empty: "Nessun punteggio registrato questa settimana.",
+    hint: "Si azzera ogni lunedì. Contano i luoghi timbrati per la prima volta e le risposte corrette della settimana.",
+  },
+  global: {
+    label: "Globale",
+    empty: "Nessun punteggio registrato.",
+    hint: "Punteggio totale: ogni luogo e ogni domanda contano una sola volta.",
+  },
+};
+
 interface Props {
   readonly player: Player;
-  readonly playerPoints: number;
-  readonly stampedCount: number;
-  readonly quizCount: number;
+  /** The player's own score in each ranking, computed on the device. */
+  readonly weekly: Score;
+  readonly total: Score;
 }
 
-export function LeaderboardView({ player, playerPoints, stampedCount, quizCount }: Props) {
+export function LeaderboardView({ player, weekly, total }: Props) {
+  const [period, setPeriod] = useState<RankingPeriod>("weekly");
   const [leaderboardData, setLeaderboardData] = useState<LeaderboardEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
+  const mine = period === "weekly" ? weekly : total;
+  const text = PERIODS[period];
 
   // The ranking needs the server (project brief): offline it says so instead of showing an empty podium.
   const load = useCallback(async () => {
@@ -36,7 +54,7 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
     setFailed(false);
     setIsOffline(false);
     try {
-      setLeaderboardData(await authedGet<LeaderboardEntry[]>("/leaderboard"));
+      setLeaderboardData(await authedGet<LeaderboardEntry[]>(`/leaderboard?period=${period}`));
     } catch (err) {
       // Offline is not a failure of the server: say so, and the ranking comes back with the connection.
       setIsOffline(isOfflineError(err));
@@ -44,7 +62,7 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [period]);
 
   useEffect(() => {
     void load();
@@ -55,7 +73,7 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
     return leaderboardData.find((entry) => entry.isMe);
   }, [leaderboardData]);
 
-  // Their rank (for example 9 or 11), or "-" before they score this month.
+  // Their rank (for example 9 or 11), or "-" before they score in this ranking.
   const myRankDisplay = myEntry && myEntry.points > 0 ? `#${myEntry.rank}` : "-";
 
   // Every player is listed (the server sends them all): the podium is for those with points, the
@@ -63,13 +81,24 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
   const top3 = leaderboardData.filter((entry) => entry.points > 0).slice(0, 3);
   const rest = leaderboardData.slice(top3.length);
 
+  const periodSwitch = (
+    <div className="period-switch" role="group" aria-label="Tipo di classifica">
+      {(Object.keys(PERIODS) as RankingPeriod[]).map((p) => (
+        <button key={p} type="button" className="period-switch__option" aria-pressed={p === period} onClick={() => setPeriod(p)}>
+          {PERIODS[p].label}
+        </button>
+      ))}
+    </div>
+  );
+
   if (isLoading) {
     return (
       <div className="view leaderboard-view">
         <header className="view__header">
           <h1>Classifica</h1>
-          <p>I migliori giocatori di Lucera per monumenti esplorati e quiz superati in questo mese.</p>
+          <p>I migliori giocatori di Lucera per monumenti esplorati e quiz superati.</p>
         </header>
+        {periodSwitch}
         <div className="leaderboard-loading">
           <LoadingScreen isLoading={true} message="Recupero i punteggi dal server..." fullScreen={false} />
         </div>
@@ -81,8 +110,9 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
     <div className="view leaderboard-view">
       <header className="view__header">
         <h1>Classifica</h1>
-        <p>I migliori giocatori di Lucera per monumenti esplorati e quiz superati in questo mese.</p>
+        <p>I migliori giocatori di Lucera per monumenti esplorati e quiz superati.</p>
       </header>
+      {periodSwitch}
 
       {failed && (
         <section className="leaderboard-note" role="status">
@@ -99,7 +129,7 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
 
       {!failed && top3.length === 0 && (
         <section className="leaderboard-note" role="status">
-          <p>Questo mese nessuno ha ancora fatto punti. Timbra un luogo per entrare in classifica.</p>
+          <p>{text.empty}</p>
         </section>
       )}
 
@@ -138,7 +168,7 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
           <ul className="rank-cards" role="list">
             {rest.map((entry) => (
               <li key={entry.nickname} className={`rank-card ${entry.isMe ? "rank-card--me" : ""} ${entry.points === 0 ? "rank-card--unscored" : ""}`}>
-                {/* No rank before the first point of the month: they are all tied at the bottom. */}
+                {/* No rank before the first point in this ranking: they are all tied at the bottom. */}
                 <span className="rank-card__num">{entry.points > 0 ? entry.rank : "–"}</span>
                 <AnimatedAvatar avatarId={entry.avatarId} size={42} />
                 <div className="rank-card__info">
@@ -159,7 +189,7 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
 
       {/* The player's own rank, pinned above the tab bar. */}
       <section className="my-rank-banner" role="region" aria-label="Il tuo punteggio">
-        <div className="my-rank-banner__label">La tua posizione (questo mese)</div>
+        <div className="my-rank-banner__label">La tua posizione · {text.label}</div>
         <div className="my-rank-banner__card">
           <div className="my-rank-banner__rank">{myRankDisplay}</div>
           <AnimatedAvatar avatarId={player.avatarId ?? "esploratore"} size={48} />
@@ -168,14 +198,15 @@ export function LeaderboardView({ player, playerPoints, stampedCount, quizCount 
               {player.nickname} <span className="my-rank-banner__tag">Tu</span>
             </div>
             <div className="my-rank-banner__stats">
-              {stampedCount} {stampedCount === 1 ? "luogo timbrato" : "luoghi timbrati"} · {quizCount} {quizCount === 1 ? "quiz corretto" : "quiz corretti"}
+              {mine.stamps} {mine.stamps === 1 ? "luogo timbrato" : "luoghi timbrati"} · {mine.correctAnswers}{" "}
+              {mine.correctAnswers === 1 ? "quiz corretto" : "quiz corretti"}
             </div>
           </div>
           <div className="my-rank-banner__pts">
-            <b>{playerPoints}</b> pt
+            <b>{mine.points}</b> pt
           </div>
         </div>
-        <p className="my-rank-banner__hint">I pt vengono azzerati ogni mese.</p>
+        <p className="my-rank-banner__hint">{text.hint}</p>
       </section>
     </div>
   );

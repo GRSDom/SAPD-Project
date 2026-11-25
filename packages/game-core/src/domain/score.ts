@@ -1,11 +1,12 @@
 import type { PoiContent } from "./content.js";
 import { QUIZ_POINTS, STAMP_POINTS, type Progress, type ProgressFact } from "./progress.js";
+import { quizWeekStart, WEEK_MS } from "./quiz.js";
 
 /**
- * Scores (ADR 0010). There is one scoring rule, `deriveProgress`: 100 points the first time a place
- * is stamped, 50 the first time each of its questions is answered right. Everything that shows
- * points (profile, passport, ranking, on the device and on the server) is computed here from the
- * facts, never with a formula of its own.
+ * Scores (ADR 0010). The total is `deriveProgress`'s: 100 points the first time a place is stamped,
+ * 50 the first time each of its questions is answered right. The weekly ranking has a rule of its
+ * own (`weeklyScore`). Everything that shows points (profile, passport, ranking, on the device and
+ * on the server) is computed here from the facts, never with a formula of its own.
  */
 export interface Score {
   readonly points: number;
@@ -49,9 +50,53 @@ export function scoreSince(facts: readonly ProgressFact[], content: ReadonlyMap<
   return { points: stamps * STAMP_POINTS + correctAnswers * QUIZ_POINTS, stamps, correctAnswers };
 }
 
-/** Start of the calendar month of `now`, in UTC: the monthly ranking restarts there. */
-export function monthStartUtc(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+/**
+ * The points of the week starting at `weekStartMs` (Monday 00:00 UTC, the quiz week), for the weekly
+ * ranking (ADR 0010, amendment 2026-11-25). A place counts in the week of its first visit, as in the
+ * total. A question counts in every week it is answered right, even if it was right in an earlier
+ * week: each week brings two new questions per place, to be answered on site, so a player who has
+ * stamped every place still plays for the week by going back to the monuments. Each question counts
+ * once a week (the sync accepts one answer per question per week), and only for a place stamped.
+ * The weeks do not add up to the total, which counts each question once.
+ */
+export function weeklyScore(facts: readonly ProgressFact[], content: ReadonlyMap<string, PoiContent>, weekStartMs: number): Score {
+  const weekEndMs = weekStartMs + WEEK_MS;
+  const inWeek = (t: number) => t >= weekStartMs && t < weekEndMs;
+  const seen = new Set<string>();
+  const firstVisit = new Map<string, number>();
+  const answers: Extract<ProgressFact, { type: "quiz:answered" }>[] = [];
+  for (const f of facts) {
+    if (seen.has(f.id)) continue;
+    seen.add(f.id);
+    const t = Date.parse(f.at);
+    if (f.type === "poi:visited") firstVisit.set(f.poiId, Math.min(t, firstVisit.get(f.poiId) ?? Infinity));
+    else answers.push(f);
+  }
+
+  const right = new Set<string>();
+  for (const f of answers) {
+    if (!firstVisit.has(f.poiId) || !inWeek(Date.parse(f.at))) continue;
+    const question = content.get(f.poiId)?.quiz.find((q) => q.id === f.questionId);
+    if (question && f.choice === question.answer) right.add(`${f.poiId}/${question.id}`);
+  }
+
+  const stamps = [...firstVisit.values()].filter(inWeek).length;
+  return { points: stamps * STAMP_POINTS + right.size * QUIZ_POINTS, stamps, correctAnswers: right.size };
+}
+
+/** The two rankings: this week's (it restarts every Monday, 00:00 UTC) and the global one. */
+export type RankingPeriod = "weekly" | "global";
+
+export const RANKING_PERIODS: readonly RankingPeriod[] = ["weekly", "global"];
+
+/** When a ranking started, at `nowMs`: this week's Monday, or the beginning of time for the global one. */
+export function periodStart(period: RankingPeriod, nowMs: number): number {
+  return period === "weekly" ? quizWeekStart(nowMs) : 0;
+}
+
+/** A player's score in a ranking at `nowMs`: the same on the device (the banner) and on the server. */
+export function periodScore(period: RankingPeriod, facts: readonly ProgressFact[], content: ReadonlyMap<string, PoiContent>, nowMs: number): Score {
+  return period === "weekly" ? weeklyScore(facts, content, periodStart(period, nowMs)) : scoreSince(facts, content);
 }
 
 export interface RankedPlayer extends Score {
@@ -60,14 +105,10 @@ export interface RankedPlayer extends Score {
   readonly rank: number;
 }
 
-/** The ranking of a period: players with at least one point, best first (points, then stamps). */
-export function rankPlayers(
-  factsByPlayer: ReadonlyMap<string, readonly ProgressFact[]>,
-  content: ReadonlyMap<string, PoiContent>,
-  since?: Date,
-): RankedPlayer[] {
-  const scored = [...factsByPlayer]
-    .map(([playerId, facts]) => ({ playerId, ...scoreSince(facts, content, since) }))
+/** A ranking: players with at least one point, best first (points, then stamps). */
+export function rankPlayers(scores: Iterable<readonly [playerId: string, score: Score]>): RankedPlayer[] {
+  const scored = [...scores]
+    .map(([playerId, score]) => ({ playerId, ...score }))
     .filter((s) => s.points > 0)
     .sort((a, b) => b.points - a.points || b.stamps - a.stamps || a.playerId.localeCompare(b.playerId));
   const ranked: RankedPlayer[] = [];

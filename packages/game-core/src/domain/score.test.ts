@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { PoiContent, Question } from "./content.js";
 import { deriveProgress, QUIZ_POINTS, STAMP_POINTS, type ProgressFact } from "./progress.js";
-import { cityKeyEarned, completesLoop, monthStartUtc, rankPlayers, scoreSince } from "./score.js";
+import { quizWeekStart } from "./quiz.js";
+import { cityKeyEarned, completesLoop, periodScore, periodStart, rankPlayers, scoreSince, weeklyScore } from "./score.js";
 
 const q: Question = { id: "castle-1", text: "?", options: ["a", "b"], answer: 1, explanation: "" };
 const content = new Map<string, PoiContent>([
@@ -44,28 +45,73 @@ describe("scoreSince", () => {
   });
 });
 
-describe("monthStartUtc", () => {
-  it("is midnight UTC of the first day of the month", () => {
-    expect(monthStartUtc(new Date("2026-11-05T23:59:00Z")).toISOString()).toBe("2026-11-01T00:00:00.000Z");
+describe("weeklyScore", () => {
+  // Monday 2026-11-23, 00:00 UTC: the week of the 25th.
+  const week = Date.parse("2026-11-23T00:00:00Z");
+
+  it("counts a place in the week of its first visit only", () => {
+    const facts = [visit("castle", "2026-11-17T10:00:00Z"), visit("castle", "2026-11-24T10:00:00Z"), visit("gate", "2026-11-24T11:00:00Z")];
+    expect(weeklyScore(facts, content, week)).toEqual({ points: STAMP_POINTS, stamps: 1, correctAnswers: 0 });
+  });
+
+  it("counts a question answered right this week even if it was right in an earlier week", () => {
+    const facts = [visit("castle", "2026-11-10T10:00:00Z"), answer(1, "2026-11-10T10:01:00Z"), answer(1, "2026-11-24T10:00:00Z")];
+    expect(weeklyScore(facts, content, week)).toEqual({ points: QUIZ_POINTS, stamps: 0, correctAnswers: 1 });
+    // The total counts the question once.
+    expect(scoreSince(facts, content).correctAnswers).toBe(1);
+  });
+
+  it("counts a question once a week, and not a wrong answer", () => {
+    const twice = [visit("castle", "2026-11-23T09:00:00Z"), answer(1, "2026-11-23T10:00:00Z"), answer(1, "2026-11-25T10:00:00Z")];
+    expect(weeklyScore(twice, content, week).correctAnswers).toBe(1);
+    expect(weeklyScore([visit("castle", "2026-11-10T10:00:00Z"), answer(0, "2026-11-24T10:00:00Z")], content, week).points).toBe(0);
+  });
+
+  it("starts on Monday 00:00 UTC and ends a week later", () => {
+    const facts = [visit("castle", "2026-11-22T23:59:59Z"), visit("gate", "2026-11-30T00:00:00Z")];
+    expect(weeklyScore(facts, content, week).stamps).toBe(0);
+    expect(weeklyScore([visit("castle", "2026-11-23T00:00:00Z")], content, week).stamps).toBe(1);
+  });
+
+  it("ignores duplicates and answers for a place never stamped", () => {
+    const v = visit("castle", "2026-11-24T10:00:00Z");
+    expect(weeklyScore([v, v], content, week).stamps).toBe(1);
+    expect(weeklyScore([answer(1, "2026-11-24T10:00:00Z")], content, week).points).toBe(0);
+  });
+});
+
+describe("periodScore", () => {
+  const facts = [visit("castle", "2026-11-10T10:00:00Z"), answer(1, "2026-11-10T10:01:00Z"), answer(1, "2026-11-24T10:00:00Z")];
+  const now = Date.parse("2026-11-25T12:00:00Z");
+
+  it("is this week's score for the weekly ranking", () => {
+    expect(periodScore("weekly", facts, content, now)).toEqual(weeklyScore(facts, content, quizWeekStart(now)));
+  });
+
+  it("starts on this week's Monday, or at the beginning of time for the global ranking", () => {
+    expect(new Date(periodStart("weekly", now)).toISOString()).toBe("2026-11-23T00:00:00.000Z");
+    expect(periodStart("global", now)).toBe(0);
+  });
+
+  it("is the total for the global ranking", () => {
+    expect(periodScore("global", facts, content, now)).toEqual({ points: STAMP_POINTS + QUIZ_POINTS, stamps: 1, correctAnswers: 1 });
   });
 });
 
 describe("rankPlayers", () => {
   it("ranks by points then stamps, shares the rank on a tie and leaves out players with no points", () => {
-    const ranking = rankPlayers(
-      new Map([
-        ["a", [visit("castle", "2026-11-02T10:00:00Z")]],
-        ["b", [visit("castle", "2026-11-02T10:00:00Z"), answer(1, "2026-11-02T10:01:00Z")]],
-        ["c", [visit("gate", "2026-11-02T10:00:00Z")]],
-        ["d", [answer(1, "2026-11-02T10:00:00Z")]],
-      ]),
-      content,
-      new Date("2026-11-01T00:00:00Z"),
-    );
+    const ranking = rankPlayers([
+      ["a", { points: 100, stamps: 1, correctAnswers: 0 }],
+      ["b", { points: 150, stamps: 1, correctAnswers: 1 }],
+      ["c", { points: 100, stamps: 1, correctAnswers: 0 }],
+      ["d", { points: 0, stamps: 0, correctAnswers: 0 }],
+      ["e", { points: 100, stamps: 0, correctAnswers: 2 }],
+    ]);
     expect(ranking.map((r) => [r.playerId, r.rank, r.points])).toEqual([
       ["b", 1, 150],
       ["a", 2, 100],
       ["c", 2, 100],
+      ["e", 4, 100],
     ]);
   });
 });
