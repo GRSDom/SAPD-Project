@@ -195,9 +195,7 @@ export function App({ player, onLogout, onAccountDeleted, onUpdatePlayer }: AppP
         />
       )}
 
-      {tab === "leaderboard" && (
-        <LeaderboardView player={player} playerPoints={game.monthly.points} stampedCount={game.monthly.stamps} quizCount={game.monthly.correctAnswers} />
-      )}
+      {tab === "leaderboard" && <LeaderboardView player={player} weekly={game.weekly} total={game.total} />}
 
       {tab === "profile" && (
         <ProfileView

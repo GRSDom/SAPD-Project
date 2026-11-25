@@ -24,7 +24,7 @@ const MAYOR_TUTORIAL: readonly TutorialStep[] = [
   },
   {
     tab: "leaderboard",
-    text: "Nella CLASSIFICA sfiderai gli altri esploratori. 100 pt per i timbri, 50 pt per i quiz. I punti si azzerano ogni mese: punta al podio!",
+    text: "Nella CLASSIFICA sfiderai gli altri esploratori: 100 pt per i timbri, 50 pt per i quiz. Ce ne sono due, quella della settimana (riparte ogni lunedì) e quella di sempre: punta al podio!",
   },
   {
     tab: "profile",

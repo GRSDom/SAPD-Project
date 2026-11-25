@@ -15,7 +15,8 @@ import {
   luceraPois,
   luceraCentreLoop,
   luceraContentById,
-  monthStartUtc,
+  periodScore,
+  periodStart,
   placeHere,
   resetProgress,
   quizState,
@@ -88,8 +89,8 @@ export interface GameState {
   readonly progress: Progress;
   /** Points, stamps and right answers since the first game (the profile). */
   readonly total: Score;
-  /** Points, stamps and right answers earned this calendar month (UTC), as the ranking counts them. */
-  readonly monthly: Score;
+  /** Points, stamps and right answers of this week (from Monday, 00:00 UTC), as the weekly ranking counts them. */
+  readonly weekly: Score;
   /** This week's quiz of a place for this player: the questions left, or locked until Monday (ADR 0010). */
   readonly quizFor: (poiId: string) => QuizState;
   readonly canQuiz: (poiId: string) => boolean;
@@ -399,12 +400,12 @@ export function useGame(playerId: string): GameState {
     },
     [facts, pendingIds],
   );
-  // The ranking is monthly (ADR 0010): the same rule the server uses, on this device's facts.
+  // The two rankings (ADR 0010): the same rules the server uses, on this device's facts.
   const total = useMemo(() => scoreSince(facts, luceraContentById), [facts]);
-  // Keyed on the month too: an app left open across the 1st showed last month's points next to the
+  // Keyed on the week too: an app left open across Monday would show last week's points next to the
   // server's new ranking until the next stamp. The component re-renders often (every GPS fix).
-  const monthStart = monthStartUtc(systemClock.now()).getTime();
-  const monthly = useMemo(() => scoreSince(facts, luceraContentById, new Date(monthStart)), [facts, monthStart]);
+  const weekStart = periodStart("week", systemClock.now().getTime());
+  const weekly = useMemo(() => periodScore("week", facts, luceraContentById, weekStart), [facts, weekStart]);
   const quizFor = useCallback((poiId: string) => quizState(playerId, facts, luceraContentById.get(poiId), systemClock.now()), [playerId, facts]);
   const position = useMemo<Position | undefined>(() => (fix ? { lat: fix.lat, lon: fix.lon } : undefined), [fix]);
   // Overlapping circles: the place not stamped yet, then the nearest (game-core, ADR 0003).
@@ -503,7 +504,7 @@ export function useGame(playerId: string): GameState {
       inRange,
       progress,
       total,
-      monthly,
+      weekly,
       quizFor,
       canQuiz,
       next,
@@ -534,7 +535,7 @@ export function useGame(playerId: string): GameState {
       inRange,
       progress,
       total,
-      monthly,
+      weekly,
       quizFor,
       canQuiz,
       next,

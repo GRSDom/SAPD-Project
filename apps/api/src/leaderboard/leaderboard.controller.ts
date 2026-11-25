@@ -1,5 +1,5 @@
-import { Controller, Get, Inject, Injectable, UseGuards } from "@nestjs/common";
-import { luceraContentById, monthStartUtc, rankPlayers, type RankedPlayer } from "@sapd/game-core";
+import { BadRequestException, Controller, Get, Inject, Injectable, Query, UseGuards } from "@nestjs/common";
+import { luceraContentById, periodScore, periodStart, RANKING_PERIODS, rankPlayers, type RankedPlayer, type RankingPeriod } from "@sapd/game-core";
 import { CurrentPlayer, JwtAuthGuard, type AuthenticatedPlayer } from "../auth/jwt-auth.guard.js";
 import { FACT_REPOSITORY, type FactRepository } from "../sync/factRepository.js";
 import { USER_REPOSITORY } from "../auth/auth.tokens.js";
@@ -18,8 +18,8 @@ export interface LeaderboardEntry {
 }
 
 /**
- * How long a computed ranking is shared by every request. The ranking reads every fact of every
- * player of the month: computed for each request, 400 players opening it together saturated the
+ * How long a computed ranking is shared by every request. A ranking reads every fact of every
+ * player in it: computed for each request, 400 players opening it together saturated the
  * API in the load test of 2026-11-24 (timeouts after 30 s). A ranking up to 10 s old is fine; a
  * player's own numbers on the phone come from the phone.
  */
@@ -33,7 +33,8 @@ interface Ranking {
 
 @Injectable()
 export class LeaderboardService {
-  private cached: { monthStart: number; at: number; ranking: Promise<Ranking> } | undefined;
+  /** One shared computation per ranking; `since` tells whether it is still this week's. */
+  private readonly cached = new Map<RankingPeriod, { since: number; at: number; ranking: Promise<Ranking> }>();
 
   constructor(
     @Inject(FACT_REPOSITORY) private readonly factRepository: FactRepository,
@@ -41,12 +42,12 @@ export class LeaderboardService {
   ) {}
 
   /**
-   * The ranking of the current calendar month (UTC), computed with the game-core scoring rule
-   * (ADR 0010): the same points the players see on their phones. Every player is listed: those with
-   * points first, then those with none yet, tied at the next rank, in nickname order.
+   * The ranking of a period, computed with game-core's rules (ADR 0010, amendment 2026-11-25): this
+   * week's or the all-time one, the same points the players see on their phones. Every player is
+   * listed: those with points first, then those with none yet, tied at the next rank, in nickname order.
    */
-  async getMonthlyLeaderboard(currentPlayerId: string, now: Date = new Date()): Promise<LeaderboardEntry[]> {
-    const { rows, names } = await this.ranking(now);
+  async getLeaderboard(currentPlayerId: string, period: RankingPeriod, now: Date = new Date()): Promise<LeaderboardEntry[]> {
+    const { rows, names } = await this.ranking(period, now);
     return Promise.all(
       rows.map(async (r) => {
         const name = names.get(r.playerId) ?? (await this.publicName(r.playerId));
@@ -63,24 +64,26 @@ export class LeaderboardService {
     );
   }
 
-  /** The month's ranking, computed once and shared for RANKING_CACHE_MS; concurrent requests wait for the same computation. */
-  private ranking(now: Date): Promise<Ranking> {
-    const monthStart = monthStartUtc(now).getTime();
+  /** A period's ranking, computed once and shared for RANKING_CACHE_MS; concurrent requests wait for the same computation. */
+  private ranking(period: RankingPeriod, now: Date): Promise<Ranking> {
+    // The weekly ranking reads the players with a fact this week; the all-time one reads everyone.
+    const since = periodStart(period, now.getTime());
     const at = Date.now();
-    if (this.cached && this.cached.monthStart === monthStart && at - this.cached.at < RANKING_CACHE_MS) return this.cached.ranking;
-    const ranking = this.compute(new Date(monthStart));
-    this.cached = { monthStart, at, ranking };
+    const cached = this.cached.get(period);
+    if (cached && cached.since === since && at - cached.at < RANKING_CACHE_MS) return cached.ranking;
+    const ranking = this.compute(period, new Date(since), now);
+    this.cached.set(period, { since, at, ranking });
     // A failed computation is not kept: the next request tries again.
     ranking.catch(() => {
-      if (this.cached?.ranking === ranking) this.cached = undefined;
+      if (this.cached.get(period)?.ranking === ranking) this.cached.delete(period);
     });
     return ranking;
   }
 
-  private async compute(monthStart: Date): Promise<Ranking> {
-    const [facts, profiles] = await Promise.all([this.factRepository.loadActiveSince(monthStart), this.userRepository.listPublicProfiles()]);
-    const scored = rankPlayers(facts, luceraContentById, monthStart);
-    // Players with no point this month (or no play at all) are listed too, after the others, tied.
+  private async compute(period: RankingPeriod, since: Date, now: Date): Promise<Ranking> {
+    const [facts, profiles] = await Promise.all([this.factRepository.loadActiveSince(since), this.userRepository.listPublicProfiles()]);
+    const scored = rankPlayers([...facts].map(([playerId, f]) => [playerId, periodScore(period, f, luceraContentById, now.getTime())] as const));
+    // Players with no point in the period (or no play at all) are listed too, after the others, tied.
     const scoredIds = new Set(scored.map((r) => r.playerId));
     const unscored: RankedPlayer[] = profiles
       .filter((p) => !scoredIds.has(p.id))
@@ -101,13 +104,21 @@ export class LeaderboardService {
   }
 }
 
+/** `?period=week|all`; without it, this week's ranking (what versions of the app before the switch get). */
+export function parsePeriod(value: unknown): RankingPeriod {
+  if (value === undefined) return "week";
+  const period = RANKING_PERIODS.find((p) => p === value);
+  if (!period) throw new BadRequestException("period must be week or all");
+  return period;
+}
+
 @Controller("leaderboard")
 export class LeaderboardController {
   constructor(private readonly leaderboardService: LeaderboardService) {}
 
   @Get()
   @UseGuards(JwtAuthGuard)
-  getLeaderboard(@CurrentPlayer() player: AuthenticatedPlayer) {
-    return this.leaderboardService.getMonthlyLeaderboard(player.id);
+  getLeaderboard(@CurrentPlayer() player: AuthenticatedPlayer, @Query("period") period?: unknown) {
+    return this.leaderboardService.getLeaderboard(player.id, parsePeriod(period));
   }
 }

@@ -5,6 +5,43 @@
   padding-bottom: calc(var(--tabbar) + 110px);
 }
 
+/* This week's ranking or the all-time one: two halves of one control, the chosen one filled. */
+.period-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 4px 0 8px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.period-switch__option {
+  min-height: 44px;
+  padding: 8px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.period-switch__option + .period-switch__option {
+  border-left: 2px solid var(--ink);
+}
+
+.period-switch__option[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.period-switch__option:focus-visible {
+  outline: 3px solid var(--puck);
+  outline-offset: -5px;
+}
+
 .podium {
   display: grid;
   grid-template-columns: 1fr 1.15fr 1fr;
@@ -70,7 +107,7 @@
   background: #f59e0b;
 }
 
-/* A place nobody holds yet this month: it keeps the podium's shape and invites to take it. */
+/* A place nobody holds yet in this ranking: it keeps the podium's shape and invites to take it. */
 .podium__item--empty {
   border-style: dashed;
   border-color: #94a3b8;
@@ -288,7 +325,7 @@
   background: #e2e8f0;
 }
 
-/* Players with no point this month yet: listed after the others, a little quieter. */
+/* Players with no point yet in this ranking: listed after the others, a little quieter. */
 .rank-card--unscored .rank-card__pts {
   color: #64748b;
 }
