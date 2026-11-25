@@ -71,8 +71,8 @@ export function PrivacyNotice({ onClose }: { readonly onClose: () => void }) {
               inviate né salvate.
             </li>
             <li>
-              <strong>Classifica</strong>: nickname, avatar e punti (della settimana e di sempre) sono visibili agli altri giocatori. Un nickname offensivo può
-              essere cambiato da noi.
+              <strong>Classifica</strong>: nickname, avatar e punti (classifica settimanale e globale) sono visibili agli altri giocatori. Un nickname offensivo
+              può essere cambiato da noi.
             </li>
             <li>
               <strong>Sul telefono</strong> restano i progressi e alcune preferenze (la scheda aperta, il tutorial già visto), nella memoria del browser.

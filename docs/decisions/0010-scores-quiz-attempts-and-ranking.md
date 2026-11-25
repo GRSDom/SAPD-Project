@@ -133,9 +133,9 @@ PR #53 grew the pool to ten questions per place and asked for a different rule: 
 - With 1,107 accounts on a CPU four times slower than a laptop, the ranking appears in about 1.1 s. Ten scroll steps take 0.9 s, against 4.0 s without `content-visibility`.
 - The privacy notice already says that nickname, avatar and monthly points are visible to the other players. That now includes players with no points.
 
-## Amendment 2026-11-25: a weekly ranking and an all-time ranking
+## Amendment 2026-11-25: a weekly ranking and a global ranking
 
-**Context.** The team wanted two rankings instead of the monthly one: one that restarts every week and one that sums every point a player ever made. With the scoring rule of the decision above, a weekly ranking would empty out. A place scores only the first time it is stamped, and a question only the first time it is answered right. The 23 places have 230 questions, drawn two per place each week, and a question answered right before comes back worth nothing. After a few weeks, the players who have played the most would score almost nothing in a week, and the weekly ranking would reward only newcomers.
+**Context.** The team wanted two rankings instead of the monthly one: a weekly one that is reset every Monday, and a global one with the total points of each player. With the scoring rule of the decision above, a weekly ranking would empty out. A place scores only the first time it is stamped, and a question only the first time it is answered right. The 23 places have 230 questions, drawn two per place each week, and a question answered right before comes back worth nothing. After a few weeks, the players who have played the most would score almost nothing in a week, and the weekly ranking would reward only newcomers.
 
 **Options considered.**
 1. **The same rule, cut to the week.** Nothing new to write, and the weeks add up to the total. It has the problem above.
@@ -145,18 +145,18 @@ PR #53 grew the pool to ten questions per place and asked for a different rule: 
 **Decision.** Option 2.
 - **game-core** (`score.ts`):
   - `weeklyScore(facts, content, weekStartMs)` applies the weekly rule. A place counts if its first visit falls in the week. A question counts once in the week if it was answered right in the week, for a place stamped at any time.
-  - `periodStart(period, nowMs)` gives the start of each ranking: Monday 00:00 UTC, the start of the quiz week, for `week`; the beginning of time for `all`.
-  - `periodScore(period, facts, content, nowMs)` gives a player's score in each ranking. The all-time score is `scoreSince` without a period, which gives the same points as `deriveProgress`.
+  - `periodStart(period, nowMs)` gives the start of each ranking: Monday 00:00 UTC, the start of the quiz week, for `weekly`; the beginning of time for `global`.
+  - `periodScore(period, facts, content, nowMs)` gives a player's score in each ranking. The global score is `scoreSince` without a period, which gives the same points as `deriveProgress`.
   - `rankPlayers` now ranks scores already computed, so it serves both rankings.
   - `monthStartUtc` is removed.
-- **API.** `GET /leaderboard?period=week|all` returns this week's ranking or the all-time one, and any other value is refused with 400. Without the parameter it returns this week's: the app versions still cached on phones ask without it. Each ranking has its own shared computation (amendment 2026-11-24). The weekly ranking reads the players with a fact this week; the all-time one reads everyone.
+- **API.** `GET /leaderboard?period=weekly|global` returns the weekly or the global ranking, and any other value is refused with 400. Without the parameter it returns the weekly one: the app versions still cached on phones ask without it. Each ranking has its own shared computation (amendment 2026-11-24). The weekly ranking reads the players with a fact this week; the global one reads everyone.
 - **App.**
-  - The ranking has a switch, "Questa settimana | Di sempre", and opens on the week.
+  - The ranking has a switch, "Settimanale | Globale", and opens on the weekly ranking.
   - The banner shows the player's score in the chosen ranking, computed on the phone with `periodScore`.
   - The texts that spoke of a monthly reset now speak of the week: the ranking, the mayor's tutorial, the keys of the city and the privacy notice (new version `2026-11-25`).
 
 **Consequences.**
 - A player who has stamped every place still has something to play for every week: up to 2,300 points, 23 places × 2 questions × 50.
-- The weekly points no longer add up to the total. The total counts each place and question once, and is the same in the profile and in the all-time ranking.
+- The weekly points no longer add up to the total. The total counts each place and question once, and is the same in the profile and in the global ranking.
 - The week is in UTC, like the quiz week: in Italy both restart on Monday at 01:00, or 02:00 in summer. The ranking and the questions change at the same moment.
-- The all-time ranking reads every fact of every player, at most once every 10 seconds. That is fine at the beta's scale; if it ever is not, the totals could be kept by the server as a cache of the facts, not as a counter.
+- The global ranking reads every fact of every player, at most once every 10 seconds. That is fine at the beta's scale; if it ever is not, the totals could be kept by the server as a cache of the facts, not as a counter.

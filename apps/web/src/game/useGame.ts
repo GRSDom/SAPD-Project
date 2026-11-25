@@ -404,8 +404,8 @@ export function useGame(playerId: string): GameState {
   const total = useMemo(() => scoreSince(facts, luceraContentById), [facts]);
   // Keyed on the week too: an app left open across Monday would show last week's points next to the
   // server's new ranking until the next stamp. The component re-renders often (every GPS fix).
-  const weekStart = periodStart("week", systemClock.now().getTime());
-  const weekly = useMemo(() => periodScore("week", facts, luceraContentById, weekStart), [facts, weekStart]);
+  const weekStart = periodStart("weekly", systemClock.now().getTime());
+  const weekly = useMemo(() => periodScore("weekly", facts, luceraContentById, weekStart), [facts, weekStart]);
   const quizFor = useCallback((poiId: string) => quizState(playerId, facts, luceraContentById.get(poiId), systemClock.now()), [playerId, facts]);
   const position = useMemo<Position | undefined>(() => (fix ? { lat: fix.lat, lon: fix.lon } : undefined), [fix]);
   // Overlapping circles: the place not stamped yet, then the nearest (game-core, ADR 0003).

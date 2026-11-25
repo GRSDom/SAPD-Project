@@ -85,16 +85,16 @@ describe("periodScore", () => {
   const now = Date.parse("2026-11-25T12:00:00Z");
 
   it("is this week's score for the weekly ranking", () => {
-    expect(periodScore("week", facts, content, now)).toEqual(weeklyScore(facts, content, quizWeekStart(now)));
+    expect(periodScore("weekly", facts, content, now)).toEqual(weeklyScore(facts, content, quizWeekStart(now)));
   });
 
-  it("starts on this week's Monday, or at the beginning of time for the all-time ranking", () => {
-    expect(new Date(periodStart("week", now)).toISOString()).toBe("2026-11-23T00:00:00.000Z");
-    expect(periodStart("all", now)).toBe(0);
+  it("starts on this week's Monday, or at the beginning of time for the global ranking", () => {
+    expect(new Date(periodStart("weekly", now)).toISOString()).toBe("2026-11-23T00:00:00.000Z");
+    expect(periodStart("global", now)).toBe(0);
   });
 
-  it("is the total for the all-time ranking", () => {
-    expect(periodScore("all", facts, content, now)).toEqual({ points: STAMP_POINTS + QUIZ_POINTS, stamps: 1, correctAnswers: 1 });
+  it("is the total for the global ranking", () => {
+    expect(periodScore("global", facts, content, now)).toEqual({ points: STAMP_POINTS + QUIZ_POINTS, stamps: 1, correctAnswers: 1 });
   });
 });
 

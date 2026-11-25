@@ -43,7 +43,7 @@ export class LeaderboardService {
 
   /**
    * The ranking of a period, computed with game-core's rules (ADR 0010, amendment 2026-11-25): this
-   * week's or the all-time one, the same points the players see on their phones. Every player is
+   * week's or the global one, the same points the players see on their phones. Every player is
    * listed: those with points first, then those with none yet, tied at the next rank, in nickname order.
    */
   async getLeaderboard(currentPlayerId: string, period: RankingPeriod, now: Date = new Date()): Promise<LeaderboardEntry[]> {
@@ -66,7 +66,7 @@ export class LeaderboardService {
 
   /** A period's ranking, computed once and shared for RANKING_CACHE_MS; concurrent requests wait for the same computation. */
   private ranking(period: RankingPeriod, now: Date): Promise<Ranking> {
-    // The weekly ranking reads the players with a fact this week; the all-time one reads everyone.
+    // The weekly ranking reads the players with a fact this week; the global one reads everyone.
     const since = periodStart(period, now.getTime());
     const at = Date.now();
     const cached = this.cached.get(period);
@@ -104,11 +104,11 @@ export class LeaderboardService {
   }
 }
 
-/** `?period=week|all`; without it, this week's ranking (what versions of the app before the switch get). */
+/** `?period=weekly|global`; without it, this week's ranking (what versions of the app before the switch get). */
 export function parsePeriod(value: unknown): RankingPeriod {
-  if (value === undefined) return "week";
+  if (value === undefined) return "weekly";
   const period = RANKING_PERIODS.find((p) => p === value);
-  if (!period) throw new BadRequestException("period must be week or all");
+  if (!period) throw new BadRequestException("period must be weekly or global");
   return period;
 }
 

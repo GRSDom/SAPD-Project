@@ -19,18 +19,16 @@ interface LeaderboardEntry {
 const PODIUM_ORDER = [2, 1, 3] as const;
 
 /** What changes between the two rankings (ADR 0010, amendment 2026-11-25). */
-const PERIODS: Record<RankingPeriod, { label: string; banner: string; empty: string; hint: string }> = {
-  week: {
-    label: "Questa settimana",
-    banner: "La tua posizione (questa settimana)",
-    empty: "Questa settimana nessuno ha ancora fatto punti. Timbra un luogo o rispondi sul posto ai quiz della settimana per entrare in classifica.",
-    hint: "Riparte ogni lunedì. Ogni settimana ogni luogo ha due domande nuove: rispondi sul posto per fare punti.",
+const PERIODS: Record<RankingPeriod, { label: string; empty: string; hint: string }> = {
+  weekly: {
+    label: "Settimanale",
+    empty: "Nessun punteggio registrato questa settimana.",
+    hint: "Si azzera ogni lunedì. Contano i luoghi timbrati per la prima volta e le risposte corrette della settimana.",
   },
-  all: {
-    label: "Di sempre",
-    banner: "La tua posizione (di sempre)",
-    empty: "Nessuno ha ancora fatto punti. Timbra un luogo per entrare in classifica.",
-    hint: "Tutti i punti fatti da quando giochi: ogni luogo e ogni domanda contano una volta.",
+  global: {
+    label: "Globale",
+    empty: "Nessun punteggio registrato.",
+    hint: "Punteggio totale: ogni luogo e ogni domanda contano una sola volta.",
   },
 };
 
@@ -42,12 +40,12 @@ interface Props {
 }
 
 export function LeaderboardView({ player, weekly, total }: Props) {
-  const [period, setPeriod] = useState<RankingPeriod>("week");
+  const [period, setPeriod] = useState<RankingPeriod>("weekly");
   const [leaderboardData, setLeaderboardData] = useState<LeaderboardEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
-  const mine = period === "week" ? weekly : total;
+  const mine = period === "weekly" ? weekly : total;
   const text = PERIODS[period];
 
   // The ranking needs the server (project brief): offline it says so instead of showing an empty podium.
@@ -84,7 +82,7 @@ export function LeaderboardView({ player, weekly, total }: Props) {
   const rest = leaderboardData.slice(top3.length);
 
   const periodSwitch = (
-    <div className="period-switch" role="group" aria-label="Quale classifica">
+    <div className="period-switch" role="group" aria-label="Tipo di classifica">
       {(Object.keys(PERIODS) as RankingPeriod[]).map((p) => (
         <button key={p} type="button" className="period-switch__option" aria-pressed={p === period} onClick={() => setPeriod(p)}>
           {PERIODS[p].label}
@@ -191,7 +189,7 @@ export function LeaderboardView({ player, weekly, total }: Props) {
 
       {/* The player's own rank, pinned above the tab bar. */}
       <section className="my-rank-banner" role="region" aria-label="Il tuo punteggio">
-        <div className="my-rank-banner__label">{text.banner}</div>
+        <div className="my-rank-banner__label">La tua posizione · {text.label}</div>
         <div className="my-rank-banner__card">
           <div className="my-rank-banner__rank">{myRankDisplay}</div>
           <AnimatedAvatar avatarId={player.avatarId ?? "esploratore"} size={48} />

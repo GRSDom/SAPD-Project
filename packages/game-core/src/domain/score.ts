@@ -84,19 +84,19 @@ export function weeklyScore(facts: readonly ProgressFact[], content: ReadonlyMap
   return { points: stamps * STAMP_POINTS + right.size * QUIZ_POINTS, stamps, correctAnswers: right.size };
 }
 
-/** The two rankings: this week's (it restarts every Monday, 00:00 UTC) and the all-time one. */
-export type RankingPeriod = "week" | "all";
+/** The two rankings: this week's (it restarts every Monday, 00:00 UTC) and the global one. */
+export type RankingPeriod = "weekly" | "global";
 
-export const RANKING_PERIODS: readonly RankingPeriod[] = ["week", "all"];
+export const RANKING_PERIODS: readonly RankingPeriod[] = ["weekly", "global"];
 
-/** When a ranking started, at `nowMs`: this week's Monday, or the beginning of time for the all-time one. */
+/** When a ranking started, at `nowMs`: this week's Monday, or the beginning of time for the global one. */
 export function periodStart(period: RankingPeriod, nowMs: number): number {
-  return period === "week" ? quizWeekStart(nowMs) : 0;
+  return period === "weekly" ? quizWeekStart(nowMs) : 0;
 }
 
 /** A player's score in a ranking at `nowMs`: the same on the device (the banner) and on the server. */
 export function periodScore(period: RankingPeriod, facts: readonly ProgressFact[], content: ReadonlyMap<string, PoiContent>, nowMs: number): Score {
-  return period === "week" ? weeklyScore(facts, content, periodStart(period, nowMs)) : scoreSince(facts, content);
+  return period === "weekly" ? weeklyScore(facts, content, periodStart(period, nowMs)) : scoreSince(facts, content);
 }
 
 export interface RankedPlayer extends Score {

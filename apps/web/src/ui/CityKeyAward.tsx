@@ -55,7 +55,7 @@ export function CityKeyAward({ places, points, onClose }: Props) {
             <dd>{points.toLocaleString("it-IT")}</dd>
           </div>
         </dl>
-        <p className="city-key-next">La visita non finisce qui: ogni lunedì i quiz dei luoghi cambiano domande e riparte la classifica della settimana.</p>
+        <p className="city-key-next">La visita non finisce qui: ogni lunedì i quiz dei luoghi cambiano domande e la classifica settimanale si azzera.</p>
         <button type="button" className="btn" onClick={onClose}>
           Continua a esplorare
         </button>
