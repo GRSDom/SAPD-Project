@@ -18,9 +18,8 @@ export interface StampConditions {
  * precise fix, so the button could do nothing without a word.
  */
 export function stampHelp({ canStamp, signalLost, uncertain, accuracyMeters, meters, radiusMeters }: StampConditions): string {
-  if (canStamp) return "Sei dentro il cerchio: puoi timbrare il luogo.";
-  if (signalLost) return "Il GPS ha perso il segnale: aspetta che torni per timbrare.";
-  if (uncertain)
-    return `La posizione è troppo incerta${accuracyMeters !== undefined ? ` (±${Math.round(accuracyMeters)} m)` : ""}: aspetta un segnale migliore.`;
-  return `Per timbrare devi essere dentro il cerchio di ${radiusMeters} m${meters !== undefined ? `: ora sei a ${Math.round(meters)} m` : ""}.`;
+  if (canStamp) return "Sei nell'area del luogo: puoi timbrare.";
+  if (signalLost) return "Segnale GPS perso: attendi che torni per timbrare.";
+  if (uncertain) return `Posizione imprecisa${accuracyMeters !== undefined ? ` (±${Math.round(accuracyMeters)} m)` : ""}: attendi un segnale migliore.`;
+  return `Puoi timbrare entro ${radiusMeters} m dal luogo${meters !== undefined ? `: ora sei a ${Math.round(meters)} m` : ""}.`;
 }

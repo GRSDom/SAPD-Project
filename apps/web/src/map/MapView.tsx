@@ -290,12 +290,12 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
         aria-pressed={northUp}
         aria-label={
           !compassOn
-            ? "Bussola spenta: tocca per attivarla e orientare la mappa dove guardi"
+            ? "Bussola disattivata: tocca per attivarla e orientare la mappa nella tua direzione"
             : northUp
-              ? "Bussola: la mappa è orientata a nord. Tocca per orientarla dove guardi"
+              ? "Bussola: mappa orientata a nord. Tocca per orientarla nella tua direzione"
               : "Bussola: tocca per orientare la mappa a nord"
         }
-        title={!compassOn ? "Tocca per attivare la bussola" : undefined}
+        title={!compassOn ? "Attiva la bussola" : undefined}
         onClick={onToggleNorthUp}
       >
         <svg viewBox="0 0 36 36" aria-hidden="true">
@@ -317,8 +317,8 @@ export function MapView({ pois, position, accuracyMeters, heading, activeId, sta
         className="recenter"
         type="button"
         aria-pressed={following}
-        aria-label={following ? "Posizione centrata sul giocatore: tocca per ricentrare" : "Centra la mappa sulla tua posizione"}
-        title={following ? "Centrato su di te" : "Centra sulla mia posizione"}
+        aria-label={following ? "Mappa centrata sulla tua posizione: tocca per ricentrare" : "Centra la mappa sulla tua posizione"}
+        title={following ? "Mappa centrata sulla tua posizione" : "Centra sulla tua posizione"}
         onClick={handleRecenter}
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

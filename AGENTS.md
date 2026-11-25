@@ -72,6 +72,7 @@ On macOS the Docker CLI may need `export PATH="/Applications/Docker.app/Contents
 - Never commit secrets: config goes in `.env` (gitignored) and is documented in `.env.example`.
 - Justify every new dependency in the PR description.
 - Code, identifiers, comments, commits and docs in English.
+- The texts a player sees are in Italian and follow [docs/ui-copy.md](docs/ui-copy.md): plain, market-standard terms, one word per concept.
 - Location is personal data: do not log raw positions and store only what the game needs.
 
 ## Literature and references

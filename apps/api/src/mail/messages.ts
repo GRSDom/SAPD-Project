@@ -12,20 +12,20 @@ const page = (paragraphs: readonly string[]) =>
 export function resetEmail(to: string, link: string): MailMessage {
   return {
     to,
-    subject: "ArtDex · reimposta la password",
+    subject: "Reimposta la password di ArtDex",
     text: [
       "Ciao,",
-      "hai chiesto di reimpostare la password del tuo account ArtDex. Apri questo link entro 30 minuti e scegli la nuova password:",
+      "abbiamo ricevuto una richiesta di reimpostazione della password del tuo account ArtDex. Apri questo link entro 30 minuti per scegliere una nuova password:",
       link,
-      "Se non sei stato tu, ignora questa email: la tua password non cambia.",
+      "Se non hai richiesto la reimpostazione, ignora questa email: la password resta invariata.",
       "ArtDex · Lucera",
     ].join("\n\n"),
     html: page([
       "Ciao,",
-      "hai chiesto di reimpostare la password del tuo account ArtDex. Apri questo link entro 30 minuti e scegli la nuova password:",
-      `<a href="${html(link)}" style="display:inline-block;padding:12px 20px;border-radius:24px;background:#2b3a8c;color:#fff;text-decoration:none;font-weight:700">Scegli la nuova password</a>`,
+      "abbiamo ricevuto una richiesta di reimpostazione della password del tuo account ArtDex. Apri questo link entro 30 minuti per scegliere una nuova password:",
+      `<a href="${html(link)}" style="display:inline-block;padding:12px 20px;border-radius:24px;background:#2b3a8c;color:#fff;text-decoration:none;font-weight:700">Reimposta la password</a>`,
       `Se il pulsante non funziona, copia questo indirizzo nel browser:<br><span style="word-break:break-all">${html(link)}</span>`,
-      "Se non sei stato tu, ignora questa email: la tua password non cambia.",
+      "Se non hai richiesto la reimpostazione, ignora questa email: la password resta invariata.",
     ]),
   };
 }
@@ -34,19 +34,19 @@ export function resetEmail(to: string, link: string): MailMessage {
 export function googleAccountEmail(to: string, appUrl: string): MailMessage {
   return {
     to,
-    subject: "ArtDex · come entrare",
+    subject: "Accesso ad ArtDex con Google",
     text: [
       "Ciao,",
-      "hai chiesto di reimpostare la password di ArtDex, ma il tuo account non ha una password: entri con Google.",
+      "abbiamo ricevuto una richiesta di reimpostazione della password di ArtDex, ma il tuo account usa l'accesso con Google e non ha una password.",
       `Apri ${appUrl} e tocca «Continua con Google».`,
-      "Se non sei stato tu, ignora questa email.",
+      "Se non hai fatto tu la richiesta, ignora questa email.",
       "ArtDex · Lucera",
     ].join("\n\n"),
     html: page([
       "Ciao,",
-      "hai chiesto di reimpostare la password di ArtDex, ma il tuo account non ha una password: entri con Google.",
+      "abbiamo ricevuto una richiesta di reimpostazione della password di ArtDex, ma il tuo account usa l'accesso con Google e non ha una password.",
       `Apri <a href="${html(appUrl)}">${html(appUrl)}</a> e tocca «Continua con Google».`,
-      "Se non sei stato tu, ignora questa email.",
+      "Se non hai fatto tu la richiesta, ignora questa email.",
     ]),
   };
 }
@@ -55,20 +55,20 @@ export function googleAccountEmail(to: string, appUrl: string): MailMessage {
 export function verifyEmail(to: string, link: string): MailMessage {
   return {
     to,
-    subject: "ArtDex · conferma la tua email",
+    subject: "Conferma il tuo indirizzo email su ArtDex",
     text: [
       "Ciao,",
-      "per finire la registrazione su ArtDex conferma che questo indirizzo è tuo. Apri questo link entro 7 giorni:",
+      "per completare la registrazione su ArtDex, conferma il tuo indirizzo email aprendo questo link entro 7 giorni:",
       link,
-      "Se non ti sei registrato tu, ignora questa email.",
+      "Se non hai creato tu un account ArtDex, ignora questa email.",
       "ArtDex · Lucera",
     ].join("\n\n"),
     html: page([
       "Ciao,",
-      "per finire la registrazione su ArtDex conferma che questo indirizzo è tuo. Apri questo link entro 7 giorni:",
-      `<a href="${html(link)}" style="display:inline-block;padding:12px 20px;border-radius:24px;background:#2b3a8c;color:#fff;text-decoration:none;font-weight:700">Conferma la mia email</a>`,
+      "per completare la registrazione su ArtDex, conferma il tuo indirizzo email aprendo questo link entro 7 giorni:",
+      `<a href="${html(link)}" style="display:inline-block;padding:12px 20px;border-radius:24px;background:#2b3a8c;color:#fff;text-decoration:none;font-weight:700">Conferma email</a>`,
       `Se il pulsante non funziona, copia questo indirizzo nel browser:<br><span style="word-break:break-all">${html(link)}</span>`,
-      "Se non ti sei registrato tu, ignora questa email.",
+      "Se non hai creato tu un account ArtDex, ignora questa email.",
     ]),
   };
 }

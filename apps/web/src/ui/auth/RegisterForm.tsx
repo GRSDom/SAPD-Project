@@ -31,7 +31,7 @@ export function RegisterForm({ email, onEmail, onRegistered }: Props) {
       <Field
         label="Nickname"
         type="text"
-        placeholder="Il nome che vedranno in classifica"
+        help="Visibile agli altri giocatori in classifica."
         autoComplete="nickname"
         required
         minLength={2}
@@ -44,7 +44,7 @@ export function RegisterForm({ email, onEmail, onRegistered }: Props) {
         label="Email"
         type="email"
         placeholder="nome@esempio.it"
-        help="Serve per recuperare la password: ti mandiamo un link."
+        help="Serve a confermare l'account e a reimpostare la password."
         autoComplete="email"
         required
         disabled={loading}
@@ -65,7 +65,7 @@ export function RegisterForm({ email, onEmail, onRegistered }: Props) {
       />
       <ConsentField checked={consent} onChange={setConsent} disabled={loading} error={errorFor("consent")} />
       <Feedback state={state} />
-      <SubmitButton loading={loading}>Inizia a giocare</SubmitButton>
+      <SubmitButton loading={loading}>Crea account</SubmitButton>
     </form>
   );
 }

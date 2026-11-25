@@ -50,18 +50,19 @@ export function ConfirmReset({ onConfirm, onCancel }: Props) {
         <div className="detail__body">
           <h2 id="confirm-title">Azzerare i progressi?</h2>
           <p id="confirm-text" className="detail__story">
-            Cancelli i timbri, i risultati dei quiz e i punti del tuo account, su tutti i telefoni e in classifica. Non si può annullare.
+            Verranno cancellati timbri, risultati dei quiz e punti del tuo account, su tutti i dispositivi e in classifica. L'operazione non può essere
+            annullata.
           </p>
           {failed && (
             <p className="help help--alert" role="alert">
-              Serve la connessione: i progressi sono salvati sul server, quindi si azzerano solo online. Non è stato cancellato nulla.
+              Connessione assente: i progressi sono salvati sul server e si possono azzerare solo online. Non è stato cancellato nulla.
             </p>
           )}
           <button ref={cancel} className="btn" type="button" disabled={busy} onClick={cancelIfIdle}>
             Annulla
           </button>
           <button className="btn btn--danger" type="button" disabled={busy} onClick={confirm}>
-            {busy ? "Azzero…" : "Azzera i progressi"}
+            {busy ? "Azzeramento…" : "Azzera i progressi"}
           </button>
         </div>
       </div>

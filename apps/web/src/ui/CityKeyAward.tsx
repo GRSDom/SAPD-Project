@@ -42,9 +42,9 @@ export function CityKeyAward({ places, points, onClose }: Props) {
         onClick={(e) => e.stopPropagation()}
       >
         <CityKeyIcon />
-        <p className="city-key-eyebrow">Lucera · il giro completo</p>
+        <p className="city-key-eyebrow">Lucera · percorso completato</p>
         <h2 id="city-key-title">Le chiavi della città</h2>
-        <p id="city-key-text">Hai timbrato tutti i luoghi del giro. Il sindaco ti consegna le chiavi di Lucera: restano nel tuo passaporto e nel profilo.</p>
+        <p id="city-key-text">Hai timbrato tutti i luoghi del percorso. Il sindaco ti consegna le chiavi di Lucera: le trovi nel passaporto e nel profilo.</p>
         <dl className="city-key-stats">
           <div>
             <dt>Luoghi</dt>
@@ -55,9 +55,9 @@ export function CityKeyAward({ places, points, onClose }: Props) {
             <dd>{points.toLocaleString("it-IT")}</dd>
           </div>
         </dl>
-        <p className="city-key-next">La visita non finisce qui: ogni lunedì i quiz dei luoghi cambiano domande e la classifica settimanale si azzera.</p>
+        <p className="city-key-next">Ogni lunedì i quiz dei luoghi propongono nuove domande e la classifica settimanale si azzera.</p>
         <button type="button" className="btn" onClick={onClose}>
-          Continua a esplorare
+          Continua
         </button>
       </div>
     </div>

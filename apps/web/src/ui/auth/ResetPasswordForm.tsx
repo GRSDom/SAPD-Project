@@ -53,10 +53,10 @@ export function ResetPasswordForm({ token, onDone, onNewLink }: Props) {
         onValue={setConfirm}
       />
       <Feedback state={state} />
-      <SubmitButton loading={loading}>Salva la nuova password</SubmitButton>
+      <SubmitButton loading={loading}>Salva password</SubmitButton>
       <div className="forgot-password-container">
         <button type="button" className="forgot-link" onClick={onNewLink}>
-          Link scaduto? Chiedine uno nuovo
+          Link scaduto? Richiedine uno nuovo
         </button>
       </div>
     </form>

@@ -35,8 +35,8 @@ export function GoogleLinkForm({ credential, email, unverified, onSignedIn }: Pr
     <form onSubmit={submit}>
       <p className="auth-notice">
         {unverified
-          ? `Esiste già un account ArtDex con l'email ${email}, mai confermata. Entrando con Google confermi che l'indirizzo è tuo: l'account passa a Google e la sua vecchia password non varrà più (potrai crearne una nuova con «Hai dimenticato la password?»).`
-          : `Esiste già un account ArtDex con l'email ${email}. Collegalo a Google: da ora potrai entrare in tutti e due i modi, con i tuoi progressi.`}
+          ? `Esiste già un account ArtDex con l'email ${email}, mai confermata. Accedendo con Google confermi che l'indirizzo è tuo: l'account verrà collegato a Google e la password attuale non sarà più valida. Potrai impostarne una nuova con «Hai dimenticato la password?».`
+          : `Esiste già un account ArtDex con l'email ${email}. Collegalo a Google per accedere sia con Google sia con la password, mantenendo i tuoi progressi.`}
       </p>
       <ConsentField checked={consent} onChange={setConsent} disabled={loading} error={errorFor("consent")} />
       <Feedback state={state} />

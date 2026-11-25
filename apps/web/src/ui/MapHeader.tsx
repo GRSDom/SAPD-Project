@@ -19,7 +19,7 @@ interface Props {
 export function MapHeader({ player, sync, saveError, flat, onToggleFlat, onProfile }: Props) {
   const pendingText = `${sync.pending} da inviare`;
   const offlineText = sync.pending > 0 ? `Offline · ${pendingText}` : "Offline · tutto salvato";
-  const refusedText = sync.refused === 1 ? "1 azione rifiutata dal server: non conta" : `${sync.refused} azioni rifiutate dal server: non contano`;
+  const refusedText = sync.refused === 1 ? "1 azione rifiutata dal server e non conteggiata" : `${sync.refused} azioni rifiutate dal server e non conteggiate`;
 
   return (
     <header className="hud">
@@ -64,7 +64,7 @@ export function MapHeader({ player, sync, saveError, flat, onToggleFlat, onProfi
 
       {saveError && (
         <div className="chip chip--warn" role="alert">
-          <span aria-hidden="true">⚠</span> Progressi non salvati: spazio o permessi del browser
+          <span aria-hidden="true">⚠</span> Impossibile salvare i progressi: verifica spazio e permessi del browser
         </div>
       )}
     </header>

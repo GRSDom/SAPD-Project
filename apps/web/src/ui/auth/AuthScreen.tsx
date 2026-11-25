@@ -23,12 +23,12 @@ interface AuthScreenProps {
 type Mode = "login" | "register" | "forgot" | "reset" | "google" | "google-link";
 
 const TITLES: Record<Mode, string> = {
-  login: "Bentornato",
-  register: "Crea un profilo",
-  forgot: "Recupera la password",
+  login: "Accedi",
+  register: "Crea un account",
+  forgot: "Reimposta la password",
   reset: "Nuova password",
-  google: "Benvenuto",
-  "google-link": "Collega Google",
+  google: "Completa il profilo",
+  "google-link": "Collega l'account Google",
 };
 
 /** How long the logo stays alone before the sheet with the form slides up. */
@@ -126,7 +126,7 @@ export function AuthScreen({ onContinue, notice, resetToken, onResetDone }: Auth
         <div className="toggle-view">
           {mode === "login" && (
             <>
-              Nuovo esploratore?{" "}
+              Non hai un account?{" "}
               <button type="button" onClick={() => setMode("register")}>
                 Registrati
               </button>
@@ -144,7 +144,7 @@ export function AuthScreen({ onContinue, notice, resetToken, onResetDone }: Auth
 
           {(mode === "forgot" || mode === "reset" || mode === "google" || mode === "google-link") && (
             <button type="button" className="toggle-view__back" onClick={backToLogin}>
-              Torna al Login
+              Torna all'accesso
             </button>
           )}
         </div>

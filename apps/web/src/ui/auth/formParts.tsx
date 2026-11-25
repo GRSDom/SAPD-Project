@@ -28,7 +28,7 @@ export function useSubmission() {
     work()
       .then((message) => setState(message ? { status: "success", message } : { status: "idle" }))
       .catch((err: unknown) => {
-        const message = err instanceof Error ? err.message : "Errore sconosciuto";
+        const message = err instanceof Error ? err.message : "Si è verificato un errore. Riprova.";
         setState(err instanceof FieldError ? { status: "error", message, field: err.field } : { status: "error", message });
       });
   };

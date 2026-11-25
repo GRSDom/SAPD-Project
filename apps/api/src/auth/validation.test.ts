@@ -30,8 +30,8 @@ describe("normalizeNickname", () => {
   });
 
   it("refuses invisible characters that let a player pass for another", () => {
-    expect(() => normalizeNickname("Ada‮ecalovol")).toThrow(/non ammessi/); // right-to-left override
-    expect(() => normalizeNickname("Ad​a")).toThrow(/non ammessi/); // zero-width space
+    expect(() => normalizeNickname("Ada‮ecalovol")).toThrow(/non consentiti/); // right-to-left override
+    expect(() => normalizeNickname("Ad​a")).toThrow(/non consentiti/); // zero-width space
     expect(() => normalizeNickname("--")).toThrow(/lettera o un numero/);
     expect(() => normalizeNickname(42)).toThrow(/obbligatorio/);
   });
@@ -39,7 +39,7 @@ describe("normalizeNickname", () => {
 
 describe("requireString and validatePassword", () => {
   it("bound every field", () => {
-    expect(() => requireString("x".repeat(LIMITS.text + 1), "campo")).toThrow(/troppo lungo/);
+    expect(() => requireString("x".repeat(LIMITS.text + 1), "nome")).toThrow(/supera il limite/);
     expect(requireString("  ok  ", "campo")).toBe("ok");
     expect(() => validatePassword("a1".repeat(65))).toThrow(/al massimo/);
     expect(() => validatePassword("abcdefgh")).toThrow(/lettera e un numero/);
@@ -50,7 +50,7 @@ describe("isOffensive (public ranking, open beta)", () => {
   it("catches insults however they are spelt", () => {
     for (const name of ["Cazzone", "C4zz0", "va ff an culo", "Fuuuuck", "Porco Dio", "stronzo99", "Merdà", "S!eg Heil"])
       expect(isOffensive(name), name).toBe(true);
-    expect(() => normalizeNickname("Il Cazzaro")).toThrow(/non è ammesso/);
+    expect(() => normalizeNickname("Il Cazzaro")).toThrow(/non consentito/);
   });
 
   it("catches the team's additions: dialect, family insults, as words or roots", () => {

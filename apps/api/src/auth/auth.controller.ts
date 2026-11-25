@@ -110,7 +110,7 @@ export class AuthController {
   @HttpCode(200)
   async resetPassword(@Body() body: { token: unknown; newPass: unknown }): Promise<{ success: boolean }> {
     const token = requireString(body.token, "token", 100);
-    if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) throw new BadRequestException("Il link non è valido o è scaduto: chiedine uno nuovo");
+    if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) throw new BadRequestException("Link non valido o scaduto. Richiedine uno nuovo.");
     const newPass = requireString(body.newPass, "newPass", LIMITS.passwordMax);
     validatePassword(newPass);
     await this.auth.resetPassword(token, newPass);
@@ -154,7 +154,7 @@ export class AuthController {
   async deleteAccount(@Body() body: DeleteAccBody, @CurrentPlayer() player: AuthenticatedPlayer): Promise<{ success: boolean }> {
     const password = optionalString(body.password, LIMITS.passwordMax);
     const confirmEmail = optionalString(body.confirmEmail, LIMITS.email);
-    if (!password && !confirmEmail) throw new BadRequestException("password è obbligatorio");
+    if (!password && !confirmEmail) throw new BadRequestException("Campo obbligatorio mancante: password");
     await this.auth.deleteAccount(player.id, password, confirmEmail);
 
     return { success: true };
@@ -188,7 +188,7 @@ export class AuthController {
   @HttpCode(200)
   async verifyEmail(@Body() body: { token: unknown }): Promise<{ success: boolean }> {
     const token = requireString(body.token, "token", 100);
-    if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) throw new BadRequestException("Il link di conferma non è valido o è scaduto: chiedine uno nuovo dal profilo");
+    if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) throw new BadRequestException("Link di conferma non valido o scaduto. Richiedine uno nuovo dal profilo.");
     await this.auth.verifyEmail(token);
     return { success: true };
   }

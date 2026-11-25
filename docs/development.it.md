@@ -79,7 +79,7 @@ npm run dev -w @sapd/web
 Apri **http://localhost:5173**. L'app web inoltra `/api/...` all'API, quindi tutto risponde allo stesso indirizzo.
 
 1. Registra un account dalla schermata di login (esiste solo nel tuo database locale).
-2. Parte il tutorial, poi il gioco chiede la posizione. Il gioco usa solo il GPS reale (dalla PR #50 non c'è più la modalità demo). Su un Mac la posizione arriva dal Wi-Fi ed è lontana da Lucera, quindi per provare un luogo **imposta la posizione in Chrome**: Strumenti per sviluppatori (`Cmd+Option+I`) > menu `⋮` > More tools > **Sensors** > Location > «Other…», inserisci latitudine e longitudine di un luogo preso da `packages/game-core/src/content/lucera.ts` (per esempio la cattedrale, `41.5080667`, `15.3350518`), poi tocca «Usa la mia posizione». Cambia le coordinate per «camminare» fino al luogo successivo.
+2. Parte il tutorial, poi il gioco chiede la posizione. Il gioco usa solo il GPS reale (dalla PR #50 non c'è più la modalità demo). Su un Mac la posizione arriva dal Wi-Fi ed è lontana da Lucera, quindi per provare un luogo **imposta la posizione in Chrome**: Strumenti per sviluppatori (`Cmd+Option+I`) > menu `⋮` > More tools > **Sensors** > Location > «Other…», inserisci latitudine e longitudine di un luogo preso da `packages/game-core/src/content/lucera.ts` (per esempio la cattedrale, `41.5080667`, `15.3350518`), poi tocca «Consenti accesso alla posizione». Cambia le coordinate per «camminare» fino al luogo successivo.
 
 Per fermare: `Ctrl+C` nei terminali 2 e 3. Il database resta acceso; `docker compose stop db` lo ferma e i dati restano.
 

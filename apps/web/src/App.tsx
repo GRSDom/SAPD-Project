@@ -60,9 +60,9 @@ export function App({ player, onLogout, onAccountDeleted, onUpdatePlayer }: AppP
   const quizPoi = game.pois.find((p) => p.id === quizId);
   const logoutWarning =
     game.sync.status === "offline"
-      ? "Sei offline: per rientrare servirà la connessione. Le azioni non ancora inviate restano su questo telefono."
+      ? "Sei offline: per accedere di nuovo servirà la connessione. Le azioni non ancora inviate restano su questo dispositivo."
       : game.sync.pending > 0
-        ? "Alcune azioni non sono ancora state inviate: restano su questo telefono e partono al prossimo accesso."
+        ? "Alcune azioni non sono ancora state inviate: restano su questo dispositivo e verranno inviate al prossimo accesso."
         : undefined;
   const modalOpen = !!openPoi || !!quizPoi || !!tutorial.step || cityKey.stage !== "none";
 
@@ -102,7 +102,7 @@ export function App({ player, onLogout, onAccountDeleted, onUpdatePlayer }: AppP
 
   return (
     <div className="app">
-      <LoadingScreen isLoading={!game.ready} message="Caricamento progressi..." />
+      <LoadingScreen isLoading={!game.ready} message="Caricamento dei progressi…" />
 
       {tutorial.step && (
         <StoryDialog
@@ -110,7 +110,7 @@ export function App({ player, onLogout, onAccountDeleted, onUpdatePlayer }: AppP
           text={tutorial.step.text}
           onClose={tutorial.next}
           onSkip={tutorial.finish}
-          nextLabel={tutorial.isLast ? "Inizia a giocare" : "Avanti"}
+          nextLabel={tutorial.isLast ? "Inizia" : "Avanti"}
           step={{ index: tutorial.index + 1, total: tutorial.total }}
         />
       )}
@@ -119,7 +119,7 @@ export function App({ player, onLogout, onAccountDeleted, onUpdatePlayer }: AppP
       {cityKey.stage === "speech" && !openPoi && !quizPoi && (
         <StoryDialog
           {...MAYOR}
-          text="Straordinario! Hai visitato ogni angolo del giro e collezionato tutti i timbri di Lucera. In nome della città, ti consegno le chiavi di Lucera. Portale con onore!"
+          text="Hai timbrato tutti i luoghi del percorso. A nome della città, ti consegno le chiavi di Lucera."
           onClose={cityKey.advance}
           nextLabel="Ricevi le chiavi"
         />
@@ -255,7 +255,7 @@ export function App({ player, onLogout, onAccountDeleted, onUpdatePlayer }: AppP
 
       {offlineReady && (
         <p className="toast" role="status">
-          ArtDex è pronta anche senza connessione.
+          ArtDex è disponibile anche offline.
         </p>
       )}
     </div>

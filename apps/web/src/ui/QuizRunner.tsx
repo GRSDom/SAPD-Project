@@ -81,13 +81,13 @@ export function QuizRunner({ poi, playerId, questions: offered, onAnswer, onClos
           <p className="eyebrow">{poi.name}</p>
           {finished ? (
             <>
-              <h2 id="quiz-heading">Quiz finito</h2>
+              <h2 id="quiz-heading">Quiz completato</h2>
               <p className="detail__story">
-                Risposte esatte: {right} su {questions.length}. Ogni domanda vale {QUIZ_POINTS} punti la prima volta che la azzecchi; lunedì arrivano nuove
-                domande.
+                Risposte corrette: {right} su {questions.length}. Ogni risposta corretta vale {QUIZ_POINTS} punti nella classifica settimanale; nel punteggio
+                totale ogni domanda conta una sola volta. Nuove domande ogni lunedì.
               </p>
               <button className="btn" type="button" onClick={onClose}>
-                Continua
+                Chiudi
               </button>
             </>
           ) : (
@@ -110,8 +110,8 @@ export function QuizRunner({ poi, playerId, questions: offered, onAnswer, onClos
                         onClick={() => pick(i)}
                       >
                         <span>{text}</span>
-                        {answered && isRight && <span className="option__tag">✓ Esatta</span>}
-                        {answered && choice === i && !isRight && <span className="option__tag">✗ Non esatta</span>}
+                        {answered && isRight && <span className="option__tag">✓ Corretta</span>}
+                        {answered && choice === i && !isRight && <span className="option__tag">✗ Errata</span>}
                       </button>
                     </li>
                   );

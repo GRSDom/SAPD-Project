@@ -29,7 +29,7 @@ export function GoogleProfileForm({ credential, suggestedNickname, onSignedIn }:
 
   return (
     <form onSubmit={submit}>
-      <p className="auth-notice">Primo accesso con Google: scegli il nome che vedranno gli altri giocatori in classifica.</p>
+      <p className="auth-notice">Scegli il nickname visibile agli altri giocatori in classifica.</p>
       <Field
         label="Nickname"
         type="text"
@@ -43,7 +43,7 @@ export function GoogleProfileForm({ credential, suggestedNickname, onSignedIn }:
       />
       <ConsentField checked={consent} onChange={setConsent} disabled={loading} error={errorFor("consent")} />
       <Feedback state={state} />
-      <SubmitButton loading={loading}>Inizia a giocare</SubmitButton>
+      <SubmitButton loading={loading}>Continua</SubmitButton>
     </form>
   );
 }
