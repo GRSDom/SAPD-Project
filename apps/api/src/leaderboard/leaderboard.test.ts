@@ -13,7 +13,7 @@ const answer = (id: string, poiId: string, questionId: string, choice: number, a
 });
 const users = {
   findById: (id: string) => Promise.resolve(id === "p2" ? { nickname: "Due", avatar_id: "storico" } : null),
-  listPublicProfiles: () => Promise.resolve([{ id: "p2", nickname: "Due", avatar_id: "storico" }]),
+  listPublicProfiles: () => Promise.resolve([{ id: "p2", nickname: "Due", avatar_id: "storico", created_at: new Date("2026-11-01T00:00:00Z") }]),
 } as unknown as UserRepository;
 
 describe("LeaderboardService", () => {
@@ -54,7 +54,7 @@ describe("LeaderboardService", () => {
     ]);
   });
 
-  it("lists every player: those with points, then those without, tied after them, in nickname order", async () => {
+  it("lists every player with a position: those with points, then those without in the order they joined", async () => {
     const facts = new InMemoryFactRepository();
     await facts.save("scored", [visit("v1", "fasani", "2026-11-17T10:00:00Z")]);
     await facts.save("last-month", [visit("v2", "fasani", "2026-10-05T10:00:00Z")]);
@@ -62,20 +62,43 @@ describe("LeaderboardService", () => {
       findById: () => Promise.resolve(null),
       listPublicProfiles: () =>
         Promise.resolve([
-          { id: "never", nickname: "Anna", avatar_id: "storico" },
-          { id: "last-month", nickname: "Bruno", avatar_id: "esploratore" },
-          { id: "scored", nickname: "Carla", avatar_id: "esploratore" },
-          { id: "me", nickname: "Dario", avatar_id: "esploratore" },
+          { id: "never", nickname: "Anna", avatar_id: "storico", created_at: new Date("2026-11-15T00:00:00Z") },
+          { id: "last-month", nickname: "Bruno", avatar_id: "esploratore", created_at: new Date("2026-10-01T00:00:00Z") },
+          { id: "scored", nickname: "Carla", avatar_id: "esploratore", created_at: new Date("2026-11-10T00:00:00Z") },
+          { id: "me", nickname: "Dario", avatar_id: "esploratore", created_at: new Date("2026-11-02T00:00:00Z") },
         ]),
     } as unknown as UserRepository;
     const board = await new LeaderboardService(facts, everyone).getLeaderboard("me", "weekly", now);
     expect(board.map((e) => [e.rank, e.nickname, e.points, e.isMe])).toEqual([
       [1, "Carla", 100, false],
-      [2, "Anna", 0, false],
       [2, "Bruno", 0, false],
-      [2, "Dario", 0, true],
+      [3, "Dario", 0, true],
+      [4, "Anna", 0, false],
     ]);
     expect(JSON.stringify(board)).not.toMatch(/"(never|last-month|scored|me)"|playerId|player_id/);
+  });
+});
+
+describe("LeaderboardService with no points yet", () => {
+  it("fills the podium on a Monday morning, when nobody has points this week: the first to join come first", async () => {
+    const facts = new InMemoryFactRepository();
+    await facts.save("veteran", [visit("v1", "fasani", "2026-11-10T10:00:00Z")]);
+    const profiles = {
+      findById: () => Promise.resolve(null),
+      listPublicProfiles: () =>
+        Promise.resolve([
+          { id: "veteran", nickname: "Vera", avatar_id: "storico", created_at: new Date("2026-11-01T00:00:00Z") },
+          { id: "second", nickname: "Sara", avatar_id: "storico", created_at: new Date("2026-11-05T00:00:00Z") },
+          { id: "third", nickname: "Tea", avatar_id: "storico", created_at: new Date("2026-11-09T00:00:00Z") },
+        ]),
+    } as unknown as UserRepository;
+    const monday = new Date("2026-11-23T08:00:00Z");
+    const board = await new LeaderboardService(facts, profiles).getLeaderboard("third", "weekly", monday);
+    expect(board.map((e) => [e.rank, e.nickname, e.points])).toEqual([
+      [1, "Vera", 0],
+      [2, "Sara", 0],
+      [3, "Tea", 0],
+    ]);
   });
 });
 

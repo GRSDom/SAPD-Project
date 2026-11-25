@@ -23,12 +23,12 @@ const PERIODS: Record<RankingPeriod, { label: string; empty: string; hint: strin
   weekly: {
     label: "Settimanale",
     empty: "Nessun punteggio registrato questa settimana.",
-    hint: "Si azzera ogni lunedì. Contano i luoghi timbrati per la prima volta e le risposte corrette della settimana.",
+    hint: "Si azzera ogni lunedì. Contano i luoghi timbrati per la prima volta e le risposte corrette della settimana. A parità di punti è davanti chi li ha raggiunti per primo.",
   },
   global: {
     label: "Globale",
     empty: "Nessun punteggio registrato.",
-    hint: "Punteggio totale: ogni luogo e ogni domanda contano una sola volta.",
+    hint: "Punteggio totale: ogni luogo e ogni domanda contano una sola volta. A parità di punti è davanti chi li ha raggiunti per primo.",
   },
 };
 
@@ -73,13 +73,14 @@ export function LeaderboardView({ player, weekly, total }: Props) {
     return leaderboardData.find((entry) => entry.isMe);
   }, [leaderboardData]);
 
-  // Their rank (for example 9 or 11), or "-" before they score in this ranking.
-  const myRankDisplay = myEntry && myEntry.points > 0 ? `#${myEntry.rank}` : "-";
+  // Their position (for example 9 or 11), or "-" while the ranking is not loaded.
+  const myRankDisplay = myEntry ? `#${myEntry.rank}` : "-";
 
-  // Every player is listed (the server sends them all): the podium is for those with points, the
-  // list below for everyone else, those without points last, in nickname order.
-  const top3 = leaderboardData.filter((entry) => entry.points > 0).slice(0, 3);
+  // Every player has a position (the server sends them all, ADR 0010): the first three stand on the
+  // podium even with no points, for example on Monday morning, and everyone else is in the list.
+  const top3 = leaderboardData.slice(0, 3);
   const rest = leaderboardData.slice(top3.length);
+  const nobodyScored = !leaderboardData.some((entry) => entry.points > 0);
 
   const periodSwitch = (
     <div className="period-switch" role="group" aria-label="Tipo di classifica">
@@ -127,7 +128,7 @@ export function LeaderboardView({ player, weekly, total }: Props) {
         </section>
       )}
 
-      {!failed && top3.length === 0 && (
+      {!failed && nobodyScored && (
         <section className="leaderboard-note" role="status">
           <p>{text.empty}</p>
         </section>
@@ -168,8 +169,7 @@ export function LeaderboardView({ player, weekly, total }: Props) {
           <ul className="rank-cards" role="list">
             {rest.map((entry) => (
               <li key={entry.nickname} className={`rank-card ${entry.isMe ? "rank-card--me" : ""} ${entry.points === 0 ? "rank-card--unscored" : ""}`}>
-                {/* No rank before the first point in this ranking: they are all tied at the bottom. */}
-                <span className="rank-card__num">{entry.points > 0 ? entry.rank : "–"}</span>
+                <span className="rank-card__num">{entry.rank}</span>
                 <AnimatedAvatar avatarId={entry.avatarId} size={42} />
                 <div className="rank-card__info">
                   <span className="rank-card__name">

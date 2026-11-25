@@ -160,3 +160,27 @@ PR #53 grew the pool to ten questions per place and asked for a different rule: 
 - The weekly points no longer add up to the total. The total counts each place and question once, and is the same in the profile and in the global ranking.
 - The week is in UTC, like the quiz week: in Italy both restart on Monday at 01:00, or 02:00 in summer. The ranking and the questions change at the same moment.
 - The global ranking reads every fact of every player, at most once every 10 seconds. That is fine at the beta's scale; if it ever is not, the totals could be kept by the server as a cache of the facts, not as a counter.
+
+## Amendment 2026-11-25 (later): every position is filled
+
+**Context.** When nobody had points, the podium stayed empty: every Monday morning in the weekly ranking, and in a new beta. Players with no points were all tied at the bottom and showed "–" instead of a position, in nickname order. Among players with points, ties were broken by the number of stamps, then by an id the players never see.
+
+**Decision.** A single tie-break, the usual one in competitions: **with equal points, whoever reached them first is ahead**.
+- game-core:
+  - `Score.reachedAt` is the time of the last fact that counted. In the weekly score, each question counts at its first right answer of the week.
+  - `rankPlayers(entries)` ranks every player given (`{ playerId, score, joinedAt }`) by points, then by `reachedAt`.
+  - A player with no points reached them when they signed up (`joinedAt`), so players without points follow in the order they joined.
+  - Two players share a position only if they reached the same points at the same moment.
+  - Stamps no longer break ties.
+- **API.** `listPublicProfiles` also returns `created_at`, oldest first. It is used only to order the players and is never published. `LeaderboardService` ranks every account, with `NO_SCORE` for those without facts in the period.
+- **App.**
+  - The first three stand on the podium even with no points.
+  - Every row and the player's banner show a position.
+  - The hint says "A parità di punti è davanti chi li ha raggiunti per primo".
+  - The note "Nessun punteggio registrato" stays while nobody has points.
+
+**Consequences.**
+- The podium is empty only with fewer than three accounts.
+- On Monday morning the weekly podium shows the first three to join until someone scores, which happens with the first stamp or right answer of the week.
+- Points reached earlier rank higher, so a player cannot overtake by matching another's score later.
+- This supersedes the order of the amendment "the ranking lists every player" (2026-11-24): there, players without points were tied, in nickname order.

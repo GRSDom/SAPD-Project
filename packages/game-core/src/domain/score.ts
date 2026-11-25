@@ -14,6 +14,21 @@ export interface Score {
   readonly stamps: number;
   /** Questions answered right for the first time in the period. */
   readonly correctAnswers: number;
+  /**
+   * When the player reached these points: the time of the last fact that counted. It breaks ties in
+   * the ranking (whoever got there first is ahead). Absent with no points.
+   */
+  readonly reachedAt?: number;
+}
+
+/** No points: a player who has not played, or not in this period. */
+export const NO_SCORE: Score = { points: 0, stamps: 0, correctAnswers: 0 };
+
+/** The score of these counts, with the time the last of them was earned. */
+function scoreOf(stampTimes: readonly number[], answerTimes: readonly number[]): Score {
+  const points = stampTimes.length * STAMP_POINTS + answerTimes.length * QUIZ_POINTS;
+  if (points === 0) return NO_SCORE;
+  return { points, stamps: stampTimes.length, correctAnswers: answerTimes.length, reachedAt: Math.max(...stampTimes, ...answerTimes) };
 }
 
 /**
@@ -45,9 +60,10 @@ export function scoreSince(facts: readonly ProgressFact[], content: ReadonlyMap<
   }
 
   const from = since?.getTime() ?? -Infinity;
-  const stamps = [...firstVisit.values()].filter((t) => t >= from).length;
-  const correctAnswers = [...firstRight.values()].filter((t) => t >= from).length;
-  return { points: stamps * STAMP_POINTS + correctAnswers * QUIZ_POINTS, stamps, correctAnswers };
+  return scoreOf(
+    [...firstVisit.values()].filter((t) => t >= from),
+    [...firstRight.values()].filter((t) => t >= from),
+  );
 }
 
 /**
@@ -73,15 +89,18 @@ export function weeklyScore(facts: readonly ProgressFact[], content: ReadonlyMap
     else answers.push(f);
   }
 
-  const right = new Set<string>();
+  // Each question once: its first right answer of the week.
+  const right = new Map<string, number>();
   for (const f of answers) {
-    if (!firstVisit.has(f.poiId) || !inWeek(Date.parse(f.at))) continue;
+    const t = Date.parse(f.at);
+    if (!firstVisit.has(f.poiId) || !inWeek(t)) continue;
     const question = content.get(f.poiId)?.quiz.find((q) => q.id === f.questionId);
-    if (question && f.choice === question.answer) right.add(`${f.poiId}/${question.id}`);
+    if (!question || f.choice !== question.answer) continue;
+    const key = `${f.poiId}/${question.id}`;
+    right.set(key, Math.min(t, right.get(key) ?? Infinity));
   }
 
-  const stamps = [...firstVisit.values()].filter(inWeek).length;
-  return { points: stamps * STAMP_POINTS + right.size * QUIZ_POINTS, stamps, correctAnswers: right.size };
+  return scoreOf([...firstVisit.values()].filter(inWeek), [...right.values()]);
 }
 
 /** The two rankings: this week's (it restarts every Monday, 00:00 UTC) and the global one. */
@@ -99,23 +118,33 @@ export function periodScore(period: RankingPeriod, facts: readonly ProgressFact[
   return period === "weekly" ? weeklyScore(facts, content, periodStart(period, nowMs)) : scoreSince(facts, content);
 }
 
+/** A player to rank: their score in the period and when their account was created. */
+export interface RankingEntry {
+  readonly playerId: string;
+  readonly score: Score;
+  readonly joinedAt: number;
+}
+
 export interface RankedPlayer extends Score {
   readonly playerId: string;
-  /** 1 for the best; players with the same points and stamps share a rank (1, 1, 3). */
+  /** The position, from 1. Two players share it only if they reached the same points at the same moment. */
   readonly rank: number;
 }
 
-/** A ranking: players with at least one point, best first (points, then stamps). */
-export function rankPlayers(scores: Iterable<readonly [playerId: string, score: Score]>): RankedPlayer[] {
-  const scored = [...scores]
-    .map(([playerId, score]) => ({ playerId, ...score }))
-    .filter((s) => s.points > 0)
-    .sort((a, b) => b.points - a.points || b.stamps - a.stamps || a.playerId.localeCompare(b.playerId));
+/**
+ * A ranking of every player (ADR 0010, amendment 2026-11-25), best first: more points, then whoever
+ * reached their points first. A player with no points reached them when they signed up, so players
+ * with no points follow in the order they joined, and the podium is never empty. Each player has a
+ * position of their own.
+ */
+export function rankPlayers(entries: Iterable<RankingEntry>): RankedPlayer[] {
+  const reached = (e: RankingEntry) => e.score.reachedAt ?? e.joinedAt;
+  const sorted = [...entries].sort((a, b) => b.score.points - a.score.points || reached(a) - reached(b) || a.playerId.localeCompare(b.playerId));
   const ranked: RankedPlayer[] = [];
-  scored.forEach((s, i) => {
-    const previous = ranked[i - 1];
-    const tie = previous && previous.points === s.points && previous.stamps === s.stamps;
-    ranked.push({ ...s, rank: tie ? previous.rank : i + 1 });
+  sorted.forEach((e, i) => {
+    const previous = sorted[i - 1];
+    const tie = previous && previous.score.points === e.score.points && reached(previous) === reached(e);
+    ranked.push({ playerId: e.playerId, ...e.score, rank: tie ? ranked[i - 1]!.rank : i + 1 });
   });
   return ranked;
 }
