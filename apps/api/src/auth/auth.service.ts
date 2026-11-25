@@ -120,7 +120,7 @@ function nicknameFrom(name: string | undefined, email: string): string {
     .normalize("NFKC")
     .replace(/[^\p{L}\p{N} ]/gu, "")
     .trim();
-  return base.slice(0, 20) || "Esploratore";
+  return base.slice(0, 20) || "Giocatore";
 }
 
 @Injectable()
@@ -148,7 +148,7 @@ export class AuthService {
    * timing tells who plays. One email every RESET_EMAIL_EVERY_MS per account at most.
    */
   async requestPasswordReset(email: string): Promise<void> {
-    if (!this.mailer) throw new ServiceUnavailableException("Il recupero della password via email non è attivo");
+    if (!this.mailer) throw new ServiceUnavailableException("Il recupero della password non è attivo al momento");
     const player = await this.users.findByEmail(email);
     if (!player) return;
     const last = await this.users.lastPasswordResetAt(player.id);
@@ -176,7 +176,7 @@ export class AuthService {
    */
   async resetPassword(token: string, newPass: string): Promise<void> {
     const playerId = await this.users.consumePasswordReset(hashToken(token));
-    if (!playerId) throw new BadRequestException("Il link non è valido o è scaduto: chiedine uno nuovo");
+    if (!playerId) throw new BadRequestException("Link non valido o scaduto. Richiedine uno nuovo.");
     await this.users.updatePassword(playerId, await bcrypt.hash(newPass, BCRYPT_ROUNDS));
     // The link came to the account's email: the player has just proved the address is theirs.
     await this.users.markEmailVerified(playerId);
@@ -201,7 +201,7 @@ export class AuthService {
     const player = await this.users.findById(playerId);
     if (!player) throw new UnauthorizedException("Account non trovato");
     if (player.email_verified_at !== null) return;
-    if (!this.mailer) throw new ServiceUnavailableException("L'invio delle email non è attivo");
+    if (!this.mailer) throw new ServiceUnavailableException("L'invio di email non è attivo al momento");
     const last = await this.users.lastEmailVerificationAt(playerId);
     if (last && Date.now() - last.getTime() < RESET_EMAIL_EVERY_MS) return;
     await this.sendVerification(player.id, player.email);
@@ -210,7 +210,7 @@ export class AuthService {
   /** The link of a verification email: confirms the address it was sent to, once, within VERIFY_TOKEN_TTL_MS. */
   async verifyEmail(token: string): Promise<void> {
     if (!(await this.users.consumeEmailVerification(hashToken(token)))) {
-      throw new BadRequestException("Il link di conferma non è valido o è scaduto: chiedine uno nuovo dal profilo");
+      throw new BadRequestException("Link di conferma non valido o scaduto. Richiedine uno nuovo dal profilo.");
     }
   }
 
@@ -223,7 +223,7 @@ export class AuthService {
     }
 
     if (await this.users.nicknameTaken(nickname)) {
-      throw new ConflictException("Nickname già presente");
+      throw new ConflictException("Nickname già in uso");
     }
 
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
@@ -242,7 +242,7 @@ export class AuthService {
           throw new ConflictException("Email già registrata");
         }
 
-        throw new ConflictException("Nickname già presente");
+        throw new ConflictException("Nickname già in uso");
       }
 
       throw error;
@@ -253,14 +253,14 @@ export class AuthService {
     const player = await this.users.findByEmail(email);
 
     if (!player) {
-      throw new UnauthorizedException("Credenziali non valide");
+      throw new UnauthorizedException("Email o password non corretti");
     }
 
     // An account that signs in with Google has no password: same answer as a wrong one.
     const match = player.password_hash !== null && (await bcrypt.compare(password, player.password_hash));
 
     if (!match) {
-      throw new UnauthorizedException("Credenziali non valide");
+      throw new UnauthorizedException("Email o password non corretti");
     }
 
     return tokensFor(player);
@@ -281,18 +281,19 @@ export class AuthService {
     const { introSeen, currentPassword } = changes;
 
     if (email !== player.email) {
-      if (player.password_hash === null) throw new BadRequestException("Il tuo account entra con Google: l'email è quella del tuo account Google");
+      if (player.password_hash === null)
+        throw new BadRequestException("Il tuo account usa l'accesso con Google: l'email è quella dell'account Google e non si può modificare");
       if (currentPassword === undefined || !(await bcrypt.compare(currentPassword, player.password_hash))) throw wrongPassword();
     }
 
     const existingEmail = await this.users.findByEmail(email);
 
     if (existingEmail && existingEmail.id !== id) {
-      throw new ConflictException("Email già in uso da un altro account");
+      throw new ConflictException("Email già in uso");
     }
 
     if (await this.users.nicknameTaken(nickname, id)) {
-      throw new ConflictException("Nickname già presente");
+      throw new ConflictException("Nickname già in uso");
     }
 
     try {
@@ -305,10 +306,10 @@ export class AuthService {
       const pgError = error as PgError;
       if (pgError.code === "23505") {
         if (pgError.constraint?.includes("email") || pgError.detail?.includes("email")) {
-          throw new ConflictException("Email già in uso da un altro account");
+          throw new ConflictException("Email già in uso");
         }
 
-        throw new ConflictException("Nickname già presente");
+        throw new ConflictException("Nickname già in uso");
       }
 
       throw error;
@@ -323,11 +324,11 @@ export class AuthService {
     const player = await this.users.findById(id);
 
     if (!player) {
-      throw new UnauthorizedException("Utente non trovato");
+      throw new UnauthorizedException("Account non trovato");
     }
 
     if (player.password_hash === null) {
-      throw new BadRequestException("Questo account entra con Google: non ha una password da cambiare");
+      throw new BadRequestException("Questo account usa l'accesso con Google e non ha una password");
     }
 
     if (!(await bcrypt.compare(oldPass, player.password_hash))) {
@@ -335,7 +336,7 @@ export class AuthService {
     }
 
     const updated = await this.users.updatePassword(id, await bcrypt.hash(newPass, BCRYPT_ROUNDS));
-    if (!updated) throw new UnauthorizedException("Utente non trovato");
+    if (!updated) throw new UnauthorizedException("Account non trovato");
     return tokensFor(updated);
   }
 
@@ -357,7 +358,7 @@ export class AuthService {
         : confirmEmail !== undefined && confirmEmail.trim().toLowerCase() === player.email);
 
     if (!player) throw new UnauthorizedException("Account non trovato");
-    if (!confirmed) throw new ForbiddenException("Credenziali non valide");
+    if (!confirmed) throw new ForbiddenException("Email o password non corretti");
 
     await this.users.deleteAccount(player.id);
     // Already gone with the cascade in PostgreSQL; the in-memory repository (tests) needs it.
@@ -377,13 +378,13 @@ export class AuthService {
     credential: string,
     options: { profile?: { nickname: string; privacyVersion: string }; link?: { privacyVersion: string } } = {},
   ): Promise<AuthTokens | GoogleProfileNeeded | GoogleLinkNeeded> {
-    if (!this.google) throw new ServiceUnavailableException("L'accesso con Google non è attivo");
+    if (!this.google) throw new ServiceUnavailableException("L'accesso con Google non è attivo al momento");
 
     let identity;
     try {
       identity = await this.google.verify(credential);
     } catch {
-      throw new UnauthorizedException("Accesso con Google non valido o scaduto: riprova");
+      throw new UnauthorizedException("Accesso con Google non riuscito o scaduto. Riprova.");
     }
 
     const known = await this.users.findByGoogleSub(identity.sub);
@@ -402,13 +403,13 @@ export class AuthService {
     if (!profile) return { needsProfile: true, suggestedNickname: nicknameFrom(identity.name, identity.email) };
 
     if (await this.users.nicknameTaken(profile.nickname)) {
-      throw new ConflictException("Nickname già presente");
+      throw new ConflictException("Nickname già in uso");
     }
 
     try {
       return tokensFor(await this.users.createWithGoogle(crypto.randomUUID(), profile.nickname, identity.email, identity.sub, profile.privacyVersion));
     } catch (error) {
-      if ((error as PgError).code === "23505") throw new ConflictException("Nickname o email già presenti: riprova");
+      if ((error as PgError).code === "23505") throw new ConflictException("Nickname o email già in uso");
       throw error;
     }
   }
@@ -419,22 +420,22 @@ export class AuthService {
     try {
       payload = jwt.verify(token, requireSecret("JWT_REFRESH_SECRET"), { algorithms: ["HS256"] }) as { sub?: string; sv?: number };
     } catch {
-      throw new UnauthorizedException("Token non valido o scaduto");
+      throw new UnauthorizedException("Sessione scaduta. Accedi di nuovo.");
     }
 
     if (!payload.sub) {
-      throw new UnauthorizedException("Token non valido o scaduto");
+      throw new UnauthorizedException("Sessione scaduta. Accedi di nuovo.");
     }
 
     const player = await this.users.findById(payload.sub);
 
     if (!player) {
-      throw new UnauthorizedException("Utente non trovato");
+      throw new UnauthorizedException("Account non trovato");
     }
 
     // The password changed after this token was made (here or on another device): the session is over.
     if ((payload.sv ?? 0) !== player.session_version) {
-      throw new UnauthorizedException("La password è cambiata: accedi di nuovo");
+      throw new UnauthorizedException("La password è stata modificata. Accedi di nuovo.");
     }
 
     return tokensFor(player);

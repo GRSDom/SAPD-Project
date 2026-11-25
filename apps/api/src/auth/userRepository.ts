@@ -241,7 +241,7 @@ export class UserRepository {
       [id, sub, privacyVersion, takeOver],
     );
 
-    if (!rows[0]) throw new Error("Utente non trovato");
+    if (!rows[0]) throw new Error("Account non trovato");
     return rows[0];
   }
 

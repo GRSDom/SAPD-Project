@@ -28,7 +28,7 @@ describe("LeaderboardService", () => {
     const board = await new LeaderboardService(facts, users).getLeaderboard("p1", "weekly", now);
     expect(board.map((e) => [e.rank, e.nickname, e.points, e.stampedCount, e.quizCount, e.isMe])).toEqual([
       [1, "Due", 150, 1, 1, false],
-      [2, "Esploratore", 100, 1, 0, true],
+      [2, "Giocatore", 100, 1, 0, true],
     ]);
   });
 

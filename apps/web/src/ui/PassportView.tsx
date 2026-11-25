@@ -32,13 +32,13 @@ function Card({ poi, content, progress, onOpen }: { poi: Poi; content: PoiConten
               <span>Timbrato</span>
             </>
           ) : (
-            <span>Da scoprire</span>
+            <span>Da visitare</span>
           )}
         </span>
 
         {stamped && result && result.answered > 0 && (
           <span className="card__quiz">
-            Quiz: {result.correct} {result.correct === 1 ? "esatta" : "esatte"} su {result.answered} {result.answered === 1 ? "domanda" : "domande"}
+            Quiz: {result.correct}/{result.answered} {result.answered === 1 ? "risposta corretta" : "risposte corrette"}
           </span>
         )}
       </button>
@@ -57,7 +57,7 @@ export function PassportView({ pois, loop, content, progress, cityKey, onCityKey
       <header className="view__header">
         <h1 id="passport-title">Passaporto · Lucera</h1>
         <p>
-          {done} di {inLoop.length} luoghi del giro timbrati · {progress.points} punti
+          {done} di {inLoop.length} luoghi del percorso timbrati · {progress.points} punti
         </p>
         <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={inLoop.length} aria-valuenow={done} aria-label="Luoghi timbrati">
           <div className="bar__fill" style={{ width: `${(done / inLoop.length) * 100}%` }} />
@@ -69,12 +69,12 @@ export function PassportView({ pois, loop, content, progress, cityKey, onCityKey
           <CityKeyIcon size={40} />
           <span>
             <b>Hai le chiavi della città</b>
-            Giro completo: tocca per rivedere la consegna.
+            Percorso completato. Tocca per rivedere la consegna.
           </span>
         </button>
       )}
 
-      <h2 className="view__section">Il giro del centro</h2>
+      <h2 className="view__section">Percorso del centro storico</h2>
       <ul className="cards">
         {inLoop.map((p) => (
           <Card key={p.id} poi={p} content={content.get(p.id)} progress={progress} onOpen={() => onOpen(p.id)} />
@@ -83,7 +83,7 @@ export function PassportView({ pois, loop, content, progress, cityKey, onCityKey
 
       {optional.length > 0 && (
         <>
-          <h2 className="view__section">Altri luoghi da scoprire</h2>
+          <h2 className="view__section">Altri luoghi</h2>
           <ul className="cards">
             {optional.map((p) => (
               <Card key={p.id} poi={p} content={content.get(p.id)} progress={progress} onOpen={() => onOpen(p.id)} />

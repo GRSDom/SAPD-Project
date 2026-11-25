@@ -53,14 +53,13 @@ export function LocationPrompt({ onStart }: { readonly onStart: () => void }) {
       <div className="gate__box">
         <h1 id="gate-title">Per giocare serve la tua posizione</h1>
         <p id="gate-body">
-          Un luogo si timbra solo quando ci sei davvero. La posizione resta sul telefono: non viene salvata né inviata. Al prossimo passo il browser ti chiederà
-          il permesso.
+          Un luogo si può timbrare solo sul posto. La posizione resta sul dispositivo: non viene salvata né inviata. Il browser ti chiederà l'autorizzazione.
         </p>
         <button ref={primary} className="btn" type="button" onClick={start}>
-          Usa la mia posizione
+          Consenti accesso alla posizione
         </button>
         <button className="btn btn--ghost" type="button" onClick={() => setOpen(false)}>
-          Più tardi
+          Non ora
         </button>
       </div>
     </div>

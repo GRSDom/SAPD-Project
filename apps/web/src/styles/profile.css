@@ -27,11 +27,15 @@
   padding: 10px 8px;
 }
 
+/* A number over its label, the usual way to show a profile's counts. */
 .profile-stat-box {
   display: flex;
-  align-items: baseline;
-  gap: 4px;
-  font-size: 13px;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  text-align: center;
+  line-height: 1.2;
+  font-size: 12px;
   font-weight: 600;
   color: #4b5563;
 }
@@ -44,7 +48,7 @@
 
 .profile-stat-divider {
   width: 1px;
-  height: 20px;
+  height: 32px;
   background: #c7cbe8;
 }
 

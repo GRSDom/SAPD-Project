@@ -299,7 +299,7 @@ describe("AuthService password reset by email (ADR 0012)", () => {
     expect(await bcrypt.compare("Nuova123", passwords.get("me")!)).toBe(true);
     // The link reached the account's mailbox: the email is verified too.
     expect(verified.has("me")).toBe(true);
-    await expect(service.resetPassword(token, "Altra1234")).rejects.toThrow(/non è valido o è scaduto/);
+    await expect(service.resetPassword(token, "Altra1234")).rejects.toThrow(/non valido o scaduto/);
   });
 
   it("refuses an expired link", async () => {
@@ -362,7 +362,7 @@ describe("AuthService sessions end when the password changes (ADR 0008, amendmen
     await expect(service.refresh(laptop.refreshToken)).resolves.toMatchObject({ player: { id: "me" } });
 
     const changed = await service.changePassword("me", "Password1", "Nuova12345");
-    await expect(service.refresh(laptop.refreshToken)).rejects.toThrow(/accedi di nuovo/);
+    await expect(service.refresh(laptop.refreshToken)).rejects.toThrow(/Accedi di nuovo/);
     await expect(service.refresh(phone.refreshToken)).rejects.toThrow(UnauthorizedException);
     // The device that changed the password got new tokens, which still work.
     await expect(service.refresh(changed.refreshToken)).resolves.toMatchObject({ player: { id: "me" } });
@@ -419,11 +419,11 @@ describe("AuthService email verification (ADR 0011, amendment 2026-11-24)", () =
     const { service, row, sent } = await setupVerify();
     const tokens = await service.register("Me", "me@example.com", "Password1", "v");
     expect(tokens.player.emailVerified).toBe(false);
-    expect(sent[0]).toMatchObject({ to: "me@example.com", subject: "ArtDex · conferma la tua email" });
+    expect(sent[0]).toMatchObject({ to: "me@example.com", subject: "Conferma il tuo indirizzo email su ArtDex" });
     const token = verifyToken(sent[0]!.text);
     await service.verifyEmail(token);
     expect(row.email_verified_at).not.toBeNull();
-    await expect(service.verifyEmail(token)).rejects.toThrow(/non è valido o è scaduto/);
+    await expect(service.verifyEmail(token)).rejects.toThrow(/non valido o scaduto/);
   });
 
   it("sends again from the profile at most every few minutes, and not to a verified email", async () => {

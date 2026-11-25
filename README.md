@@ -38,4 +38,4 @@ brew install cloudflared                                        # once
 cloudflared tunnel --url http://localhost:4173                  # prints an https://....trycloudflare.com address
 ```
 
-Open that address on the phone, tap "Usa la mia posizione" and allow the position (on iPhone, keep "Posizione precisa" on). Anyone with the address can open the page while the tunnel runs; stop it when done.
+Open that address on the phone, tap "Consenti accesso alla posizione" and allow the position (on iPhone, keep "Posizione precisa" on). Anyone with the address can open the page while the tunnel runs; stop it when done.

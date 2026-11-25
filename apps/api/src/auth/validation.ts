@@ -19,9 +19,9 @@ export const LIMITS = {
 
 /** A required, trimmed string no longer than `max` characters. */
 export function requireString(value: unknown, field: string, max: number = LIMITS.text): string {
-  if (typeof value !== "string" || value.trim() === "") throw new BadRequestException(`${field} è obbligatorio`);
+  if (typeof value !== "string" || value.trim() === "") throw new BadRequestException(`Campo obbligatorio mancante: ${field}`);
   const text = value.trim();
-  if (text.length > max) throw new BadRequestException(`${field} è troppo lungo (al massimo ${max} caratteri)`);
+  if (text.length > max) throw new BadRequestException(`Il campo ${field} supera il limite di ${max} caratteri`);
   return text;
 }
 
@@ -55,15 +55,15 @@ export function validatePassword(password: string): void {
  * that make a name read backwards), so nobody can pass for another player.
  */
 export function normalizeNickname(value: unknown): string {
-  if (typeof value !== "string") throw new BadRequestException("nickname è obbligatorio");
+  if (typeof value !== "string") throw new BadRequestException("Campo obbligatorio mancante: nickname");
   const nickname = value.normalize("NFC").replace(/\s+/gu, " ").trim();
   const length = [...nickname].length;
   if (length < LIMITS.nicknameMin || length > LIMITS.nicknameMax) {
     throw new BadRequestException(`Il nickname deve avere da ${LIMITS.nicknameMin} a ${LIMITS.nicknameMax} caratteri`);
   }
-  if (/\p{C}/u.test(nickname)) throw new BadRequestException("Il nickname contiene caratteri non ammessi");
+  if (/\p{C}/u.test(nickname)) throw new BadRequestException("Il nickname contiene caratteri non consentiti");
   if (!/[\p{L}\p{N}]/u.test(nickname)) throw new BadRequestException("Il nickname deve contenere almeno una lettera o un numero");
-  if (isOffensive(nickname)) throw new BadRequestException("Questo nickname non è ammesso: scegline un altro");
+  if (isOffensive(nickname)) throw new BadRequestException("Nickname non consentito. Scegline un altro.");
   return nickname;
 }
 

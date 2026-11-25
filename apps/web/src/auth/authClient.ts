@@ -184,7 +184,7 @@ async function request<T>(method: Method, path: string, body?: unknown, accessTo
   }
 
   if (!res.ok) {
-    throw new ApiError(data.message || "Errore del server", res.status);
+    throw new ApiError(data.message || "Errore del server. Riprova più tardi.", res.status);
   }
 
   return data as T;

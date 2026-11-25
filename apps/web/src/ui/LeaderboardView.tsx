@@ -96,11 +96,11 @@ export function LeaderboardView({ player, weekly, total }: Props) {
       <div className="view leaderboard-view">
         <header className="view__header">
           <h1>Classifica</h1>
-          <p>I migliori giocatori di Lucera per monumenti esplorati e quiz superati.</p>
+          <p>Punteggi dei giocatori per luoghi timbrati e risposte corrette.</p>
         </header>
         {periodSwitch}
         <div className="leaderboard-loading">
-          <LoadingScreen isLoading={true} message="Recupero i punteggi dal server..." fullScreen={false} />
+          <LoadingScreen isLoading={true} message="Caricamento della classifica…" fullScreen={false} />
         </div>
       </div>
     );
@@ -110,16 +110,16 @@ export function LeaderboardView({ player, weekly, total }: Props) {
     <div className="view leaderboard-view">
       <header className="view__header">
         <h1>Classifica</h1>
-        <p>I migliori giocatori di Lucera per monumenti esplorati e quiz superati.</p>
+        <p>Punteggi dei giocatori per luoghi timbrati e risposte corrette.</p>
       </header>
       {periodSwitch}
 
       {failed && (
         <section className="leaderboard-note" role="status">
           {isOffline ? (
-            <p>Sei offline: la classifica torna disponibile con la connessione.</p>
+            <p>Sei offline. La classifica sarà disponibile quando tornerai online.</p>
           ) : (
-            <p>Non riesco a caricare la classifica: serve la connessione. I tuoi timbri e i quiz restano salvati sul telefono.</p>
+            <p>Impossibile caricare la classifica. Verifica la connessione e riprova: timbri e quiz restano salvati sul dispositivo.</p>
           )}
           <button className="btn btn--ghost" type="button" onClick={() => void load()}>
             Riprova
@@ -153,7 +153,7 @@ export function LeaderboardView({ player, weekly, total }: Props) {
                     <span className="podium__pts">{entry.points} pt</span>
                   </>
                 ) : (
-                  <span className="podium__free">Posto libero</span>
+                  <span className="podium__free">Nessun giocatore</span>
                 )}
                 <span className={`podium__bar podium__bar--${place}`} aria-hidden="true" />
               </li>
@@ -164,7 +164,7 @@ export function LeaderboardView({ player, weekly, total }: Props) {
 
       {rest.length > 0 && (
         <section className="leaderboard-list">
-          <h2 className="view__section">{top3.length > 0 ? "Tutti gli altri esploratori" : "Gli esploratori"}</h2>
+          <h2 className="view__section">{top3.length > 0 ? "Altri giocatori" : "Giocatori"}</h2>
           <ul className="rank-cards" role="list">
             {rest.map((entry) => (
               <li key={entry.nickname} className={`rank-card ${entry.isMe ? "rank-card--me" : ""} ${entry.points === 0 ? "rank-card--unscored" : ""}`}>
@@ -177,7 +177,8 @@ export function LeaderboardView({ player, weekly, total }: Props) {
                     {entry.isMe && <span className="my-rank-banner__tag">Tu</span>}
                   </span>
                   <span className="rank-card__sub">
-                    {entry.stampedCount} luoghi · {entry.quizCount} quiz
+                    {entry.stampedCount} {entry.stampedCount === 1 ? "luogo" : "luoghi"} · {entry.quizCount}{" "}
+                    {entry.quizCount === 1 ? "risposta corretta" : "risposte corrette"}
                   </span>
                 </div>
                 <span className="rank-card__pts">{entry.points} pt</span>
@@ -199,7 +200,7 @@ export function LeaderboardView({ player, weekly, total }: Props) {
             </div>
             <div className="my-rank-banner__stats">
               {mine.stamps} {mine.stamps === 1 ? "luogo timbrato" : "luoghi timbrati"} · {mine.correctAnswers}{" "}
-              {mine.correctAnswers === 1 ? "quiz corretto" : "quiz corretti"}
+              {mine.correctAnswers === 1 ? "risposta corretta" : "risposte corrette"}
             </div>
           </div>
           <div className="my-rank-banner__pts">

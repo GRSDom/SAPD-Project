@@ -88,7 +88,7 @@ export class LeaderboardService {
     const unscored: RankedPlayer[] = profiles
       .filter((p) => !scoredIds.has(p.id))
       .map((p) => ({ playerId: p.id, points: 0, stamps: 0, correctAnswers: 0, rank: scored.length + 1 }));
-    const names = new Map(profiles.map((p) => [p.id, { nickname: p.nickname || "Esploratore", avatarId: p.avatar_id || "esploratore" }] as const));
+    const names = new Map(profiles.map((p) => [p.id, { nickname: p.nickname || "Giocatore", avatarId: p.avatar_id || "esploratore" }] as const));
     return { rows: [...scored, ...unscored], names };
   }
 
@@ -96,10 +96,10 @@ export class LeaderboardService {
   private async publicName(playerId: string): Promise<{ nickname: string; avatarId: string }> {
     try {
       const player = await this.userRepository.findById(playerId);
-      return { nickname: player?.nickname || "Esploratore", avatarId: player?.avatar_id || "esploratore" };
+      return { nickname: player?.nickname || "Giocatore", avatarId: player?.avatar_id || "esploratore" };
     } catch {
       // One unreadable player must not fail the ranking.
-      return { nickname: "Esploratore", avatarId: "esploratore" };
+      return { nickname: "Giocatore", avatarId: "esploratore" };
     }
   }
 }

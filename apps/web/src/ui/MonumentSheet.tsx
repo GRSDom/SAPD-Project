@@ -48,7 +48,7 @@ export function MonumentSheet({
   const canTakeQuiz = quiz.status === "open" && canQuiz;
   const perWeek = Math.min(QUIZ_QUESTIONS_PER_WEEK, content?.quiz.length ?? 0);
   // Counted on the questions answered so far, like the quiz itself, not on the whole pool of the place.
-  const soFar = result && result.answered > 0 ? ` · esatte finora ${result.correct} su ${result.answered}` : "";
+  const soFar = result && result.answered > 0 ? ` · ${result.correct}/${result.answered} corrette` : "";
   // Display only: the date itself comes from game-core.
   const daysLeft = quiz.status === "locked" ? Math.max(1, Math.ceil((quiz.nextAt.getTime() - Date.now()) / 86_400_000)) : 0;
 
@@ -103,14 +103,14 @@ export function MonumentSheet({
                   {!canTakeQuiz && (
                     <p id="quiz-help" className="help">
                       {signalLost
-                        ? "Segnale GPS perso: attendi che torni per fare il quiz."
+                        ? "Segnale GPS perso: attendi che torni per rispondere al quiz."
                         : uncertain
-                          ? "Posizione GPS poco precisa" +
+                          ? "Posizione imprecisa" +
                             (accuracyMeters !== undefined ? " (±" + Math.round(accuracyMeters) + " m)" : "") +
-                            ": attendi un segnale migliore per fare il quiz."
-                          : "Per fare il quiz devi essere dentro il cerchio di " +
+                            ": attendi un segnale migliore per rispondere al quiz."
+                          : "Il quiz è disponibile entro " +
                             radius +
-                            " m" +
+                            " m dal luogo" +
                             (meters !== undefined ? ": ora sei a " + Math.round(meters) + " m" : "") +
                             "."}
                     </p>
@@ -119,18 +119,18 @@ export function MonumentSheet({
               ) : (
                 <div style={{ marginTop: "16px", textAlign: "center" }}>
                   <button className="btn btn--ghost" type="button" disabled style={{ opacity: 0.5, cursor: "not-allowed" }}>
-                    Quiz della settimana fatto{soFar}
+                    Quiz della settimana completato{soFar}
                   </button>
                   <p className="help" style={{ color: "#b45309", fontWeight: "600", marginTop: "8px" }}>
-                    ⏱️ Nuove domande lunedì, tra {daysLeft} {daysLeft === 1 ? "giorno" : "giorni"}.
+                    Nuove domande lunedì, tra {daysLeft} {daysLeft === 1 ? "giorno" : "giorni"}.
                   </p>
                 </div>
               )
             ) : (
-              <p className="help">Il quiz si sblocca dopo il timbro.</p>
+              <p className="help">Il quiz è disponibile dopo il timbro.</p>
             )
           ) : (
-            <p className="help">Per questo luogo non c'è ancora un quiz.</p>
+            <p className="help">Quiz non ancora disponibile per questo luogo.</p>
           )}
 
           {/* Credit required by the photo's licence (Wikimedia Commons). */}

@@ -14,9 +14,9 @@ Site: **https://game.artdexapp.tech**
 
   From then on, always open the app from its icon.
 - [ ] If the app was installed earlier, close it fully and reopen it, so it takes the new version. The login page must show the **ArtDex** logo.
-- [ ] After the tutorial, the screen "Per giocare serve la tua posizione" appears. Tap "Usa la mia posizione", then allow it in the browser.
+- [ ] After the tutorial, the screen "Per giocare serve la tua posizione" appears. Tap "Consenti accesso alla posizione", then allow it in the browser.
 - [ ] On iPhone, allow the compass when it asks.
-- [ ] Wait for **"ArtDex è pronta anche senza connessione"** before trying airplane mode: it appears once, when the app, the map and the photos are stored on the phone (with PR #62). Before it, the app may not open offline.
+- [ ] Wait for **"ArtDex è disponibile anche offline"** before trying airplane mode: it appears once, when the app, the map and the photos are stored on the phone (with PR #62). Before it, the app may not open offline.
 
 > **Other people:** until PR #60 (privacy notice and consent) is merged and completed with the contact address and the deletion date, test **with your own account only**.
 
@@ -49,7 +49,7 @@ The table to fill in is in the Italian version.
 - **Network back.** The chip goes away within a minute and the sheet says "Timbro confermato".
 - **Cold start in airplane mode.** Close the app fully and reopen it. It must start, with the map, the photos and the progress in place.
 - **Quiz offline.** In airplane mode, answer the quiz of a stamped place. Turn the network back on: the points stay.
-- **Logout offline.** In airplane mode, go to Profile, then "Esci dall'account". The app must ask for confirmation; tap "Resta connesso".
+- **Logout offline.** In airplane mode, go to Profile, then "Esci". The app must ask for confirmation; tap "Resta connesso".
 
 ## Two phones, one account
 
@@ -58,7 +58,7 @@ The table to fill in is in the Italian version.
 
 ## Forgotten password
 
-- Log out, tap "Hai dimenticato la password?" and type your email. Within a couple of minutes the email "ArtDex · reimposta la password" arrives; note whether it landed in spam.
+- Log out, tap "Hai dimenticato la password?" and type your email. Within a couple of minutes the email "Reimposta la password di ArtDex" arrives; note whether it landed in spam.
 - Open the link on the phone: "Nuova password" appears. Set one, then log in with it.
 - Open the same link again: it must say the link is not valid.
 

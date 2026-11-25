@@ -103,19 +103,19 @@ export function NearbySheet({
       setCollapsed(false);
     }
   };
-  const toggleLabel = collapsed ? "Alza la scheda" : "Abbassa la scheda";
+  const toggleLabel = collapsed ? "Espandi il pannello" : "Riduci il pannello";
 
   // Without a position the sheet explains why and offers the way out (ADR 0003).
   const locationProblem = loading || located ? undefined : locationState(locating, locationError);
   const title = loading
-    ? "Carico i tuoi progressi…"
+    ? "Caricamento dei progressi…"
     : locationProblem
       ? locationProblem.title
       : inRange
         ? inRange.name
         : next
           ? `Avvicinati a ${next.poi.name}`
-          : "Giro completato";
+          : "Percorso completato";
 
   return (
     <section
@@ -156,7 +156,7 @@ export function NearbySheet({
 
       <div className="sheet__content">
         {loading ? (
-          <p>Un momento.</p>
+          <p>Attendere…</p>
         ) : locationProblem ? (
           <>
             <p>{locationProblem.text}</p>
@@ -179,7 +179,7 @@ export function NearbySheet({
                     radiusMeters: inRange.geofence.radiusMeters,
                   })
                 : stampPending(inRange.id)
-                  ? "Timbro salvato sul telefono, in attesa di invio."
+                  ? "Timbro salvato sul dispositivo, in attesa di invio."
                   : "Timbro confermato."}
             </p>
             {stamped.has(inRange.id) ? (
@@ -195,16 +195,16 @@ export function NearbySheet({
         ) : next ? (
           <>
             <p>
-              A {Math.round(next.meters)} m · il cerchio è di {next.poi.geofence.radiusMeters} m
-              {signalLost ? " · il GPS ha perso il segnale" : uncertain && " · posizione incerta, aspetta un segnale migliore"}
+              Distanza {Math.round(next.meters)} m · timbro entro {next.poi.geofence.radiusMeters} m
+              {signalLost ? " · segnale GPS perso" : uncertain && " · posizione imprecisa, attendi un segnale migliore"}
             </p>
             <button className="btn btn--ghost" type="button" onClick={() => onOpen(next.poi.id)}>
-              Vedi la scheda
+              Apri la scheda
             </button>
           </>
         ) : (
           <>
-            <p>Hai timbrato tutti i luoghi del giro: apri il Passaporto per i quiz e per i luoghi fuori dal giro.</p>
+            <p>Hai timbrato tutti i luoghi del percorso. Nel passaporto trovi i quiz e gli altri luoghi da visitare.</p>
             <button className="btn" type="button" onClick={onPassport}>
               Apri il passaporto
             </button>
@@ -230,20 +230,20 @@ function locationState(locating: boolean, error: LocationErrorReason | undefined
   if (!locating)
     return {
       title: "Posizione non attiva",
-      text: "Il gioco usa la posizione solo per capire se sei vicino a un luogo; resta sul telefono.",
+      text: "La posizione serve solo a verificare se ti trovi vicino a un luogo e resta sul dispositivo.",
       action: "Attiva la posizione",
     };
   if (error === "denied")
     return {
-      title: "Posizione non consentita",
-      text: "Consenti la posizione a questo sito nelle impostazioni del browser (su iPhone: Impostazioni › Privacy › Localizzazione), poi tocca Riprova.",
+      title: "Accesso alla posizione negato",
+      text: "Consenti l'accesso alla posizione per questo sito nelle impostazioni del browser (su iPhone: Impostazioni › Privacy e sicurezza › Localizzazione), poi tocca Riprova.",
       action: "Riprova",
     };
   if (error === "unsupported")
     return window.isSecureContext
-      ? { title: "Posizione non disponibile", text: "Questo browser non fornisce la posizione: apri il gioco con Chrome o Safari aggiornati." }
-      : { title: "Posizione non disponibile", text: "La posizione funziona solo su una connessione sicura: apri il gioco da un indirizzo https." };
+      ? { title: "Posizione non disponibile", text: "Questo browser non supporta la geolocalizzazione. Usa una versione aggiornata di Chrome o Safari." }
+      : { title: "Posizione non disponibile", text: "La geolocalizzazione richiede una connessione sicura (https)." };
   if (error === "timeout" || error === "unavailable")
-    return { title: "Cerco la tua posizione…", text: "Il segnale GPS non arriva: meglio all'aperto, lontano dai palazzi alti.", action: "Riprova" };
-  return { title: "Cerco la tua posizione…", text: "Serve il segnale GPS: meglio all'aperto, lontano dai palazzi alti." };
+    return { title: "Ricerca della posizione…", text: "Segnale GPS assente. Spostati all'aperto, lontano da edifici alti.", action: "Riprova" };
+  return { title: "Ricerca della posizione…", text: "In attesa del segnale GPS. All'aperto la ricezione è migliore." };
 }
