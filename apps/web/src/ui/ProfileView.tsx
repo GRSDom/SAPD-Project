@@ -11,17 +11,17 @@ import { CONTACT, PrivacyNotice } from "./PrivacyNotice";
  */
 function reportProblemLink(): string {
   const body = [
-    "Cosa è successo:",
+    "Descrizione del problema:",
     "",
     "",
-    "Cosa ti aspettavi:",
+    "Comportamento atteso:",
     "",
     "",
-    "Dove eri (luogo del gioco), se c'entra:",
+    "Luogo del gioco (se pertinente):",
     "",
     "",
     "--",
-    `Dati tecnici (puoi cancellarli): ${navigator.userAgent} · ${window.matchMedia("(display-mode: standalone)").matches ? "app installata" : "browser"} · ${new Date().toISOString()}`,
+    `Dati tecnici (facoltativi): ${navigator.userAgent} · ${window.matchMedia("(display-mode: standalone)").matches ? "app installata" : "browser"} · ${new Date().toISOString()}`,
   ].join("\n");
   return `mailto:${CONTACT}?subject=${encodeURIComponent("ArtDex beta: segnalazione")}&body=${encodeURIComponent(body)}`;
 }
@@ -81,7 +81,7 @@ export function ProfileView({
   const resendVerification = () => {
     setResent(null);
     apiResendVerification()
-      .then(() => setResent({ type: "success", text: "Link inviato: controlla la posta (anche lo spam)." }))
+      .then(() => setResent({ type: "success", text: "Link inviato. Controlla la posta, anche nella cartella spam." }))
       .catch((err: unknown) => setResent({ type: "error", text: errorMessage(err) }));
   };
   // Personal data form
@@ -145,7 +145,7 @@ export function ProfileView({
     } catch (err) {
       // The server's message says what is wrong (nickname taken, invalid email, wrong password):
       // guessing from words in it turned "Email non valida" into "Email già presente".
-      setProfileError(errorMessage(err) || "Errore durante il salvataggio.");
+      setProfileError(errorMessage(err) || "Salvataggio non riuscito. Riprova.");
     } finally {
       setIsSaving(false);
     }
@@ -176,7 +176,7 @@ export function ProfileView({
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPasswordMsg({ type: "error", text: "Le due nuove password non coincidono." });
+      setPasswordMsg({ type: "error", text: "Le password non coincidono." });
       return;
     }
 
@@ -219,25 +219,25 @@ export function ProfileView({
 
   return (
     <div className="view profile-view relative">
-      <LoadingScreen isLoading={isSaving} message="Aggiornamento in corso..." />
+      <LoadingScreen isLoading={isSaving} message="Salvataggio in corso…" />
 
       <header className="view__header">
-        <h1>Il tuo profilo</h1>
-        <p>Personalizza il tuo esploratore e gestisci le tue credenziali.</p>
+        <h1>Profilo</h1>
+        <p>Avatar, dati dell'account e sicurezza.</p>
       </header>
 
       <section className="profile-hero" aria-label="Riepilogo profilo">
         <div className="profile-hero__stats-top">
           <div className="profile-stat-box">
-            <b>{playerPoints}</b> pt
+            <b>{playerPoints}</b> punti
           </div>
           <div className="profile-stat-divider" aria-hidden="true" />
           <div className="profile-stat-box">
-            <b>{stampedCount}</b> {stampedCount === 1 ? "timbro" : "timbri"}
+            <b>{stampedCount}</b> {stampedCount === 1 ? "luogo" : "luoghi"}
           </div>
           <div className="profile-stat-divider" aria-hidden="true" />
           <div className="profile-stat-box">
-            <b>{quizCount}</b> quiz
+            <b>{quizCount}</b> {quizCount === 1 ? "risposta corretta" : "risposte corrette"}
           </div>
         </div>
 
@@ -248,7 +248,7 @@ export function ProfileView({
           </div>
           <div className="profile-hero__identity">
             <h2 className="profile-hero__nickname">
-              <strong>{player.nickname || "Esploratore"}</strong>
+              <strong>{player.nickname || "Giocatore"}</strong>
             </h2>
             <span className="profile-hero__email">{player.email}</span>
           </div>
@@ -260,14 +260,14 @@ export function ProfileView({
           <CityKeyIcon size={40} />
           <span>
             <b>Custode delle chiavi della città</b>
-            Hai completato il giro di Lucera: tocca per rivedere la consegna.
+            Percorso di Lucera completato. Tocca per rivedere la consegna.
           </span>
         </button>
       )}
 
       <section className="profile-section">
-        <h2 className="view__section">Foto profilo</h2>
-        <div className="avatar-grid" role="radiogroup" aria-label="Foto profilo">
+        <h2 className="view__section">Avatar</h2>
+        <div className="avatar-grid" role="radiogroup" aria-label="Avatar">
           {AVATAR_LIST.map((av) => (
             <button
               key={av.id}
@@ -292,7 +292,7 @@ export function ProfileView({
 
         {avatarSaved && (
           <div className="feedback feedback--success" role="status" style={{ marginTop: 15 }}>
-            ✓ Avatar aggiornato con successo!
+            Avatar aggiornato.
           </div>
         )}
         {avatarError && (
@@ -302,20 +302,19 @@ export function ProfileView({
         )}
 
         <button type="button" className="btn btn--primary" style={{ marginTop: 15 }} onClick={handleSaveAvatar} disabled={isSaving}>
-          Salva l'avatar
+          Salva avatar
         </button>
       </section>
 
       <section className="profile-section">
-        <h2 className="view__section">Dati personali</h2>
+        <h2 className="view__section">Dati dell'account</h2>
         {player.emailVerified === false && player.hasPassword !== false && (
           <div className="verify-email" role="status">
             <p>
-              La tua email <strong>{player.email}</strong> non è ancora confermata. Confermala con il link che ti mandiamo: serve a recuperare l'account se
-              dimentichi la password.
+              L'email <strong>{player.email}</strong> non è ancora confermata. La conferma serve a recuperare l'account se dimentichi la password.
             </p>
             <button type="button" className="btn btn--ghost" onClick={resendVerification}>
-              Mandami il link di conferma
+              Invia link di conferma
             </button>
             {resent && <p className={`feedback ${resent.type === "success" ? "feedback--success" : "feedback--error"}`}>{resent.text}</p>}
           </div>
@@ -353,7 +352,7 @@ export function ProfileView({
             />
             {googleOnly && (
               <p className="help" id="profile-email-help">
-                Entri con Google: l'email è quella del tuo account Google.
+                Accesso con Google: l'email è quella del tuo account Google e non si può modificare qui.
               </p>
             )}
           </div>
@@ -372,14 +371,14 @@ export function ProfileView({
                 disabled={isSaving}
               />
               <p className="help" id="profile-email-password-help">
-                La password con cui entri: l'email serve a recuperare l'account, quindi si cambia solo con la password.
+                Per sicurezza, per modificare l'email è richiesta la password.
               </p>
             </div>
           )}
 
           {profileSaved && (
             <div className="feedback feedback--success" role="status">
-              ✓ Dati personali salvati con successo!
+              Dati salvati.
             </div>
           )}
           {profileError && (
@@ -389,7 +388,7 @@ export function ProfileView({
           )}
 
           <button type="submit" className="btn btn--primary" disabled={isSaving}>
-            Salva i dati personali
+            Salva
           </button>
         </form>
       </section>
@@ -397,7 +396,7 @@ export function ProfileView({
       {player.hasPassword === false ? (
         <section className="profile-section">
           <h2 className="view__section">Sicurezza</h2>
-          <p className="help">Entri con Google: la password e il recupero sono quelli del tuo account Google.</p>
+          <p className="help">Accesso con Google: password e recupero dell'account sono gestiti da Google.</p>
         </section>
       ) : (
         <section className="profile-section">
@@ -457,23 +456,23 @@ export function ProfileView({
             )}
 
             <button type="submit" className="btn btn--ghost" disabled={isSaving}>
-              Aggiorna la password
+              Aggiorna password
             </button>
           </form>
         </section>
       )}
 
       <section className="profile-section">
-        <h2 className="view__section">Guida, privacy e segnalazioni</h2>
+        <h2 className="view__section">Assistenza</h2>
         <button type="button" className="btn btn--ghost" onClick={onReplayTutorial}>
-          Rivedi il tutorial del sindaco
+          Rivedi il tutorial
         </button>
         <button type="button" className="btn btn--ghost" onClick={() => setShowPrivacy(true)}>
           Informativa sulla privacy
         </button>
         {feedbackUrl && (
           <a className="btn btn--link" href={feedbackUrl} target="_blank" rel="noopener noreferrer">
-            Dicci la tua sulla beta
+            Questionario sulla beta
           </a>
         )}
         <a className="btn btn--ghost btn--link" href={reportProblemLink()}>
@@ -502,13 +501,13 @@ export function ProfileView({
             style={{ marginBottom: 10 }}
             disabled={isSaving}
           >
-            Esci dall'account
+            Esci
           </button>
         )}
 
         {!showDelModal ? (
           <button type="button" className="btn btn--danger" onClick={() => setShowDelModal(true)} disabled={isSaving}>
-            Elimina l'account
+            Elimina account
           </button>
         ) : !delConfirmMode ? (
           <form
@@ -519,9 +518,9 @@ export function ProfileView({
               setDelConfirmMode(true);
             }}
           >
-            <p style={{ color: "#b91c1c", fontSize: 14, marginBottom: 10 }}>Inserisci le credenziali per confermare l'eliminazione:</p>
+            <p style={{ color: "#b91c1c", fontSize: 14, marginBottom: 10 }}>Per confermare l'eliminazione, inserisci le credenziali dell'account.</p>
             <div className="form-group">
-              <label htmlFor="profile-del-email">Email dell'account da eliminare</label>
+              <label htmlFor="profile-del-email">Email</label>
               <input
                 id="profile-del-email"
                 type="email"
@@ -549,7 +548,7 @@ export function ProfileView({
               </div>
             )}
             <button type="submit" className="btn btn--ghost" disabled={isSaving}>
-              Verifica le credenziali
+              Continua
             </button>
             <button
               type="button"
@@ -567,8 +566,10 @@ export function ProfileView({
           </form>
         ) : (
           <div style={{ marginTop: 10, padding: 15, background: "#fef2f2", borderRadius: 8, textAlign: "center" }}>
-            <p style={{ color: "#991b1b", fontWeight: "bold", marginBottom: 10, fontSize: 18 }}>Sei davvero sicuro di voler eliminare il tuo account?</p>
-            <p style={{ color: "#b91c1c", fontSize: 13, marginBottom: 15 }}>Questa operazione è irreversibile. Tutti i tuoi timbri e punti andranno persi.</p>
+            <p style={{ color: "#991b1b", fontWeight: "bold", marginBottom: 10, fontSize: 18 }}>Eliminare l'account?</p>
+            <p style={{ color: "#b91c1c", fontSize: 13, marginBottom: 15 }}>
+              Account, timbri e punti verranno cancellati definitivamente. L'operazione non può essere annullata.
+            </p>
 
             {delMsg && (
               <div className={`feedback ${delMsg.type === "success" ? "feedback--success" : "feedback--error"}`} style={{ marginBottom: 15 }}>
@@ -577,7 +578,7 @@ export function ProfileView({
             )}
 
             <button type="button" className="btn btn--danger" onClick={handleDeleteAccount} disabled={isSaving}>
-              Sì, elimina per sempre
+              Elimina definitivamente
             </button>
             <button
               type="button"
@@ -590,7 +591,7 @@ export function ProfileView({
               }}
               disabled={isSaving}
             >
-              No, annulla
+              Annulla
             </button>
           </div>
         )}

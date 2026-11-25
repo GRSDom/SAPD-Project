@@ -1,5 +1,5 @@
 import { BadRequestException, Controller, Get, Inject, Injectable, Query, UseGuards } from "@nestjs/common";
-import { luceraContentById, periodScore, periodStart, RANKING_PERIODS, rankPlayers, type RankedPlayer, type RankingPeriod } from "@sapd/game-core";
+import { luceraContentById, NO_SCORE, periodScore, periodStart, RANKING_PERIODS, rankPlayers, type RankedPlayer, type RankingPeriod } from "@sapd/game-core";
 import { CurrentPlayer, JwtAuthGuard, type AuthenticatedPlayer } from "../auth/jwt-auth.guard.js";
 import { FACT_REPOSITORY, type FactRepository } from "../sync/factRepository.js";
 import { USER_REPOSITORY } from "../auth/auth.tokens.js";
@@ -44,7 +44,8 @@ export class LeaderboardService {
   /**
    * The ranking of a period, computed with game-core's rules (ADR 0010, amendment 2026-11-25): this
    * week's or the global one, the same points the players see on their phones. Every player is
-   * listed: those with points first, then those with none yet, tied at the next rank, in nickname order.
+   * listed and has a position: more points first, then whoever reached them first; players with no
+   * points follow in the order they joined.
    */
   async getLeaderboard(currentPlayerId: string, period: RankingPeriod, now: Date = new Date()): Promise<LeaderboardEntry[]> {
     const { rows, names } = await this.ranking(period, now);
@@ -82,24 +83,27 @@ export class LeaderboardService {
 
   private async compute(period: RankingPeriod, since: Date, now: Date): Promise<Ranking> {
     const [facts, profiles] = await Promise.all([this.factRepository.loadActiveSince(since), this.userRepository.listPublicProfiles()]);
-    const scored = rankPlayers([...facts].map(([playerId, f]) => [playerId, periodScore(period, f, luceraContentById, now.getTime())] as const));
-    // Players with no point in the period (or no play at all) are listed too, after the others, tied.
-    const scoredIds = new Set(scored.map((r) => r.playerId));
-    const unscored: RankedPlayer[] = profiles
-      .filter((p) => !scoredIds.has(p.id))
-      .map((p) => ({ playerId: p.id, points: 0, stamps: 0, correctAnswers: 0, rank: scored.length + 1 }));
-    const names = new Map(profiles.map((p) => [p.id, { nickname: p.nickname || "Esploratore", avatarId: p.avatar_id || "esploratore" }] as const));
-    return { rows: [...scored, ...unscored], names };
+    // Every account is ranked, with or without points in the period (game-core decides the order).
+    const joinedAt = new Map(profiles.map((p) => [p.id, new Date(p.created_at).getTime()] as const));
+    const ids = new Set([...joinedAt.keys(), ...facts.keys()]);
+    const rows = rankPlayers(
+      [...ids].map((playerId) => {
+        const own = facts.get(playerId);
+        return { playerId, score: own ? periodScore(period, own, luceraContentById, now.getTime()) : NO_SCORE, joinedAt: joinedAt.get(playerId) ?? 0 };
+      }),
+    );
+    const names = new Map(profiles.map((p) => [p.id, { nickname: p.nickname || "Giocatore", avatarId: p.avatar_id || "esploratore" }] as const));
+    return { rows, names };
   }
 
   /** What the ranking shows of a player; a player that cannot be read keeps the default name. */
   private async publicName(playerId: string): Promise<{ nickname: string; avatarId: string }> {
     try {
       const player = await this.userRepository.findById(playerId);
-      return { nickname: player?.nickname || "Esploratore", avatarId: player?.avatar_id || "esploratore" };
+      return { nickname: player?.nickname || "Giocatore", avatarId: player?.avatar_id || "esploratore" };
     } catch {
       // One unreadable player must not fail the ranking.
-      return { nickname: "Esploratore", avatarId: "esploratore" };
+      return { nickname: "Giocatore", avatarId: "esploratore" };
     }
   }
 }

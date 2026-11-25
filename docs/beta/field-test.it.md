@@ -14,9 +14,9 @@ Sito: **https://game.artdexapp.tech**
 
   Da qui in poi apri sempre l'app dall'icona.
 - [ ] Se l'app era già installata, chiudila del tutto e riaprila, così prende la versione nuova. Nella pagina di accesso deve comparire il logo **ArtDex**.
-- [ ] Al primo avvio, dopo il tutorial, compare la schermata «Per giocare serve la tua posizione». Tocca «Usa la mia posizione» e poi consenti nel browser.
+- [ ] Al primo avvio, dopo il tutorial, compare la schermata «Per giocare serve la tua posizione». Tocca «Consenti accesso alla posizione» e poi consenti nel browser.
 - [ ] Su iPhone, quando la bussola chiede il permesso, consentilo.
-- [ ] Aspetta il messaggio **«ArtDex è pronta anche senza connessione»** prima di provare la modalità aereo: compare una volta sola, quando app, mappa e foto sono salvate sul telefono (con la PR #62). Senza quel messaggio l'app offline può non aprirsi.
+- [ ] Aspetta il messaggio **«ArtDex è disponibile anche offline»** prima di provare la modalità aereo: compare una volta sola, quando app, mappa e foto sono salvate sul telefono (con la PR #62). Senza quel messaggio l'app offline può non aprirsi.
 
 > **Altre persone:** finché la PR #60 (informativa privacy e consenso) non è stata mergiata e completata con il contatto e la data di cancellazione, fai il test **solo con il tuo account**.
 
@@ -25,7 +25,7 @@ Sito: **https://game.artdexapp.tech**
 Per ogni luogo, nell'ordine del giro, controlla quattro cose:
 
 - **Il timbro si attiva?** «Sì», «no», oppure «solo a X m», dove X è la distanza dal monumento in cui il pannello in basso propone «Timbra il luogo». Il cerchio è di 50 m dal punto sulla mappa.
-- **Posizione incerta?** Il pannello scrive «posizione incerta» quando il GPS sbaglia di più di 35 m: capita nei vicoli.
+- **Posizione incerta?** Il pannello scrive «posizione imprecisa» quando il GPS sbaglia di più di 35 m: capita nei vicoli.
 - **Foto.** È quella del luogo giusto? I crediti, in fondo alla scheda, sembrano corretti?
 - **Quiz.** Le domande sono giuste e chiare? Nelle note scrivi l'id della domanda sbagliata e il motivo.
 
@@ -74,7 +74,7 @@ Per ogni luogo, nell'ordine del giro, controlla quattro cose:
   - rispondi al quiz di un luogo timbrato;
   - riattiva la rete;
   - i punti restano.
-- [ ] Profilo, poi «Esci dall'account» in modalità aereo: deve chiedere conferma. Tocca «Resta connesso».
+- [ ] Profilo, poi «Esci» in modalità aereo: deve chiedere conferma. Tocca «Resta connesso».
 
 ## Due telefoni con lo stesso account
 
@@ -83,7 +83,7 @@ Per ogni luogo, nell'ordine del giro, controlla quattro cose:
 
 ## Password dimenticata
 
-- [ ] Esci, tocca «Hai dimenticato la password?», scrivi la tua email: entro un paio di minuti arriva l'email «ArtDex · reimposta la password» (guarda anche nello spam e annota se ci è finita).
+- [ ] Esci, tocca «Hai dimenticato la password?», scrivi la tua email: entro un paio di minuti arriva l'email «Reimposta la password di ArtDex» (guarda anche nello spam e annota se ci è finita).
 - [ ] Apri il link dal telefono: compare «Nuova password». Scegline una, poi accedi con quella.
 - [ ] Apri di nuovo lo stesso link: deve dire che non è valido.
 

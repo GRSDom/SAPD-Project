@@ -12,23 +12,23 @@ interface TutorialStep {
 const MAYOR_TUTORIAL: readonly TutorialStep[] = [
   {
     tab: "map",
-    text: "Ciao! Sono il Sindaco Giuseppe Pitta. Benvenuto a Lucera! Oggi diventerai un vero esploratore, pronto a scoprire la nostra meravigliosa città.",
+    text: "Benvenuto a Lucera. Sono il sindaco Giuseppe Pitta. Con ArtDex scopri la storia dei monumenti della città visitandoli di persona.",
   },
   {
     tab: "map",
-    text: "Questa è la MAPPA. Cammina per la città e avvicinati ai monumenti storici. Quando sei nel cerchio, potrai sbloccare il timbro!",
+    text: "Nella «Mappa» trovi i luoghi da visitare. Quando entri nell'area di un luogo, puoi timbrarlo.",
   },
   {
     tab: "passport",
-    text: "Questo è il PASSAPORTO. Qui collezioni tutti i timbri conquistati, successivamente rispondi ai quiz culturali settimanali per dimostrare la tua preparazione!",
+    text: "Nel «Passaporto» trovi i luoghi timbrati. Dopo il timbro puoi rispondere, sul posto, al quiz settimanale di ogni luogo.",
   },
   {
     tab: "leaderboard",
-    text: "Nella CLASSIFICA sfiderai gli altri esploratori: 100 pt per i timbri, 50 pt per i quiz. Ci sono due classifiche: settimanale, che si azzera ogni lunedì, e globale.",
+    text: "In «Classifica» confronti il tuo punteggio con quello degli altri giocatori: 100 punti per ogni luogo timbrato, 50 per ogni risposta corretta. La classifica settimanale si azzera ogni lunedì; quella globale somma tutti i punti.",
   },
   {
     tab: "profile",
-    text: "Dal PROFILO puoi cambiare il tuo avatar, il nickname e controllare i progressi. Ora vai, l'avventura ti aspetta. Buona fortuna!",
+    text: "Nel «Profilo» puoi modificare avatar e nickname e gestire il tuo account. Buona visita.",
   },
 ];
 

@@ -16,15 +16,15 @@ export function ForgotPasswordFlow({ email, onEmail }: Props) {
 
   const submit = handle(async () => {
     await apiForgotPassword(email);
-    return "Se esiste un account con questa email, ti abbiamo mandato un link per scegliere la nuova password. Vale 30 minuti: controlla anche lo spam.";
+    return "Se l'email è associata a un account, riceverai un link per reimpostare la password. Il link scade dopo 30 minuti; controlla anche la cartella spam.";
   });
 
   return (
     <form onSubmit={submit}>
-      <p className="auth-notice">Scrivi l'email del tuo account: ti mandiamo un link per scegliere una nuova password.</p>
+      <p className="auth-notice">Inserisci l'email del tuo account: riceverai un link per reimpostare la password.</p>
       <Field label="Email" type="email" placeholder="nome@esempio.it" autoComplete="email" required disabled={loading} value={email} onValue={onEmail} />
       <Feedback state={state} />
-      <SubmitButton loading={loading}>{state.status === "success" ? "Invia di nuovo" : "Mandami il link"}</SubmitButton>
+      <SubmitButton loading={loading}>{state.status === "success" ? "Invia di nuovo" : "Invia link"}</SubmitButton>
     </form>
   );
 }

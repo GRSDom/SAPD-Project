@@ -6,7 +6,7 @@ import { useDialog } from "./useDialog";
  * Version of the notice below. The registration sends it and the server stores it with the time of
  * acceptance (GDPR art. 7(1)); change it whenever the text changes in substance.
  */
-export const PRIVACY_VERSION = "2026-11-25";
+export const PRIVACY_VERSION = "2026-11-25b";
 
 /** The address testers write to about their data, and with their bug reports. */
 export const CONTACT = "d.grasso4@studenti.poliba.it";
@@ -56,26 +56,26 @@ export function PrivacyNotice({ onClose }: { readonly onClose: () => void }) {
           <h3>Quali dati e perché</h3>
           <ul>
             <li>
-              <strong>Account</strong>: nickname, email, avatar e password. La password è salvata solo in forma cifrata (non leggibile). Servono per entrare.
+              <strong>Account</strong>: nickname, email, avatar e password. La password è salvata solo in forma cifrata (non leggibile). Servono per accedere.
               L'email serve anche a confermare che l'indirizzo è tuo (ti mandiamo un link alla registrazione) e a recuperare la password: se lo chiedi, ti
               mandiamo un link valido 30 minuti. Se entri con Google, Google ci comunica la tua email, il tuo nome e un codice che identifica il tuo account
               Google: non riceviamo la tua password Google, e il nickname lo scegli tu.
             </li>
             <li>
               <strong>Progressi</strong>: per ogni timbro, il luogo e la data e ora; per ogni risposta a un quiz, la domanda, la risposta scelta e la data e
-              ora. Servono per i punti, il passaporto e la classifica, e per ritrovarli su un altro telefono. Un timbro dice che eri presso quel monumento in
+              ora. Servono per i punti, il passaporto e la classifica, e per ritrovarli su un altro dispositivo. Un timbro dice che eri presso quel monumento in
               quel momento.
             </li>
             <li>
-              <strong>Posizione</strong>: il GPS è usato solo sul telefono, per capire se sei dentro il cerchio di un luogo. Le tue coordinate non vengono
-              inviate né salvate.
+              <strong>Posizione</strong>: il GPS è usato solo sul dispositivo, per capire se sei nell'area di un luogo. Le tue coordinate non vengono inviate né
+              salvate.
             </li>
             <li>
               <strong>Classifica</strong>: nickname, avatar e punti (classifica settimanale e globale) sono visibili agli altri giocatori. Un nickname offensivo
               può essere cambiato da noi.
             </li>
             <li>
-              <strong>Sul telefono</strong> restano i progressi e alcune preferenze (la scheda aperta, il tutorial già visto), nella memoria del browser.
+              <strong>Sul dispositivo</strong> restano i progressi e alcune preferenze (la scheda aperta, il tutorial già visto), nella memoria del browser.
             </li>
           </ul>
 
@@ -95,9 +95,9 @@ export function PrivacyNotice({ onClose }: { readonly onClose: () => void }) {
 
           <h3>I tuoi diritti</h3>
           <p>
-            Puoi vedere e correggere i tuoi dati dal Profilo, e cancellarli tutti con «Elimina l'account» (account e progressi, sul server e su questo
-            telefono). Puoi chiederci una copia dei tuoi dati o la loro limitazione, e hai diritto di presentare reclamo al Garante per la protezione dei dati
-            personali (garanteprivacy.it).
+            Puoi vedere e correggere i tuoi dati dal Profilo, e cancellarli tutti con «Elimina account» (account e progressi, sul server e su questo
+            dispositivo). Puoi chiederci una copia dei tuoi dati o la loro limitazione, e hai diritto di presentare reclamo al Garante per la protezione dei
+            dati personali (garanteprivacy.it).
           </p>
 
           <button className="btn" type="button" onClick={onClose}>

@@ -56,7 +56,7 @@ function Root() {
     if (!verifyToken) return;
     apiVerifyEmail(verifyToken)
       .then(() => {
-        setFlash("Email confermata: grazie!");
+        setFlash("Email confermata.");
         setPlayer((current) => {
           if (!current) return current;
           const updated = { ...current, emailVerified: true };
@@ -64,7 +64,7 @@ function Root() {
           return updated;
         });
       })
-      .catch((error: unknown) => setFlash(error instanceof Error ? error.message : "Conferma non riuscita: riprova dal profilo"));
+      .catch((error: unknown) => setFlash(error instanceof Error ? error.message : "Conferma non riuscita. Richiedi un nuovo link dal profilo."));
   }, [verifyToken]);
 
   useEffect(() => {
@@ -76,7 +76,7 @@ function Root() {
   // The server refused the session (expired refresh token, deleted account): back to the login, saying why.
   useEffect(() => {
     const onExpired = () => {
-      setNotice((current) => current ?? "La sessione è scaduta: accedi di nuovo. I progressi salvati su questo telefono non si perdono.");
+      setNotice((current) => current ?? "Sessione scaduta. Accedi di nuovo: i progressi salvati su questo dispositivo non vanno persi.");
       setPlayer(undefined);
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
@@ -103,7 +103,7 @@ function Root() {
 
   // The account is gone on the server: this device forgets it too (session, flags, progress database).
   const accountDeleted = (id: string) => {
-    setNotice("Account eliminato: i tuoi dati sono stati cancellati dal server e da questo telefono.");
+    setNotice("Account eliminato. I tuoi dati sono stati cancellati dal server e da questo dispositivo.");
     setPlayer(undefined);
     forgetPlayerOnDevice(id);
   };
@@ -128,7 +128,7 @@ function Root() {
           // Back to the login with the new password, also if another session was open on this device.
           clearTokens();
           setPlayer(undefined);
-          setNotice("Password cambiata: accedi con la nuova password.");
+          setNotice("Password modificata. Accedi con la nuova password.");
           setResetToken(undefined);
         }}
         onContinue={(p) => {
@@ -160,7 +160,7 @@ function Root() {
 
   return (
     <>
-      <Suspense fallback={<LoadingScreen isLoading message="Caricamento della mappa..." />}>
+      <Suspense fallback={<LoadingScreen isLoading message="Caricamento della mappa…" />}>
         <App player={player} onLogout={logout} onAccountDeleted={() => accountDeleted(player.id)} onUpdatePlayer={handleUpdatePlayer} />
       </Suspense>
       {flashMessage}

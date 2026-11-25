@@ -23,12 +23,12 @@ const PERIODS: Record<RankingPeriod, { label: string; empty: string; hint: strin
   weekly: {
     label: "Settimanale",
     empty: "Nessun punteggio registrato questa settimana.",
-    hint: "Si azzera ogni lunedì. Contano i luoghi timbrati per la prima volta e le risposte corrette della settimana.",
+    hint: "Si azzera ogni lunedì. Contano i luoghi timbrati per la prima volta e le risposte corrette della settimana. A parità di punti è davanti chi li ha raggiunti per primo.",
   },
   global: {
     label: "Globale",
     empty: "Nessun punteggio registrato.",
-    hint: "Punteggio totale: ogni luogo e ogni domanda contano una sola volta.",
+    hint: "Punteggio totale: ogni luogo e ogni domanda contano una sola volta. A parità di punti è davanti chi li ha raggiunti per primo.",
   },
 };
 
@@ -73,13 +73,14 @@ export function LeaderboardView({ player, weekly, total }: Props) {
     return leaderboardData.find((entry) => entry.isMe);
   }, [leaderboardData]);
 
-  // Their rank (for example 9 or 11), or "-" before they score in this ranking.
-  const myRankDisplay = myEntry && myEntry.points > 0 ? `#${myEntry.rank}` : "-";
+  // Their position (for example 9 or 11), or "-" while the ranking is not loaded.
+  const myRankDisplay = myEntry ? `#${myEntry.rank}` : "-";
 
-  // Every player is listed (the server sends them all): the podium is for those with points, the
-  // list below for everyone else, those without points last, in nickname order.
-  const top3 = leaderboardData.filter((entry) => entry.points > 0).slice(0, 3);
+  // Every player has a position (the server sends them all, ADR 0010): the first three stand on the
+  // podium even with no points, for example on Monday morning, and everyone else is in the list.
+  const top3 = leaderboardData.slice(0, 3);
   const rest = leaderboardData.slice(top3.length);
+  const nobodyScored = !leaderboardData.some((entry) => entry.points > 0);
 
   const periodSwitch = (
     <div className="period-switch" role="group" aria-label="Tipo di classifica">
@@ -96,11 +97,11 @@ export function LeaderboardView({ player, weekly, total }: Props) {
       <div className="view leaderboard-view">
         <header className="view__header">
           <h1>Classifica</h1>
-          <p>I migliori giocatori di Lucera per monumenti esplorati e quiz superati.</p>
+          <p>Punteggi dei giocatori per luoghi timbrati e risposte corrette.</p>
         </header>
         {periodSwitch}
         <div className="leaderboard-loading">
-          <LoadingScreen isLoading={true} message="Recupero i punteggi dal server..." fullScreen={false} />
+          <LoadingScreen isLoading={true} message="Caricamento della classifica…" fullScreen={false} />
         </div>
       </div>
     );
@@ -110,16 +111,16 @@ export function LeaderboardView({ player, weekly, total }: Props) {
     <div className="view leaderboard-view">
       <header className="view__header">
         <h1>Classifica</h1>
-        <p>I migliori giocatori di Lucera per monumenti esplorati e quiz superati.</p>
+        <p>Punteggi dei giocatori per luoghi timbrati e risposte corrette.</p>
       </header>
       {periodSwitch}
 
       {failed && (
         <section className="leaderboard-note" role="status">
           {isOffline ? (
-            <p>Sei offline: la classifica torna disponibile con la connessione.</p>
+            <p>Sei offline. La classifica sarà disponibile quando tornerai online.</p>
           ) : (
-            <p>Non riesco a caricare la classifica: serve la connessione. I tuoi timbri e i quiz restano salvati sul telefono.</p>
+            <p>Impossibile caricare la classifica. Verifica la connessione e riprova: timbri e quiz restano salvati sul dispositivo.</p>
           )}
           <button className="btn btn--ghost" type="button" onClick={() => void load()}>
             Riprova
@@ -127,7 +128,7 @@ export function LeaderboardView({ player, weekly, total }: Props) {
         </section>
       )}
 
-      {!failed && top3.length === 0 && (
+      {!failed && nobodyScored && (
         <section className="leaderboard-note" role="status">
           <p>{text.empty}</p>
         </section>
@@ -153,7 +154,7 @@ export function LeaderboardView({ player, weekly, total }: Props) {
                     <span className="podium__pts">{entry.points} pt</span>
                   </>
                 ) : (
-                  <span className="podium__free">Posto libero</span>
+                  <span className="podium__free">Nessun giocatore</span>
                 )}
                 <span className={`podium__bar podium__bar--${place}`} aria-hidden="true" />
               </li>
@@ -164,12 +165,11 @@ export function LeaderboardView({ player, weekly, total }: Props) {
 
       {rest.length > 0 && (
         <section className="leaderboard-list">
-          <h2 className="view__section">{top3.length > 0 ? "Tutti gli altri esploratori" : "Gli esploratori"}</h2>
+          <h2 className="view__section">{top3.length > 0 ? "Altri giocatori" : "Giocatori"}</h2>
           <ul className="rank-cards" role="list">
             {rest.map((entry) => (
               <li key={entry.nickname} className={`rank-card ${entry.isMe ? "rank-card--me" : ""} ${entry.points === 0 ? "rank-card--unscored" : ""}`}>
-                {/* No rank before the first point in this ranking: they are all tied at the bottom. */}
-                <span className="rank-card__num">{entry.points > 0 ? entry.rank : "–"}</span>
+                <span className="rank-card__num">{entry.rank}</span>
                 <AnimatedAvatar avatarId={entry.avatarId} size={42} />
                 <div className="rank-card__info">
                   <span className="rank-card__name">
@@ -177,7 +177,8 @@ export function LeaderboardView({ player, weekly, total }: Props) {
                     {entry.isMe && <span className="my-rank-banner__tag">Tu</span>}
                   </span>
                   <span className="rank-card__sub">
-                    {entry.stampedCount} luoghi · {entry.quizCount} quiz
+                    {entry.stampedCount} {entry.stampedCount === 1 ? "luogo" : "luoghi"} · {entry.quizCount}{" "}
+                    {entry.quizCount === 1 ? "risposta corretta" : "risposte corrette"}
                   </span>
                 </div>
                 <span className="rank-card__pts">{entry.points} pt</span>
@@ -199,7 +200,7 @@ export function LeaderboardView({ player, weekly, total }: Props) {
             </div>
             <div className="my-rank-banner__stats">
               {mine.stamps} {mine.stamps === 1 ? "luogo timbrato" : "luoghi timbrati"} · {mine.correctAnswers}{" "}
-              {mine.correctAnswers === 1 ? "quiz corretto" : "quiz corretti"}
+              {mine.correctAnswers === 1 ? "risposta corretta" : "risposte corrette"}
             </div>
           </div>
           <div className="my-rank-banner__pts">

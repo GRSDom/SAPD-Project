@@ -104,6 +104,14 @@ CREATE TABLE IF NOT EXISTS email_verifications (
 CREATE INDEX IF NOT EXISTS email_verifications_player ON email_verifications (player_id, created_at);
 `;
 
+/** What the ranking needs of a player. `created_at` orders the players without points, and is never published. */
+export interface PublicProfile {
+  id: string;
+  nickname: string;
+  avatar_id: string;
+  created_at: Date;
+}
+
 @Injectable()
 export class UserRepository {
   private readonly pool: pg.Pool;
@@ -241,7 +249,7 @@ export class UserRepository {
       [id, sub, privacyVersion, takeOver],
     );
 
-    if (!rows[0]) throw new Error("Utente non trovato");
+    if (!rows[0]) throw new Error("Account non trovato");
     return rows[0];
   }
 
@@ -289,12 +297,10 @@ export class UserRepository {
     return playerId;
   }
 
-  /** What the ranking shows of every player: id, nickname and avatar, in nickname order. */
-  async listPublicProfiles(): Promise<{ id: string; nickname: string; avatar_id: string }[]> {
+  /** What the ranking needs of every player: id, nickname, avatar and when they joined, oldest first. */
+  async listPublicProfiles(): Promise<PublicProfile[]> {
     await this.init();
-    const { rows } = await this.pool.query<{ id: string; nickname: string; avatar_id: string }>(
-      "SELECT id, nickname, avatar_id FROM players ORDER BY LOWER(nickname), id",
-    );
+    const { rows } = await this.pool.query<PublicProfile>("SELECT id, nickname, avatar_id, created_at FROM players ORDER BY created_at, id");
     return rows;
   }
 

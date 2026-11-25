@@ -26,7 +26,7 @@ export function verifyAccessToken(header: string | string[] | undefined): Authen
     if (typeof payload === "string" || typeof payload.sub !== "string" || payload.sub === "") throw new Error("no subject");
     return { id: payload.sub };
   } catch {
-    throw new UnauthorizedException("Token non valido o scaduto");
+    throw new UnauthorizedException("Sessione scaduta. Accedi di nuovo.");
   }
 }
 
