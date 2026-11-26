@@ -1,0 +1,84 @@
+name: Beta bug
+description: Something in the game that does not work as it should, reported by a player or found by the team.
+title: "[bug] "
+labels: [bug, beta]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Copy what the player wrote (the "Segnala un problema" email already has what happened, what they expected, the place and the technical data).
+        **Remove personal data first:** the player's email address, their full name, any coordinates. A nickname is enough to find the account.
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: Blocking issues are fixed the same day; also add the `bloccante` label.
+      options:
+        - Blocking (cannot sign in, progress lost, cannot stamp or answer on site)
+        - Bug (wrong behaviour, but the game goes on)
+        - Cosmetic (text, layout, graphics)
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Source
+      options:
+        - '"Segnala un problema" email'
+        - Beta questionnaire
+        - Message to the team
+        - Found by the team
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What the player expected
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: As far as they are known. Write "unknown" if the player could not say.
+      placeholder: |
+        1. Open the map near …
+        2. Tap …
+  - type: input
+    id: place
+    attributes:
+      label: Place in the game, if relevant
+      placeholder: e.g. Cattedrale di Santa Maria Assunta
+  - type: input
+    id: when
+    attributes:
+      label: When (date and time)
+      description: Helps to find the request in the API logs.
+      placeholder: e.g. 2026-11-27 16:40
+  - type: input
+    id: device
+    attributes:
+      label: Device, browser, installed app or browser
+      description: From the "Dati tecnici" line of the email.
+      placeholder: e.g. iPhone, Safari 26, installed app
+  - type: input
+    id: nickname
+    attributes:
+      label: Player's nickname
+      description: Only if the team needs to look at the account.
+  - type: textarea
+    id: attachments
+    attributes:
+      label: Screenshots or video
+      description: Crop out anything personal (notifications, other apps, exact position).
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Personal data
+      options:
+        - label: I removed the player's email address, full name and any coordinates from this issue.
+          required: true
