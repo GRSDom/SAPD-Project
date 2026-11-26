@@ -1,7 +1,9 @@
 #!/bin/sh
 # Nightly logical backup of the game database (ADR 0009). Runs inside the `backup` service:
 # the connection comes from PGHOST, PGUSER, PGPASSWORD and PGDATABASE. A dump is taken at start-up and
-# then every 24 hours; dumps older than KEEP_DAYS are deleted.
+# then every 24 hours; dumps older than KEEP_DAYS are deleted, including the manual ones taken before
+# maintenance (`manual-*.sql.gz`): they hold personal data too, and the privacy notice promises that
+# copies are deleted after 14 days.
 #
 # A failed dump must never leave a file that looks like a backup. pg_dump therefore writes to a file
 # first (in a pipe, `sh` keeps only the exit status of gzip, so a dump that failed would be stored as
@@ -44,6 +46,6 @@ while true; do
     n=$((n + 1))
     sleep "$retry"
   done
-  find /backups \( -name 'sapd-*.sql.gz' -o -name 'sapd-*.partial*' \) -mtime "+${keep}" -delete
+  find /backups \( -name 'sapd-*.sql.gz' -o -name 'sapd-*.partial*' -o -name 'manual-*.sql.gz' \) -mtime "+${keep}" -delete
   sleep 86400
 done

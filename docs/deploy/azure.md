@@ -92,6 +92,11 @@ Day to day:
 
 ## 7. Backups
 
+Before maintenance that changes data (a cleanup, a migration by hand), take a manual dump in the same folder, named `manual-<what>-<UTC time>.sql.gz`:
+`docker compose ... exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' < /dev/null | gzip | sudo tee /var/backups/sapd/manual-<what>-$(date -u +%Y%m%dT%H%M%SZ).sql.gz >/dev/null`.
+- The `< /dev/null` matters when the commands come from a script piped into `ssh`: without it, `docker compose exec` reads the rest of the script as its input, and the rest never runs.
+- Manual dumps are deleted after 14 days like the nightly ones (`backup.sh`), because they hold personal data. They are not copied off the VM.
+
 1. On the VM check that the first dump exists and is not empty: `ls -l /var/backups/sapd`. **A dump of about 20 bytes is an empty archive** (a failed `pg_dump` that was stored anyway: this happened once, when the stack restarted while the dump ran; `backup.sh` now writes to a file first, checks that the dump is complete and retries). Delete such a file, and read `docker logs <project>-backup-1` for `backup FAILED` lines.
 2. **Off-VM copy (in place since 2026-11-11).**
    - **Storage account:** `sapdbackups9b81` (resource group `SAPD-RG`, Spain Central, Standard LRS, no public access, HTTPS and TLS 1.2 only), with the private container `sapd-backups`.
