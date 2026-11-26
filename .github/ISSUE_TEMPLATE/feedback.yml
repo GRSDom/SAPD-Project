@@ -1,0 +1,55 @@
+name: Beta feedback
+description: An opinion or a request from players (rules, texts, places, ranking), to be discussed by the team.
+title: "[feedback] "
+labels: [opinione, beta]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One topic per issue: when more players say the same thing, add a comment to the existing issue instead of opening a new one.
+        **Remove personal data first:** email addresses, full names, coordinates.
+  - type: dropdown
+    id: topic
+    attributes:
+      label: Topic
+      options:
+        - Rules and scoring
+        - Ranking
+        - Map and location
+        - Places, stories and quizzes
+        - Texts and wording
+        - Account and sign-in
+        - Performance and battery
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Source
+      options:
+        - Beta questionnaire
+        - '"Segnala un problema" email'
+        - Message to the team
+        - Field test
+    validations:
+      required: true
+  - type: textarea
+    id: said
+    attributes:
+      label: What the players said
+      description: Their words, quoted. Note how many said it.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What could change. A change to the game rules also needs an ADR update.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Personal data
+      options:
+        - label: I removed email addresses, full names and any coordinates from this issue.
+          required: true
