@@ -143,3 +143,11 @@ The amendment of 2026-11-12 left two tabs of one player on the same device out: 
 - **BroadcastChannel.** After recording a fact or a reset, a tab posts on `sapd-progress-<player>`, and the other tabs load the progress again. A tab that comes back to the front loads it too.
 
 Checked with two tabs of one player: a stamp in the first shows in the second's passport at once (0 → 1); before, it stayed at 0. The offline scenarios pass with the lock on the production build: a stamp confirmed online, one waiting offline, an offline reload, and the waiting one confirmed back online.
+
+## Amendment 2026-12-18: the lock and the facts share one connection
+
+**Context.** The pre-submission review found that `PostgresFactRepository.exclusive` held the advisory lock on one pool connection while the sync read and wrote the facts through the pool, which needs a second connection. With ten syncs at once (the pool's default size, and a class coming back online together), each held a connection and waited for another one: the pool has no timeout, so the API hung until it was restarted, and `/health` does not touch the database, so nothing restarted it. The load test of 2026-11-24 never had ten syncs in flight at the same moment.
+
+**Decision.** `exclusive(playerId, work)` hands `work` a `PlayerFacts` (`load`, `save`, `deleteAll`) bound to the connection that holds the lock. In PostgreSQL the step is one transaction: `BEGIN`, `pg_advisory_xact_lock(5005, hashtext(player))`, read, judge, write, `COMMIT` (the lock is released by the commit or the rollback). The in-memory adapter keeps its promise queue per player.
+
+**Consequences.** A request never needs a second connection, so concurrent syncs wait in the pool's queue instead of deadlocking. A sync is now all or nothing. A test with a one-connection fake pool fails if any read or write leaves the locked connection.
