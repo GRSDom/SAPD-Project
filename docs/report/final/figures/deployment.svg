@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 430" width="780" height="430" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2b3a8c"/>
+    </marker>
+    <style>
+      .node { fill: #eef0f8; stroke: #2b3a8c; stroke-width: 1.3; }
+      .nh { font-size: 12px; font-weight: 700; fill: #1d2a6b; }
+      .c { fill: #2b3a8c; }
+      .ct { font-size: 11px; fill: #fff; font-weight: 600; }
+      .cs { font-size: 9.8px; fill: #dfe4ff; }
+      .l { font-size: 10.5px; fill: #222; }
+      .lab { font-size: 10px; fill: #1d2a6b; }
+      .line { stroke: #2b3a8c; stroke-width: 1.4; fill: none; }
+      .dash { stroke: #b8562b; stroke-width: 1.5; fill: none; stroke-dasharray: 5 3; }
+      .vol { fill: #fbeee7; stroke: #b8562b; }
+    </style>
+  </defs>
+
+  <!-- Developers and GitHub -->
+  <rect x="10" y="14" width="170" height="92" rx="8" class="node"/>
+  <text x="22" y="34" class="nh">Portatili del gruppo</text>
+  <text x="22" y="52" class="l">npm run dev (Vite, Nest)</text>
+  <text x="22" y="67" class="l">docker compose up db</text>
+  <text x="22" y="82" class="l">agenti: Claude Code, Gemini</text>
+  <text x="22" y="97" class="l">branch, commit, PR</text>
+
+  <rect x="215" y="14" width="250" height="92" rx="8" class="node"/>
+  <text x="227" y="34" class="nh">GitHub</text>
+  <text x="227" y="52" class="l">main protetto: merge solo con PR approvata</text>
+  <text x="227" y="67" class="l">Actions CI: format, lint, tipi, test, build,</text>
+  <text x="227" y="82" class="l">build Docker e verifica dell'overlay</text>
+  <text x="227" y="97" class="l">images.yml: immagini amd64 + arm64</text>
+
+  <rect x="500" y="14" width="270" height="92" rx="8" class="node"/>
+  <text x="512" y="34" class="nh">GitHub Container Registry</text>
+  <text x="512" y="52" class="l">ghcr.io/…/sapd-api, sapd-web</text>
+  <text x="512" y="67" class="l">tag = hash del commit, e latest</text>
+  <text x="512" y="82" class="l">immagini private, immutabili</text>
+  <text x="512" y="97" class="l">(costruite una volta, uguali ovunque)</text>
+
+  <line x1="180" y1="60" x2="212" y2="60" class="line" marker-end="url(#a)"/>
+  <line x1="465" y1="60" x2="497" y2="60" class="line" marker-end="url(#a)"/>
+  <text x="481" y="53" text-anchor="middle" class="lab">push</text>
+
+  <!-- VM -->
+  <rect x="215" y="140" width="555" height="230" rx="10" class="node"/>
+  <text x="227" y="160" class="nh">VM Azure B2ats_v2 · Ubuntu 24.04 · Docker Compose</text>
+  <text x="227" y="176" class="l">2 vCPU, 1 GiB RAM + 2 GiB swap, regione UE</text>
+
+  <rect x="232" y="190" width="120" height="52" rx="5" class="c"/>
+  <text x="292" y="210" text-anchor="middle" class="ct">caddy</text>
+  <text x="292" y="224" text-anchor="middle" class="cs">:80 :443, TLS</text>
+  <text x="292" y="236" text-anchor="middle" class="cs">Let's Encrypt</text>
+  <rect x="370" y="190" width="120" height="52" rx="5" class="c"/>
+  <text x="430" y="210" text-anchor="middle" class="ct">web</text>
+  <text x="430" y="224" text-anchor="middle" class="cs">nginx: PWA statica</text>
+  <text x="430" y="236" text-anchor="middle" class="cs">/api/ → api</text>
+  <rect x="508" y="190" width="120" height="52" rx="5" class="c"/>
+  <text x="568" y="210" text-anchor="middle" class="ct">api</text>
+  <text x="568" y="224" text-anchor="middle" class="cs">NestJS, utente node</text>
+  <text x="568" y="236" text-anchor="middle" class="cs">healthcheck /health</text>
+  <rect x="646" y="190" width="110" height="52" rx="5" class="c"/>
+  <text x="701" y="210" text-anchor="middle" class="ct">db</text>
+  <text x="701" y="224" text-anchor="middle" class="cs">PostgreSQL 18</text>
+  <text x="701" y="236" text-anchor="middle" class="cs">solo loopback</text>
+  <line x1="352" y1="216" x2="367" y2="216" class="line" marker-end="url(#a)"/>
+  <line x1="490" y1="216" x2="505" y2="216" class="line" marker-end="url(#a)"/>
+  <line x1="628" y1="216" x2="643" y2="216" class="line" marker-end="url(#a)"/>
+
+  <rect x="646" y="262" width="110" height="34" rx="5" class="vol"/>
+  <text x="701" y="283" text-anchor="middle" class="l">volume pgdata</text>
+  <line x1="701" y1="242" x2="701" y2="259" class="line" marker-end="url(#a)"/>
+  <rect x="508" y="262" width="120" height="44" rx="5" class="c"/>
+  <text x="568" y="280" text-anchor="middle" class="ct">backup</text>
+  <text x="568" y="295" text-anchor="middle" class="cs">pg_dump notturno, 14 gg</text>
+  <line x1="628" y1="279" x2="643" y2="279" class="line" marker-end="url(#a)"/>
+
+  <rect x="232" y="262" width="258" height="96" rx="5" class="vol"/>
+  <text x="244" y="281" class="nh" style="fill:#8f3f1c">systemd: sapd-auto-update (5 min)</text>
+  <text x="244" y="298" class="l">pull delle immagini latest da GHCR;</text>
+  <text x="244" y="313" class="l">se cambiate, riavvia i servizi e attende</text>
+  <text x="244" y="328" class="l">il controllo di salute dell'API.</text>
+  <text x="244" y="343" class="l">deploy.sh &lt;tag&gt;: rollback o pausa</text>
+  <rect x="508" y="318" width="248" height="40" rx="5" class="vol"/>
+  <text x="520" y="335" class="l">cron: copia dei dump su Azure Blob</text>
+  <text x="520" y="350" class="l">(token SAS di sola scrittura)</text>
+
+  <path d="M635,106 V126 H499 V300 H493" class="dash" marker-end="url(#a)"/>
+  <text x="645" y="122" class="lab" style="fill:#8f3f1c">pull, token di sola lettura</text>
+
+  <!-- Players -->
+  <rect x="10" y="190" width="170" height="110" rx="8" class="node"/>
+  <text x="22" y="210" class="nh">Telefoni dei giocatori</text>
+  <text x="22" y="228" class="l">PWA installata o nel browser</text>
+  <text x="22" y="243" class="l">https://game.artdexapp.tech</text>
+  <text x="22" y="258" class="l">service worker: aggiorna</text>
+  <text x="22" y="273" class="l">l'app alla prossima apertura</text>
+  <line x1="180" y1="216" x2="229" y2="216" class="line" marker-end="url(#a)"/>
+  <text x="204" y="208" text-anchor="middle" class="lab">HTTPS</text>
+
+  <rect x="10" y="385" width="760" height="36" rx="6" fill="#fff" stroke="#bbb"/>
+  <text x="22" y="407" class="l">Stessi Dockerfile e Compose in sviluppo, CI e produzione; l'overlay cambia solo immagini, porte, riavvio e backup (ADR 0004, 0009).</text>
+</svg>

@@ -1,0 +1,150 @@
+# Validazione {#ch:validation}
+
+La validazione segue i livelli descritti nella Sezione {ref:sec:method-verification}, dal test unitario del nucleo alla beta con giocatori reali, e si chiude collegando le evidenze agli scenari di qualità della Sezione {ref:sec:arch-scenarios}. Per ogni risultato distinguiamo ciò che è stato misurato da ciò che è stato solo osservato, e dichiariamo cosa non è stato verificato.
+
+## Test automatici {#sec:val-tests}
+
+Alla consegna il repository contiene 208 test automatici, eseguiti dalla CI a ogni pull request insieme a formattazione, lint, controllo dei tipi e build (Tabella {ref:tab:tests}).
+
+<figure class="table" id="tab:tests" markdown="1">
+<figcaption>Test automatici per area (Vitest). I test del nucleo non usano browser, GPS né timer reali.</figcaption>
+
+| Area | File | Test | Cosa verificano |
+|---|---|---|---|
+| Sincronizzazione (`sync.test.ts`) | 1 | 32 | `reconcile` (duplicati, ordine, motivi di rifiuto, orologio del server, lotti), `syncOutbox` con risposte perse, rifiuti definitivi e temporanei, `restoreProgress` (nuovo dispositivo, risposta persa, azzeramento da un altro dispositivo, idempotenza, server irraggiungibile) |
+| Punteggi e classifiche (`score.test.ts`) | 1 | 19 | Equivalenza con `deriveProgress`, regola settimanale, spareggio per tempo, giocatori senza punti |
+| Quiz (`quiz.test.ts`) | 1 | 17 | Sorteggio deterministico per giocatore e settimana, confine della settimana in UTC, `canAnswer`, ordine delle opzioni |
+| Geofence (`geofenceWatcher`, `placeHere`, `geo`) | 3 | 22 | Un evento per transizione, nessuna uscita al primo fix, isteresi, filtro di accuratezza, cerchi sovrapposti con le coordinate reali di cattedrale e museo |
+| Altro nucleo (progresso, bussola, contenuti, archivio) | 6 | 43 | Regole di timbro, filtro della bussola, coerenza dei 23 luoghi e delle 230 domande, adattatore in memoria |
+| API: autenticazione | 5 | 43 | Registrazione, login, refresh e versione di sessione, Google, reset, verifica email, cancellazione con i fatti, validazione degli input |
+| API: sync e classifica | 4 | 20 | Servizio di sync (concorrenza compresa), controller, classifiche, repository PostgreSQL su una sola connessione |
+| API: email | 1 | 4 | Adattatore di Azure Communication Services |
+| Web: client di autenticazione | 1 | 8 | Ripristino della sessione offline, rifiuto del refresh, timeout, nickname con accenti |
+| **Totale** | **23** | **208** | |
+
+</figure>
+
+Tre caratteristiche rendono questi test una prova dei driver e non solo una rete di sicurezza.
+
+**Iniezione di guasti.** L'adattatore finto `fakeApiClient` esegue la vera `reconcile` e può perdere la richiesta o la risposta, il classico rischio delle ritrasmissioni: il server ha elaborato i fatti ma il client non lo sa. I test verificano che dopo la ritrasmissione i punti siano gli stessi e che nessun fatto sia contato due volte (QS2).
+
+**Concorrenza.** Un test invia due risposte simultanee alla stessa domanda per lo stesso giocatore e verifica che il server ne accetti una sola; senza il lock per giocatore il test fallisce (QS4). Un secondo test, aggiunto con la correzione della Sezione {ref:sec:val-review}, usa un pool finto con una sola connessione e fallisce se lettura e scrittura escono dalla connessione che tiene il lock.
+
+**Determinismo.** Tempo, identificativi e casualità arrivano da porte, quindi ogni test è ripetibile: il sorteggio settimanale, il confine della settimana e i rifiuti per data nel futuro si verificano con un orologio fisso.
+
+Il limite è altrettanto chiaro: l'interfaccia React ha pochi test automatici. È una scelta coerente con l'architettura, perché le regole non vivono nei componenti, ma significa che il comportamento visibile è verificato in Chrome e sul campo, non dalla CI.
+
+## Vincoli statici sul confine {#sec:val-static}
+
+Il confine esagonale è verificato a ogni pull request da due meccanismi indipendenti (Sezione {ref:sec:method-ai}): la compilazione di `game-core` senza tipi DOM e Node e le regole ESLint che vietano import di framework, globali di piattaforma, `Date.now()`, `new Date()`, `Math.random()` e `console`. Alla consegna `game-core` non importa nulla fuori da sé stesso e non viola nessuna regola. Questi vincoli sono la nostra risposta, parziale, alla lacuna G6 della rassegna: non misurano un beneficio rispetto a un'alternativa, ma rendono il confine verificabile e quindi stabile nonostante il ritmo di sviluppo e l'uso degli agenti.
+
+## Verifiche end-to-end in Chrome {#sec:val-e2e}
+
+I comportamenti che coinvolgono browser, service worker e più dispositivi sono stati verificati in Chrome con la posizione emulata (DevTools, *Sensors*, oppure `Emulation.setGeolocationOverride` per le verifiche automatizzate), la rete disattivata e più profili o schede. Ogni verifica è registrata nell'ADR corrispondente:
+
+- **mappa offline** (ADR 0006): con il service worker attivo, rete spenta e pagina ricaricata, la mappa 3D di Lucera, i marcatori e i cerchi vengono disegnati dalla cache;
+- **persistenza** (ADR 0005): timbro e due risposte, ricarica della pagina, timbro, risultato del quiz e punti (150) restano; l'azzeramento svuota l'archivio e sopravvive alla ricarica;
+- **due dispositivi** (ADR 0005, 11 novembre): il telefono A timbra; il telefono B accede e vede il timbro, ne aggiunge un altro che A vede alla ricarica; l'azzeramento di B è rifiutato offline, funziona online e A lo segue;
+- **due schede** (ADR 0005, 24 novembre): un timbro nella prima scheda compare subito nel passaporto della seconda; i casi offline (timbro in attesa, ricarica offline, conferma al ritorno della rete) passano anche con il lock attivo sulla build di produzione;
+- **posizione** (ADR 0003, 11 novembre): nessuna richiesta di permesso durante il tutorial, spiegazione prima della richiesta, «Più tardi», permesso negato con causa e «Riprova», nessun indicatore di posizione prima del primo fix reale;
+- **cerchi sovrapposti** (ADR 0003): davanti alla cattedrale si propone la cattedrale, dopo il timbro il museo diocesano.
+
+## Prestazioni: test di carico {#sec:val-load}
+
+Lo script `tools/loadtest/loadtest.mjs` simula telefoni che si registrano, ripristinano i progressi e poi, ogni 7–13 secondi, inviano un timbro o una risposta con le vere regole di `game-core`, aprendo la classifica circa una volta al minuto. Lo stack completo (nginx, API, PostgreSQL) gira in Docker con i limiti di CPU e memoria della macchina di produzione. La Tabella {ref:tab:load} riporta i risultati del 24 novembre 2026.
+
+<figure class="table" id="tab:load" markdown="1">
+<figcaption>Test di carico sul budget della VM di produzione, prima e dopo la cache della classifica e il nuovo limite generale.</figcaption>
+
+| Scenario | Prima | Dopo |
+|---|---|---|
+| **Classe**: 30 giocatori su un indirizzo, 60 s + 60 s | 159 sync su 282 rifiutate (429) dal limite di 120/min per indirizzo | 0 rifiuti; sync p95 21 ms; classifica p95 58 ms; CPU dell'API al massimo 20 % |
+| **Evento**: 150 giocatori, 120 s + 180 s | 0 errori; sync p95 19 ms; classifica p95 39 ms; CPU al 50 % | (non ripetuto) |
+| **Stress**: 400 giocatori, 120 s + 120 s | CPU al 100 %, 1.939 timeout; classifica p50 30 s | 0 errori; sync p95 15 ms; classifica p95 7 ms; registrazione p95 283 ms; CPU all'88 % |
+
+</figure>
+
+Il test ha avuto due conseguenze architetturali, entrambe registrate negli ADR: il limite generale è passato da 120 a 600 richieste al minuto per indirizzo, perché una classe su un solo Wi-Fi supera il vecchio limite con le sole sincronizzazioni (ADR 0008), e la classifica è calcolata una volta e condivisa per 10 secondi (ADR 0010). È un esempio concreto del passo «valutare» del processo di qualità del corso {cite:course_l03}: una tattica (*limit rate*) tarata male per un caso d'uso reale (la classe), corretta da una misura.
+
+Il test ha anche un limite che la revisione finale ha messo in luce: con tempi di risposta di 15–20 ms le sincronizzazioni contemporanee erano poche, e il problema del pool di connessioni descritto più avanti non si è manifestato.
+
+## Prova sul campo a Lucera {#sec:val-field}
+
+Il 23 novembre 2026 il gruppo ha verificato sul posto i centri dei 23 cerchi, che erano partiti da OpenStreetMap e Wikidata e in alcuni casi differivano di decine di metri dalla posizione reale del monumento. La lista di controllo per la prova (`docs/beta/field-test.it.md`) copre, luogo per luogo, a che distanza scatta il timbro, se la posizione risulta incerta nelle vie strette, la correttezza di foto e quiz, e poi il gioco in modalità aereo (timbro, avvio a freddo, quiz offline), due telefoni sullo stesso account, il reset della password e la batteria consumata.
+
+<div class="todo" markdown="1">
+**Da completare dal gruppo.** Riportare qui i risultati della prova sul campo dalla lista compilata: telefoni e browser usati, distanza tipica a cui scatta il timbro, luoghi con posizione incerta, esito delle prove offline e con due telefoni, consumo di batteria per un'ora di gioco. Se la lista non è stata compilata per intero, dirlo e riportare solo ciò che è stato osservato.
+</div>
+
+## Beta pubblica {#sec:val-beta}
+
+Dal 23 novembre al 30 dicembre 2026 ArtDex è aperta al pubblico su <https://game.artdexapp.tech>. La beta è la parte della validazione che nessun test può sostituire: giocatori che il gruppo non conosce, telefoni e reti reali, la città vera. È anche, nel vocabolario del corso, la valutazione della **qualità in uso** (ISO/IEC 25019) e l'avvio del **monitoraggio in esercizio** {cite:iso_25019_2023,course_l03}.
+
+**Organizzazione.** I partecipanti arrivano tramite una locandina con QR code (`docs/beta/locandina/`) e il passaparola. La registrazione richiede di avere almeno 14 anni e di accettare l'informativa, che indica anche la data di cancellazione dei dati della beta. I problemi si segnalano dal profilo («Segnala un problema»), con un questionario finale anonimo o con un messaggio; ogni segnalazione diventa una issue GitHub con un modulo dedicato (bug bloccante, bug, estetico, opinione) da cui vengono rimossi email, nomi e coordinate. Una correzione approvata è in produzione entro una decina di minuti, grazie al rilascio di tipo pull.
+
+**Misure.** Le misure sono solo aggregate e si ottengono con un account di sola lettura sul database (`docs/beta/metriche.sql`): partecipanti e registrazioni per settimana, giocatori attivi e ritorni in giorni diversi, timbri per luogo, distribuzione dei luoghi timbrati per giocatore, **quota di azioni arrivate al server più di due minuti dopo essere state compiute** (cioè giocate offline, misurate dalla differenza tra la data del dispositivo e quella di ricezione), ritardo al 90° percentile, risposte ai quiz per domanda, attività per giorno e ora. Il questionario anonimo (`docs/beta/questionario.it.md`) misura la comprensione del gioco, la percezione di timbro, posizione e funzionamento offline, l'apprendimento percepito, l'effetto della classifica e l'usabilità con la System Usability Scale.
+
+<div class="todo" markdown="1">
+**Da completare il 30–31 dicembre**, alla chiusura della beta, con i numeri di `metriche.sql` e del questionario. Tabella da riempire:
+
+| Misura | Valore |
+|---|---|
+| Account registrati (di cui con Google) | – |
+| Giocatori attivi (almeno un timbro); tornati almeno un altro giorno | – |
+| Timbri totali; luoghi timbrati per giocatore (mediana) | – |
+| Azioni registrate; quota arrivata > 2 min dopo (offline); ritardo p90 e massimo | – |
+| Risposte ai quiz; quota di risposte giuste | – |
+| Segnalazioni ricevute: bloccanti, bug, estetiche, opinioni | – |
+| Questionari compilati; punteggio SUS medio | – |
+| Rifiuti del server per motivo (se disponibili dai log) | – |
+
+Commentare in due o tre paragrafi: (1) la quota di azioni offline e il fatto che nessuna sia andata persa o duplicata, che è la prova sul campo di QS1 e QS2; (2) i luoghi in cui il timbro non scattava o la posizione era incerta (QS3); (3) cosa dicono SUS e commenti sull'interfaccia. Se un numero non è disponibile, scriverlo. Non estrapolare: la beta è piccola e il campione non è rappresentativo.
+</div>
+
+## Revisione prima della consegna {#sec:val-review}
+
+Prima della consegna il repository è stato rivisto da capo, con una revisione del codice indipendente affidata a un agente senza accesso alle conclusioni del resto del lavoro, e ogni segnalazione è stata verificata nel codice prima di agire. La Tabella {ref:tab:review} riporta gli esiti.
+
+<figure class="table small" id="tab:review" markdown="1">
+<figcaption>Esiti della revisione finale e loro trattamento.</figcaption>
+
+| Segnalazione | Gravità | Trattamento |
+|---|---|---|
+| `PostgresFactRepository.exclusive` teneva il lock su una connessione e leggeva e scriveva su altre: con dieci sincronizzazioni contemporanee (la dimensione del pool, una classe che torna online) ogni richiesta aspettava una seconda connessione che non arrivava, e l'API si bloccava fino al riavvio | Bloccante | **Corretto**: lettura, giudizio e scrittura in una transazione sulla connessione del lock (`pg_advisory_xact_lock`); test con un pool di una connessione; emendamento all'ADR 0005 |
+| Nickname con accenti mostrati come «NiccolÃ²» dopo il riavvio dell'app (payload del JWT decodificato come Latin-1) | Da correggere | **Corretto**, con un test |
+| Refusi nei nomi di due luoghi visti dai giocatori | Minore | **Corretti** (gli id, salvati nei fatti, non cambiano) |
+| Documenti non allineati: ADR ancora «proposti», brief con decisioni già prese, affermazione su PostGIS mai realizzata, file inutilizzati | Minore | **Corretti**; emendamento all'ADR 0002 |
+| I fatti con una versione delle regole precedente sarebbero rinviati per sempre | Latente | **Documentato**: con `RULES_VERSION` = 1 non si manifesta; serve una derivazione per versione prima di cambiare le regole (Capitolo {ref:ch:conclusions}) |
+| `canStamp` e la scelta del luogo più vicino sono calcolati nell'hook `useGame`; un movimento da tastiera attivo solo in sviluppo aggira la porta della posizione | Debito | **Documentato**: da spostare in `game-core` e da riscrivere come adattatore `LocationProvider` |
+| `update-profile` verifica la password con il limite generale di richieste | Da valutare | **Non cambiato durante la beta**: la stessa rotta salva tutorial e avatar e un limite stretto bloccherebbe una classe; da separare in una rotta dedicata |
+| L'ADR 0008 cita una Content Security Policy non ancora configurata | Minore | **Documentato** come lavoro futuro (serve consentire Google Identity e i worker di MapLibre) |
+
+</figure>
+
+La prima segnalazione è la più istruttiva. Era un difetto di concorrenza introdotto proprio da una correzione di concorrenza (il lock per giocatore del 12 novembre), invisibile ai test unitari, che usano il repository in memoria, e al test di carico, che non generava abbastanza richieste contemporanee. L'ha trovato una lettura indipendente del codice. È un argomento a favore della revisione come strumento di validazione accanto ai test, e del principio delle lezioni per cui l'autovalutazione non sostituisce una validazione indipendente {cite:course_l04}.
+
+## Esito degli scenari di qualità {#sec:val-scenarios}
+
+<figure class="table small" id="tab:qs-outcome" markdown="1">
+<figcaption>Evidenza raccolta per ogni scenario di qualità della Tabella {ref:tab:scenarios}.</figcaption>
+
+| Scenario | Evidenza | Esito |
+|---|---|---|
+| QS1 Disponibilità offline | Test di outbox e ripristino; mappa e app da cache in Chrome; prove in modalità aereo previste sul campo; quota di azioni offline nella beta | Soddisfatto in laboratorio; sul campo da confermare con i dati della beta |
+| QS2 Integrità sotto ritrasmissioni | Test con risposte perse e duplicati; `ON CONFLICT DO NOTHING` | Soddisfatto (test) |
+| QS3 Correttezza del geofence | Test di isteresi, primo fix, accuratezza, cerchi sovrapposti; centri verificati sul posto | Soddisfatto nei test; soglie da tarare con i dati sul campo |
+| QS4 Arbitraggio tra dispositivi | Test di concorrenza; verifica con due telefoni in Chrome; correzione dello stallo del pool | Soddisfatto dopo la correzione |
+| QS5 Sostituibilità | Confine verificato da compilatore e lint; nucleo testato senza browser | Soddisfatto come proprietà strutturale; non provato con un guscio nativo reale |
+| QS6 Riservatezza della posizione | I fatti non hanno coordinate; schema del database senza colonne di posizione; tile della mappa serviti dal nostro server | Soddisfatto per costruzione |
+| QS7 Capacità | Test di carico: classe di 30 su un indirizzo con 0 rifiuti e p95 21 ms | Soddisfatto sul budget di produzione |
+| QS8 Rilasciabilità e ripristino | Rilascio pull e rollback per tag in uso da novembre; backup notturni su Blob | Rilascio soddisfatto; ripristino dal backup scritto ma non provato |
+
+</figure>
+
+## Minacce alla validità {#sec:val-threats}
+
+- **Test e realtà.** I test del nucleo provano la correttezza delle regole con adattatori finti; non provano il comportamento di un GPS reale, che è stato osservato sul campo ma non misurato in modo sistematico.
+- **Campione della beta.** I partecipanti sono pochi e reclutati attorno al gruppo: i numeri descrivono questa beta, non un pubblico. Il questionario è anonimo e volontario, quindi risponde chi è più motivato.
+- **Nessun confronto.** Non abbiamo costruito un'architettura alternativa (per esempio con un CRDT o sempre online) da confrontare: i benefici dell'esagonale e della classificazione delle operazioni sono argomentati e verificati come proprietà, non misurati rispetto a un riferimento.
+- **Autori e revisori.** Chi ha scritto il codice ha anche scritto molti dei test; la revisione incrociata tra agenti e persone attenua il problema ma non lo elimina, come mostra il difetto trovato solo nella revisione finale.
+- **Apprendimento.** Il questionario chiede l'apprendimento *percepito*; non c'è un pre-test né un gruppo di controllo, coerentemente con la lacuna G2 della rassegna, che il progetto non pretende di colmare.

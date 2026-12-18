@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>ArtDex – Relazione finale</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="cover">
+  <div class="uni">Politecnico di Bari · Laurea Magistrale in Ingegneria Informatica</div>
+  <div class="course">Software Architecture and Design Patterns · A.A. 2026/2027 · Prof.ssa Marina Mongiello · Tutor: Giovanni Mignogna, Vera Zizzo</div>
+  <div style="margin-top:28mm;background:#fff;border-radius:6mm;width:34mm;height:34mm;display:flex;align-items:center;justify-content:center">
+    <img src="../../../apps/web/src/assets/logo.svg" alt="" style="width:24mm">
+  </div>
+  <h1 class="title">ArtDex</h1>
+  <div class="subtitle">Un serious game basato sulla posizione per i beni culturali di Lucera: architettura offline-first ed elaborazione di eventi di geofence</div>
+  <div class="doc">Relazione finale · Proposta 3</div>
+  <div class="spacer"></div>
+  <table>
+    <tr><td>Gruppo</td><td>{{GROUP}} · portavoce: Domenico Grasso</td></tr>
+    <tr><td>Autori</td><td>Domenico Grasso · Samuel Piras</td></tr>
+    <tr><td>Repository</td><td><a href="https://github.com/GRSDom/SAPD-Project">github.com/GRSDom/SAPD-Project</a></td></tr>
+    <tr><td>Applicazione</td><td><a href="https://game.artdexapp.tech">game.artdexapp.tech</a></td></tr>
+    <tr><td>Data</td><td>Dicembre 2026</td></tr>
+  </table>
+</div>
+
+<div class="front">
+<div class="abstract">
+<h2>Sommario</h2>
+<p>ArtDex è una Progressive Web App con cui i giocatori scoprono il patrimonio culturale di Lucera raggiungendo fisicamente i suoi monumenti. Entrare nel cerchio di un luogo permette di timbrarlo su un passaporto digitale, di leggerne la storia e di rispondere a un quiz settimanale; i punti alimentano una classifica settimanale e una globale. Il progetto risponde alla Proposta 3 del corso, che fissa due driver architetturali: un'architettura <em>offline-first</em> che continua a funzionare senza rete e sincronizza i progressi gestendo i conflitti, e l'<em>elaborazione di eventi di geolocalizzazione</em> contro i geofence dei punti di interesse.</p>
+<p>L'architettura separa un nucleo di gioco in TypeScript puro (<code>game-core</code>) dalla piattaforma tramite porte e adattatori (architettura esagonale). Il dispositivo confronta le posizioni con i geofence con una macchina a stati con isteresi e filtro di accuratezza, e registra le azioni del giocatore come fatti immutabili in un outbox locale (IndexedDB). Il server, in NestJS e PostgreSQL, li giudica con la stessa funzione pura del client: è il ricevitore idempotente e l'arbitro delle regole che devono valere tra dispositivi, mentre punteggi e classifiche sono sempre derivati dai fatti accettati, mai incrementati come contatori. Le posizioni grezze non lasciano mai il telefono.</p>
+<p>Le decisioni sono documentate in 12 Architecture Decision Record con i loro emendamenti. La validazione combina 208 test automatici con adattatori finti, vincoli statici sul confine architetturale, verifiche end-to-end in Chrome, un test di carico sul budget della macchina di produzione, un sopralluogo a Lucera e una beta pubblica con giocatori reali (fino al 30 dicembre 2026). Il sistema è in esercizio su Azure con Docker Compose e un rilascio di tipo pull.</p>
+<p class="keywords"><strong>Parole chiave:</strong> offline-first, local-first, geofencing, architettura esagonale, outbox, ricevitore idempotente, Architecture Decision Record, serious game, beni culturali, PWA.</p>
+</div>
+
+<nav class="toc">
+<h2>Indice</h2>
+<ol>
+<!-- TOC -->
+</ol>
+</nav>
+</div>
+
+<!-- BODY -->
+
+</body>
+</html>

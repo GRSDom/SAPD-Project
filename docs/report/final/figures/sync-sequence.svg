@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 560" width="780" height="560" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2b3a8c"/>
+    </marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10" fill="none" stroke="#555"/>
+    </marker>
+    <style>
+      .h { fill: #2b3a8c; }
+      .hc { fill: #b8562b; }
+      .ht { font-size: 10.5px; fill: #fff; font-weight: 600; }
+      .life { stroke: #9aa3c7; stroke-width: 1.2; stroke-dasharray: 4 4; }
+      .m { stroke: #2b3a8c; stroke-width: 1.4; fill: none; }
+      .ret { stroke: #555; stroke-width: 1.2; fill: none; stroke-dasharray: 5 3; }
+      .t { font-size: 10.2px; fill: #1a1a1a; }
+      .note { fill: #fff7d6; stroke: #c8a400; }
+      .nt { font-size: 10px; fill: #4a3a00; }
+      .phase { fill: #eef0f8; }
+      .pt { font-size: 10.5px; font-weight: 700; fill: #1d2a6b; }
+      .lock { fill: #fbeee7; stroke: #b8562b; }
+    </style>
+  </defs>
+
+  <!-- Lifeline heads -->
+  <rect x="10" y="10" width="96" height="34" rx="5" class="h"/><text x="58" y="25" text-anchor="middle" class="ht">Interfaccia</text><text x="58" y="38" text-anchor="middle" class="ht">useGame/useSync</text>
+  <rect x="118" y="10" width="96" height="34" rx="5" class="hc"/><text x="166" y="25" text-anchor="middle" class="ht">game-core</text><text x="166" y="38" text-anchor="middle" class="ht">(client)</text>
+  <rect x="226" y="10" width="96" height="34" rx="5" class="h"/><text x="274" y="25" text-anchor="middle" class="ht">LocalStore</text><text x="274" y="38" text-anchor="middle" class="ht">Dexie/IndexedDB</text>
+  <rect x="334" y="10" width="96" height="34" rx="5" class="h"/><text x="382" y="25" text-anchor="middle" class="ht">ApiClient</text><text x="382" y="38" text-anchor="middle" class="ht">fetch + JWT</text>
+  <rect x="460" y="10" width="96" height="34" rx="5" class="h"/><text x="508" y="25" text-anchor="middle" class="ht">SyncService</text><text x="508" y="38" text-anchor="middle" class="ht">(API)</text>
+  <rect x="568" y="10" width="96" height="34" rx="5" class="hc"/><text x="616" y="25" text-anchor="middle" class="ht">game-core</text><text x="616" y="38" text-anchor="middle" class="ht">(server)</text>
+  <rect x="676" y="10" width="96" height="34" rx="5" class="h"/><text x="724" y="25" text-anchor="middle" class="ht">PostgreSQL</text><text x="724" y="38" text-anchor="middle" class="ht">facts</text>
+
+  <line x1="58" y1="44" x2="58" y2="550" class="life"/>
+  <line x1="166" y1="44" x2="166" y2="550" class="life"/>
+  <line x1="274" y1="44" x2="274" y2="550" class="life"/>
+  <line x1="382" y1="44" x2="382" y2="550" class="life"/>
+  <line x1="508" y1="44" x2="508" y2="550" class="life"/>
+  <line x1="616" y1="44" x2="616" y2="550" class="life"/>
+  <line x1="724" y1="44" x2="724" y2="550" class="life"/>
+
+  <!-- Phase 1: offline stamp -->
+  <rect x="4" y="54" width="772" height="18" class="phase"/>
+  <text x="10" y="67" class="pt">1 · Offline: il giocatore timbra</text>
+  <line x1="58" y1="90" x2="163" y2="90" class="m" marker-end="url(#a)"/>
+  <text x="64" y="85" class="t">visitFact(poi, fix, clock, ids)</text>
+  <line x1="166" y1="108" x2="61" y2="108" class="ret" marker-end="url(#r)"/>
+  <text x="70" y="121" class="t">fatto poi:visited (id, at, rulesVersion)</text>
+  <line x1="58" y1="140" x2="271" y2="140" class="m" marker-end="url(#a)"/>
+  <text x="64" y="135" class="t">appendFact(fatto): outbox, sent = false</text>
+  <rect x="300" y="128" width="470" height="30" rx="4" class="note"/>
+  <text x="308" y="141" class="nt">Lo stato provvisorio è deriveProgress(fatti): timbro «in attesa di invio», punti già visibili.</text>
+  <text x="308" y="153" class="nt">Nessuna rete necessaria. Un id già presente viene ignorato (ritrasmissione innocua).</text>
+
+  <!-- Phase 2: restore -->
+  <rect x="4" y="172" width="772" height="18" class="phase"/>
+  <text x="10" y="185" class="pt">2 · La rete torna (evento online, pagina visibile o timer): un solo ciclo alla volta (Web Locks)</text>
+  <line x1="58" y1="206" x2="163" y2="206" class="m" marker-end="url(#a)"/>
+  <text x="64" y="201" class="t">restoreProgress()</text>
+  <line x1="166" y1="222" x2="379" y2="222" class="m" marker-end="url(#a)"/>
+  <text x="172" y="217" class="t">facts(player) → GET /sync</text>
+  <line x1="382" y1="238" x2="169" y2="238" class="ret" marker-end="url(#r)"/>
+  <text x="176" y="251" class="t">fatti accettati dal server</text>
+  <line x1="166" y1="262" x2="271" y2="262" class="m" marker-end="url(#a)"/>
+  <text x="172" y="276" class="t">replaceConfirmed</text>
+
+  <!-- Phase 3: send outbox -->
+  <rect x="4" y="286" width="772" height="18" class="phase"/>
+  <text x="10" y="299" class="pt">3 · Invio dell'outbox e arbitraggio</text>
+  <line x1="58" y1="320" x2="163" y2="320" class="m" marker-end="url(#a)"/>
+  <text x="64" y="315" class="t">syncOutbox()</text>
+  <line x1="166" y1="336" x2="271" y2="336" class="m" marker-end="url(#a)"/>
+  <text x="172" y="331" class="t">loadPending()</text>
+  <line x1="166" y1="356" x2="505" y2="356" class="m" marker-end="url(#a)"/>
+  <text x="200" y="351" class="t">POST /sync {playerId, events: [{seq, fact}]} (≤ 100) via ApiClient</text>
+  <rect x="490" y="364" width="286" height="104" rx="4" class="lock"/>
+  <text x="498" y="377" class="nt" style="fill:#8f3f1c;font-weight:700">exclusive(player): BEGIN + pg_advisory_xact_lock</text>
+  <line x1="508" y1="398" x2="721" y2="398" class="m" marker-end="url(#a)"/>
+  <text x="560" y="394" class="t">load() sulla stessa connessione</text>
+  <line x1="508" y1="418" x2="613" y2="418" class="m" marker-end="url(#a)"/>
+  <text x="514" y="414" class="t">reconcile(...)</text>
+  <line x1="616" y1="434" x2="511" y2="434" class="ret" marker-end="url(#r)"/>
+  <text x="626" y="438" class="t">esiti, fatti accettati</text>
+  <line x1="508" y1="456" x2="721" y2="456" class="m" marker-end="url(#a)"/>
+  <text x="560" y="452" class="t">save(accettati); COMMIT</text>
+  <line x1="508" y1="484" x2="169" y2="484" class="ret" marker-end="url(#r)"/>
+  <text x="190" y="480" class="t">risultati: accepted | duplicate | rejected(motivo) + snapshot autorevole</text>
+  <line x1="166" y1="502" x2="271" y2="502" class="m" marker-end="url(#a)"/>
+  <text x="172" y="497" class="t">markSynced / discard</text>
+  <line x1="166" y1="520" x2="61" y2="520" class="ret" marker-end="url(#r)"/>
+  <text x="64" y="534" class="t">«Timbro confermato», o la correzione</text>
+  <rect x="360" y="494" width="414" height="56" rx="4" class="note"/>
+  <text x="368" y="507" class="nt">Rifiuti definitivi (quiz-locked, visit-missing…): il fatto è scartato.</text>
+  <text x="368" y="519" class="nt">Rifiuti temporanei (future-time, unsupported-rules-version): resta</text>
+  <text x="368" y="531" class="nt">nell'outbox. Rete assente o timeout (20 s): nulla cambia, nuovo</text>
+  <text x="368" y="543" class="nt">tentativo dopo 2, 4, 8 s… fino a 5 minuti.</text>
+</svg>
