@@ -47,6 +47,12 @@ describe("restoreSession (ADR 0008, offline-first)", () => {
     expect(events).toEqual([SESSION_EXPIRED_EVENT]);
   });
 
+  it("reads a nickname with accents from the token as the server wrote it (UTF-8)", async () => {
+    const utf8 = String.fromCharCode(...new TextEncoder().encode(JSON.stringify({ sub: "p1", nickname: "Niccolò", exp: now() + 600 })));
+    store.set("sapd_access", `h.${btoa(utf8).replace(/=+$/, "")}.s`);
+    expect(await restoreSession()).toMatchObject({ id: "p1", nickname: "Niccolò" });
+  });
+
   it("refuses a token without a player id instead of inventing one", async () => {
     store.set("sapd_access", token({ exp: now() + 600 }));
     expect(await restoreSession()).toBeNull();

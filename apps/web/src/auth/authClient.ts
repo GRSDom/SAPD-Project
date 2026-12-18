@@ -109,7 +109,9 @@ function decodePayload(token: string): Record<string, unknown> | null {
 
     if (!base64) return null;
 
-    return JSON.parse(atob(base64.replace(/-/g, "+").replace(/_/g, "/"))) as Record<string, unknown>;
+    // The payload is UTF-8 JSON: atob alone reads it as Latin-1 and turns "Niccolò" into "NiccolÃ²".
+    const bytes = Uint8Array.from(atob(base64.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
   } catch {
     return null;
   }
