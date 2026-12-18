@@ -1,6 +1,6 @@
 import pg from "pg";
 import type { OutboxEntry, ProgressFact } from "@sapd/game-core";
-import type { FactRepository } from "./factRepository.js";
+import type { FactRepository, PlayerFacts } from "./factRepository.js";
 import { FACTS_BELONG_TO_PLAYERS } from "../db/factsBelongToPlayers.js";
 import { watchPool } from "../db/watchPool.js";
 
@@ -55,19 +55,29 @@ export class PostgresFactRepository implements FactRepository {
   }
 
   /**
-   * A per-player advisory lock, held on its own connection for the whole of `work`. The first key
-   * keeps these locks apart from any other use of advisory locks; a dropped connection releases it.
+   * A per-player advisory lock, taken inside a transaction on one connection and released by its
+   * COMMIT or ROLLBACK (or when the connection drops). The key space keeps these locks apart from any
+   * other use of advisory locks. Everything `work` reads and writes goes through that same connection:
+   * when it asked the pool for a second one, ten syncs at once (the pool's size) each held a
+   * connection and waited for another that never came, and the API hung until it was restarted.
+   * The transaction also makes a sync all or nothing.
    */
-  async exclusive<T>(playerId: string, work: () => Promise<T>): Promise<T> {
+  async exclusive<T>(playerId: string, work: (facts: PlayerFacts) => Promise<T>): Promise<T> {
     await this.init();
     const client = await this.pool.connect();
     try {
-      await client.query("SELECT pg_advisory_lock($1, hashtext($2))", [PLAYER_LOCK_SPACE, playerId]);
-      try {
-        return await work();
-      } finally {
-        await client.query("SELECT pg_advisory_unlock($1, hashtext($2))", [PLAYER_LOCK_SPACE, playerId]);
-      }
+      await client.query("BEGIN");
+      await client.query("SELECT pg_advisory_xact_lock($1, hashtext($2))", [PLAYER_LOCK_SPACE, playerId]);
+      const result = await work({
+        load: () => loadFacts(client, playerId),
+        save: (entries) => insertFacts(client, playerId, entries),
+        deleteAll: () => deleteFacts(client, playerId),
+      });
+      await client.query("COMMIT");
+      return result;
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
     } finally {
       client.release();
     }
@@ -84,43 +94,12 @@ export class PostgresFactRepository implements FactRepository {
 
   async load(playerId: string): Promise<readonly ProgressFact[]> {
     await this.init();
-    const { rows } = await this.pool.query<Row>(
-      "SELECT id, type, poi_id, question_id, choice, at, rules_version FROM facts WHERE player_id = $1 ORDER BY received_at, seq",
-      [playerId],
-    );
-    return rows.map(toFact);
+    return loadFacts(this.pool, playerId);
   }
 
   async save(playerId: string, entries: readonly OutboxEntry[]): Promise<void> {
     if (entries.length === 0) return;
-    await this.init();
-    const client = await this.pool.connect();
-    try {
-      await client.query("BEGIN");
-      for (const { seq, fact } of entries) {
-        await client.query(
-          `INSERT INTO facts (player_id, id, seq, type, poi_id, question_id, choice, at, rules_version)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (player_id, id) DO NOTHING`,
-          [
-            playerId,
-            fact.id,
-            seq,
-            fact.type,
-            fact.poiId,
-            fact.type === "quiz:answered" ? fact.questionId : null,
-            fact.type === "quiz:answered" ? fact.choice : null,
-            fact.at,
-            fact.rulesVersion,
-          ],
-        );
-      }
-      await client.query("COMMIT");
-    } catch (error) {
-      await client.query("ROLLBACK");
-      throw error;
-    } finally {
-      client.release();
-    }
+    await this.exclusive(playerId, (facts) => facts.save(entries));
   }
 
   async loadActiveSince(since: Date): Promise<ReadonlyMap<string, readonly ProgressFact[]>> {
@@ -138,6 +117,42 @@ export class PostgresFactRepository implements FactRepository {
 
   async deleteAll(playerId: string): Promise<void> {
     await this.init();
-    await this.pool.query("DELETE FROM facts WHERE player_id = $1", [playerId]);
+    await deleteFacts(this.pool, playerId);
   }
+}
+
+/** A pool or one of its connections: both answer `query`. */
+type Queryable = Pick<pg.Pool, "query">;
+
+async function loadFacts(db: Queryable, playerId: string): Promise<readonly ProgressFact[]> {
+  const { rows } = await db.query<Row>(
+    "SELECT id, type, poi_id, question_id, choice, at, rules_version FROM facts WHERE player_id = $1 ORDER BY received_at, seq",
+    [playerId],
+  );
+  return rows.map(toFact);
+}
+
+/** Inserts on the caller's connection, inside the caller's transaction. */
+async function insertFacts(db: Queryable, playerId: string, entries: readonly OutboxEntry[]): Promise<void> {
+  for (const { seq, fact } of entries) {
+    await db.query(
+      `INSERT INTO facts (player_id, id, seq, type, poi_id, question_id, choice, at, rules_version)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (player_id, id) DO NOTHING`,
+      [
+        playerId,
+        fact.id,
+        seq,
+        fact.type,
+        fact.poiId,
+        fact.type === "quiz:answered" ? fact.questionId : null,
+        fact.type === "quiz:answered" ? fact.choice : null,
+        fact.at,
+        fact.rulesVersion,
+      ],
+    );
+  }
+}
+
+async function deleteFacts(db: Queryable, playerId: string): Promise<void> {
+  await db.query("DELETE FROM facts WHERE player_id = $1", [playerId]);
 }
