@@ -350,7 +350,7 @@ export const luceraContent: readonly PoiContent[] = [
       q("mosaici", 9, "A partire da quale periodo il complesso di San Giusto andò incontro al declino e all'abbandono?", ["Dalla fine del VII secolo d.C.", "Dopo il terremoto del 1980", "Nel XV secolo"], 0, "Il sito conobbe un progressivo degrado dalla fine del VII secolo d.C., venendo poi sigillato dal fango."),
       q("mosaici", 10, "In quale anno il padiglione espositivo a Lucera è stato aperto al pubblico?", ["Nel 1995", "Nel dicembre 2018", "Nel 2005"], 1, "Dopo vent'anni dal ritrovamento, i mosaici sono stati aperti al pubblico il 15 dicembre 2018."),
     ],
-    photo: commons("mosaici", "Mosaici Di San Giusto", "Autore locale", "Pubblico dominio", undefined, "mosaici.png"),
+    photo: commons("mosaici", "Mosaici di San Giusto", "Autore locale", "Pubblico dominio", undefined, "mosaici.png"),
   }),
   checked({
     poiId: "santa-caterina",
