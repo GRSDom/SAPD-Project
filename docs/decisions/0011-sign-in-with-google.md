@@ -1,6 +1,6 @@
 # 0011 – Sign in with Google
 
-- **Status:** proposed
+- **Status:** accepted (implemented and in production for the open beta, 2026-12)
 - **Date:** 2026-11-11
 - **Deciders:** project team
 

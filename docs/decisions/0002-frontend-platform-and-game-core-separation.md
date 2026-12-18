@@ -65,3 +65,9 @@ The team removed the demo mode (PR #50, 2026-11-09): the game now runs on the re
 - `apps/web/src/adapters/simulatedLocation.ts` was no longer used by the app and was removed on 2026-11-11; the `game-core` tests keep their own fake providers.
 
 Consequence for the exam: a live demonstration needs either the real place or the location override on a laptop; the override shows the geofence, the stamp and the sync end to end exactly as on a phone.
+
+## Amendment 2026-12-18: no geofencing on the server, and what the table above still says
+
+Two statements of the decision above did not survive the later ADRs, and are kept here as history:
+- **"`apps/api` implements server-side geofence queries with PostGIS."** It never did. ADR 0003 put the match on the device and ADR 0005 decided that raw positions never leave it, so the server receives facts ("visited place X"), not coordinates, and has nothing to match. The server validates facts against the known places and the rules (`reconcile`), not against a position. PostgreSQL still runs on the PostGIS image of ADR 0004, but no spatial type or function is used. Keeping the image costs nothing and leaves the option open (for example travel feasibility between visits, ADR 0005), but it is not a dependency of the current design.
+- **The "Tests and demo" column** of the adapters table: since the amendment of 2026-11-10 the simulated route serves only the `game-core` tests (`luceraDemoRoute`, `interpolateRoute`), through fake `LocationProvider`s; there is no demo adapter in the app.

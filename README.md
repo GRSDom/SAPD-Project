@@ -2,7 +2,9 @@
 
 Course project for *Software Architecture and Pattern Design*, Politecnico di Bari, A.A. 2026/2027 (Proposal 3).
 
-An offline-first Progressive Web App in which players discover a city's cultural heritage by physically visiting points of interest, unlocking stories, quizzes and missions, and competing for points, badges and team rankings.
+**ArtDex** is an offline-first Progressive Web App in which players discover the cultural heritage of Lucera by physically visiting its monuments: reaching a place unlocks its stamp, its story and a weekly quiz, and points feed a weekly and a global ranking. Missions and team challenges from the original proposal are future work ([project brief](docs/project-brief.md)).
+
+Live: https://game.artdexapp.tech (open beta until 2026-12-30). Final report and presentation: [docs/report/final/](docs/report/final/).
 
 - Brief and open scope questions: [docs/project-brief.md](docs/project-brief.md)
 - Architecture decisions: [docs/decisions/](docs/decisions/)

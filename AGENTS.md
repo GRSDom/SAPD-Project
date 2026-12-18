@@ -51,7 +51,7 @@ Commands (run from the repo root, Node >= 24):
 - `npm run dev -w @sapd/web` – PWA dev server (Vite)
 - `npm run dev -w @sapd/api` – API in watch mode (NestJS, `GET /health`)
 
-Notes: TypeScript is pinned to 6.0.x because `typescript-eslint` does not support 7 yet. `apps/api` is ESM (NestJS 12): relative imports need the `.js` extension. `apps/api` imports `game-core` from its compiled `dist` while `apps/web` and the tests read the TypeScript source ([ADR 0007](docs/decisions/0007-consuming-game-core-from-the-api.md)): `npm run build|typecheck|dev -w @sapd/api` build `game-core` first. `POST /sync` stores facts in PostgreSQL when `DATABASE_URL` is set (see `.env.example`), otherwise in memory.
+Notes: TypeScript is pinned to 6.0.x because `typescript-eslint` does not support 7 yet. `apps/api` is ESM (NestJS 12): relative imports need the `.js` extension. `apps/api` imports `game-core` from its compiled `dist` while `apps/web` and the tests read the TypeScript source ([ADR 0007](docs/decisions/0007-consuming-game-core-from-the-api.md)): `npm run build|typecheck|dev -w @sapd/api` build `game-core` first. The API needs `DATABASE_URL` to start (accounts live in PostgreSQL, see `.env.example`); the in-memory fact repository serves the tests.
 
 Docker (see [ADR 0004](docs/decisions/0004-docker-topology.md)): copy `.env.example` to `.env`, then
 

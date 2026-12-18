@@ -42,13 +42,13 @@ Play happens by being at the place, and the game keeps working when the network 
 - Decided (2026-10-21, see `docs/project-brief.md`): playing and downloaded content work offline; leaderboard, team challenges and content updates need connectivity; the device matches the geofence and unlocks, the server accepts or rejects at sync; raw positions never leave the device; anti-cheating is out of scope for the demo.
 - Location is personal data: the interface asks for the position only when it is needed and does not expose raw coordinates.
 - Decided (2026-11-11): the product name is **ArtDex** (logo, page title, installed app).
-- Undecided: the target city and the initial set of POIs; how teams form and what team challenges are; whether editors exist; which places make up the loop.
+- Decided (2026-11): the city is **Lucera**, with 23 places and their stories and quizzes; players only, no editors; no teams yet: an individual weekly and global ranking (ADR 0010). Missions and team challenges are future work.
 
 ## Evidence on Hand
 
-- The brief and the architecture decisions are in `docs/` (project brief, ADRs 0001–0005, the state of the art in `docs/sota/`).
-- A state-of-the-art review exists but no user research, no real content and no test with players. Nothing in this file is based on user data; the audience above is the team's decision.
-- There are no POIs, stories or quizzes yet, so content must be placeholder until the city and sources are chosen.
+- The brief and the architecture decisions are in `docs/` (project brief, ADRs 0001–0012, the state of the art in `docs/sota/`).
+- A state-of-the-art review (`docs/sota/`), a field walk in Lucera (2026-11-23) and an **open beta with real players** (from late November to 2026-12-30, `docs/beta/`), whose aggregate numbers and anonymous questionnaire feed the final report.
+- The content (23 places of Lucera, a story and ten questions each) is in `packages/game-core/src/content/`.
 
 ## Product Principles
 
