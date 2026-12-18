@@ -1,0 +1,8 @@
+{
+  "stats": [
+    { "value": "–", "label": "giocatori attivi (almeno un timbro)" },
+    { "value": "–", "label": "timbri; luoghi per giocatore (mediana)" },
+    { "value": "– %", "label": "azioni arrivate offline, nessuna persa o duplicata" }
+  ],
+  "note": "Fonte: metriche.sql e questionario anonimo, al 30 dicembre 2026."
+}
