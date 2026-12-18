@@ -1,6 +1,6 @@
 # 0005 – Offline sync and conflict handling
 
-- **Status:** proposed
+- **Status:** accepted (implemented and in production for the open beta, 2026-12)
 - **Date:** 2026-10-21
 - **Deciders:** project team
 

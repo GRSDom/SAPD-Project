@@ -1,6 +1,6 @@
 # 0012 – Password reset by email
 
-- **Status:** proposed
+- **Status:** accepted (implemented and in production for the open beta, 2026-12)
 - **Date:** 2026-11-13
 - **Deciders:** project team
 

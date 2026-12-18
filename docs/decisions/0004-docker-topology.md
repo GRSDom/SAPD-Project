@@ -1,6 +1,6 @@
 # 0004 – Docker topology
 
-- **Status:** proposed
+- **Status:** accepted (implemented and in production for the open beta, 2026-12)
 - **Date:** 2026-10-19
 - **Deciders:** project team
 

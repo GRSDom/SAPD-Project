@@ -11,6 +11,11 @@ export default tseslint.config(
     rules: { "no-undef": "off" },
   },
   {
+    // The deck generator (docs/presentation) is a CommonJS Node script run by hand.
+    files: ["docs/**/*.cjs"],
+    rules: { "no-undef": "off", "@typescript-eslint/no-require-imports": "off" },
+  },
+  {
     // Architecture boundary (ADR 0002): game-core is pure TypeScript behind ports.
     files: ["packages/game-core/**/*.ts"],
     ignores: ["**/*.test.ts"],

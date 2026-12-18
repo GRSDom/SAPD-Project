@@ -1,6 +1,6 @@
 # 0010 – Scores, quiz attempts and the monthly ranking
 
-- **Status:** proposed
+- **Status:** accepted (implemented and in production for the open beta, 2026-12)
 - **Date:** 2026-11-05 (amended 2026-11-11)
 - **Deciders:** project team
 

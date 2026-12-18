@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 470" width="780" height="470" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2b3a8c"/>
+    </marker>
+    <style>
+      .hex { fill: #fbeee7; stroke: #b8562b; stroke-width: 2.2; }
+      .title { font-size: 15px; font-weight: 700; fill: #8f3f1c; }
+      .mod { font-size: 11px; fill: #3a2418; }
+      .port { fill: #b8562b; }
+      .pt { font-size: 10.5px; fill: #fff; font-weight: 600; }
+      .panel { fill: #eef0f8; stroke: #2b3a8c; stroke-width: 1.2; }
+      .ph { font-size: 12px; font-weight: 700; fill: #1d2a6b; }
+      .pl { font-size: 10.5px; fill: #222; }
+      .pk { font-size: 10.5px; fill: #8f3f1c; font-weight: 600; }
+      .line { stroke: #2b3a8c; stroke-width: 1.5; fill: none; stroke-dasharray: 5 3; }
+      .note { font-size: 10.5px; fill: #555; font-style: italic; }
+    </style>
+  </defs>
+
+  <!-- Hexagon -->
+  <polygon points="250,200 320,70 460,70 530,200 460,330 320,330" class="hex"/>
+  <text x="390" y="98" text-anchor="middle" class="title">packages/game-core</text>
+  <text x="390" y="114" text-anchor="middle" class="note">TypeScript puro, senza DOM né Node</text>
+  <text x="390" y="142" text-anchor="middle" class="mod">geofenceWatcher · placeHere</text>
+  <text x="390" y="159" text-anchor="middle" class="mod">progress (fatti) · quiz · score</text>
+  <text x="390" y="176" text-anchor="middle" class="mod">sync: reconcile · syncOutbox</text>
+  <text x="390" y="193" text-anchor="middle" class="mod">restoreProgress · content (23 luoghi)</text>
+
+  <!-- Ports -->
+  <rect x="300" y="226" width="86" height="18" rx="9" class="port"/><text x="343" y="239" text-anchor="middle" class="pt">LocationProvider</text>
+  <rect x="394" y="226" width="86" height="18" rx="9" class="port"/><text x="437" y="239" text-anchor="middle" class="pt">HeadingProvider</text>
+  <rect x="300" y="250" width="86" height="18" rx="9" class="port"/><text x="343" y="263" text-anchor="middle" class="pt">LocalStore</text>
+  <rect x="394" y="250" width="86" height="18" rx="9" class="port"/><text x="437" y="263" text-anchor="middle" class="pt">ApiClient</text>
+  <rect x="300" y="274" width="86" height="18" rx="9" class="port"/><text x="343" y="287" text-anchor="middle" class="pt">Clock</text>
+  <rect x="394" y="274" width="86" height="18" rx="9" class="port"/><text x="437" y="287" text-anchor="middle" class="pt">IdGenerator</text>
+  <text x="390" y="312" text-anchor="middle" class="note">porte (interfacce TypeScript)</text>
+
+  <!-- Web adapters -->
+  <rect x="10" y="40" width="215" height="250" rx="8" class="panel"/>
+  <text x="22" y="60" class="ph">apps/web · adattatori del browser</text>
+  <text x="22" y="82" class="pk">LocationProvider</text><text x="22" y="96" class="pl">browserLocation (navigator.geolocation)</text>
+  <text x="22" y="116" class="pk">HeadingProvider</text><text x="22" y="130" class="pl">browserHeading (deviceorientation)</text>
+  <text x="22" y="150" class="pk">LocalStore</text><text x="22" y="164" class="pl">dexieLocalStore (IndexedDB)</text>
+  <text x="22" y="184" class="pk">ApiClient</text><text x="22" y="198" class="pl">httpApiClient (fetch + JWT, timeout 20 s)</text>
+  <text x="22" y="218" class="pk">Clock · IdGenerator</text><text x="22" y="232" class="pl">systemClock · browserIds (crypto UUID)</text>
+  <text x="22" y="256" class="pl">React: useGame, useSync chiamano</text>
+  <text x="22" y="270" class="pl">i casi d'uso e rendono lo stato</text>
+
+  <!-- Test adapters -->
+  <rect x="555" y="40" width="215" height="250" rx="8" class="panel"/>
+  <text x="567" y="60" class="ph">test · adattatori finti</text>
+  <text x="567" y="82" class="pk">LocationProvider</text><text x="567" y="96" class="pl">percorsi simulati, fix rumorosi</text>
+  <text x="567" y="116" class="pk">LocalStore</text><text x="567" y="130" class="pl">memoryLocalStore</text>
+  <text x="567" y="150" class="pk">ApiClient</text><text x="567" y="164" class="pl">fakeApiClient: esegue reconcile,</text>
+  <text x="567" y="178" class="pl">perde richieste o risposte</text>
+  <text x="567" y="198" class="pk">Clock · IdGenerator</text><text x="567" y="212" class="pl">orologio fisso, contatore</text>
+  <text x="567" y="236" class="pl">Vitest in Node: nessun browser,</text>
+  <text x="567" y="250" class="pl">nessun GPS, nessun timer reale</text>
+
+  <!-- API -->
+  <rect x="160" y="370" width="460" height="92" rx="8" class="panel"/>
+  <text x="172" y="390" class="ph">apps/api · NestJS (usa game-core compilato in dist, ADR 0007)</text>
+  <text x="172" y="410" class="pl">SyncService → reconcile, snapshotOf · LeaderboardService → periodScore, rankPlayers</text>
+  <text x="172" y="428" class="pk">porta lato server: FactRepository</text>
+  <text x="172" y="444" class="pl">PostgresFactRepository (lock per giocatore, transazione) · InMemoryFactRepository</text>
+  <text x="172" y="458" class="pl">porta Mailer: Azure Communication Services · console in sviluppo</text>
+
+  <line x1="225" y1="259" x2="296" y2="259" class="line" marker-end="url(#a)"/>
+  <line x1="555" y1="259" x2="484" y2="259" class="line" marker-end="url(#a)"/>
+  <line x1="390" y1="370" x2="390" y2="334" class="line" marker-end="url(#a)"/>
+  <text x="398" y="356" class="note">importa le stesse funzioni pure</text>
+</svg>
