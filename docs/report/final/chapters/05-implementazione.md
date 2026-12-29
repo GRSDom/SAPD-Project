@@ -80,7 +80,7 @@ La Figura {ref:fig:sync} segue un timbro dal momento in cui è fatto offline a q
 
 ### Outbox sul client
 
-Ogni nuovo fatto è aggiunto subito all'archivio locale (`LocalStore.appendFact`), che l'adattatore Dexie implementa su IndexedDB con un indice unico sull'id: un fatto già presente è ignorato, quindi anche lato client una ripetizione è innocua. I fatti non ancora confermati formano l'**outbox** (pattern *Transactional Outbox*, qui sul dispositivo): `loadPending` li restituisce nell'ordine in cui sono stati registrati, con un numero di sequenza. Ogni account ha il proprio database IndexedDB, così due giocatori sullo stesso telefono non mescolano i fatti.
+Ogni nuovo fatto è aggiunto subito all'archivio locale (`LocalStore.appendFact`), che l'adattatore Dexie implementa su IndexedDB con un indice unico sull'id: un fatto già presente è ignorato, quindi anche lato client una ripetizione è innocua. I fatti non ancora confermati formano l'**outbox** (pattern *Transactional Outbox*, qui sul dispositivo): `loadPending` li restituisce nell'ordine in cui sono stati registrati, con un numero di sequenza. Nel pattern originale la transazione rende atomici la modifica dello stato e il messaggio da inviare; qui le due cose coincidono, perché il fatto è insieme lo stato (da cui si derivano timbri e punti) e il messaggio, e una sola scrittura in IndexedDB le registra entrambe. Ogni account ha il proprio database IndexedDB, così due giocatori sullo stesso telefono non mescolano i fatti.
 
 Il caso d'uso `syncOutbox(store, api, playerId)` invia fino a 100 fatti alla volta e, per ogni esito ricevuto, conferma il fatto (`markSynced`), lo scarta se il rifiuto è definitivo (`discard`) o lo lascia nell'outbox se il rifiuto può passare più tardi: un orologio del telefono avanti rispetto al server (`future-time`) o una versione delle regole diversa dopo un rilascio fatto mentre il giocatore era offline (`unsupported-rules-version`). Questa distinzione è stata introdotta dopo aver scoperto che un rilascio poteva cancellare i timbri di chi era offline (ADR 0005, emendamento del 12 novembre).
 
@@ -118,11 +118,11 @@ La sincronizzazione va in entrambe le direzioni. `restoreProgress` scarica i fat
 
 NestJS organizza il server in **moduli** (`AuthModule`, `FactsModule`, il modulo della classifica) con **iniezione delle dipendenze**: i servizi ricevono le porte tramite token (`FACT_REPOSITORY`, `MAILER`, `SYNC_CLOCK`) e una *factory* sceglie l'adattatore all'avvio. `FactRepository` ha due adattatori, PostgreSQL e memoria (pattern **Repository** con **Strategy**), così i test del servizio di sincronizzazione girano senza database e con un orologio fisso. La porta `Mailer` ha un adattatore per Azure Communication Services e uno che stampa l'email sulla console in sviluppo.
 
-La **guardia** `JwtAuthGuard` verifica il token di accesso (solo HS256, segreti distinti per accesso e refresh) e mette l'identità nella richiesta; l'identità viene sempre dal soggetto del token, mai dal corpo. È la risposta strutturale al difetto P0-1 della revisione della PR #40. Il resto della sicurezza è nell'ADR 0008 e nei suoi dieci emendamenti: password con bcrypt (costo 12), token di reset e di verifica salvati come hash e validi una volta, risposta uniforme alla richiesta di reset (nessuna enumerazione degli account), una versione di sessione che invalida i refresh token degli altri dispositivi al cambio password, limiti per indirizzo (600 richieste al minuto in generale, 40 al minuto per login e registrazione, 20 ogni 15 minuti per le operazioni sensibili) tarati sul test di carico, input limitati e verificati in tempo lineare, un filtro dei nickname offensivi. Tutte le query SQL sono parametrizzate. La cancellazione dell'account cancella i fatti con una chiave esterna `ON DELETE CASCADE`, e una sincronizzazione tardiva di un account cancellato viene respinta.
+La **guardia** `JwtAuthGuard` verifica il token di accesso (solo HS256, segreti distinti per accesso e refresh) e mette l'identità nella richiesta; l'identità viene sempre dal soggetto del token, mai dal corpo. È la risposta strutturale al difetto P0-1 della revisione della PR #40. Nel vocabolario delle tattiche del corso {cite:course_l03}, la sicurezza del server sta quasi tutta nella categoria *resist*: la guardia autentica e autorizza (*authenticate*, *authorise*), TLS e bcrypt cifrano (*encrypt*); la versione di sessione è una tattica *react* (*revoke*). I limiti per indirizzo sono la tattica *limit rate*, che il corso elenca tra le prestazioni e che qui serve anche contro i tentativi di indovinare le password. Mancano le tattiche *detect* e *recover* (un registro di audit), coerentemente con l'assenza di monitoraggio. Il resto della sicurezza è nell'ADR 0008 e nei suoi dieci emendamenti: password con bcrypt (costo 12), token di reset e di verifica salvati come hash e validi una volta, risposta uniforme alla richiesta di reset (nessuna enumerazione degli account), una versione di sessione che invalida i refresh token degli altri dispositivi al cambio password, limiti per indirizzo (600 richieste al minuto in generale, 40 al minuto per login e registrazione, 20 ogni 15 minuti per le operazioni sensibili) tarati sul test di carico, input limitati e verificati in tempo lineare, un filtro dei nickname offensivi. Tutte le query SQL sono parametrizzate. La cancellazione dell'account cancella i fatti con una chiave esterna `ON DELETE CASCADE`, e una sincronizzazione tardiva di un account cancellato viene respinta.
 
 ## Il client web {#sec:impl-web}
 
-Nell'app web gli hook `useGame` e `useSync` sono lo strato applicativo: collegano gli adattatori alle porte, chiamano i casi d'uso di `game-core` e espongono lo stato ai componenti. Per i componenti fanno da **Facade** sul nucleo: un componente chiede `canStamp(poiId)` o `quizFor(poiId)` e mostra il risultato, senza conoscere le regole. Dove questa disciplina non è stata rispettata, la revisione lo ha segnalato come debito (Sezione {ref:sec:val-review}).
+Nell'app web gli hook `useGame` e `useSync` sono lo strato applicativo: collegano gli adattatori alle porte, chiamano i casi d'uso di `game-core` e espongono lo stato ai componenti. Per i componenti fanno da **Facade** sul nucleo: un componente chiede `canStamp(poiId)` o `quizFor(poiId)` e mostra il risultato, senza conoscere le regole. La Facade però non è vuota: `canStamp` e la scelta del luogo più vicino sono calcolati nell'hook invece che in `game-core`. È un'erosione del confine nella direzione che i vincoli automatici non controllano (verificano che il nucleo non dipenda dalla piattaforma, non che le regole stiano nel nucleo), segnalata dalla revisione finale (Sezione {ref:sec:val-review}).
 
 **Offline.** `vite-plugin-pwa` genera un service worker Workbox che mette in *precache* l'app, la mappa e le foto (42 file, circa 5 MB). La mappa è un estratto Protomaps del centro di Lucera in un unico archivio PMTiles di 1,3 MB, scaricato una volta e servito dalla memoria a MapLibre tramite una sorgente personalizzata (`MemorySource`): evita le richieste HTTP a intervalli di byte, a cui un service worker di precache non risponde (ADR 0006). Lo stile è generato nel codice senza etichette né icone, così non servono font o sprite in più offline. L'app avvisa una volta sola quando è pronta offline («ArtDex è disponibile anche offline»).
 
@@ -136,15 +136,16 @@ Il rilascio è di tipo **pull**: un timer di systemd sulla VM esegue ogni cinque
 
 ## Catalogo dei pattern {#sec:impl-catalog}
 
-La Tabella {ref:tab:patterns} raccoglie i pattern con il loro livello, il punto del codice e la qualità o la tattica che servono {cite:course_l03}.
+La Tabella {ref:tab:patterns} raccoglie i pattern con il loro livello, il punto del codice e la qualità o la tattica che servono {cite:course_l03}. Il livello segue la regola pratica del corso {cite:course_l01}: Outbox, Idempotent Receiver e la classificazione Weak/Strong cambiano il protocollo tra client e server e sarebbero costosi da invertire, quindi sono architetturali; la Strategy di `placeHere` è locale a una funzione ed è un design pattern.
 
 <figure class="table small" id="tab:patterns" markdown="1">
-<figcaption>Catalogo dei pattern usati. Livello: S = stile, A = pattern architetturale o di sistemi distribuiti, D = design pattern, I = idioma o pratica.</figcaption>
+<figcaption>Catalogo dei pattern usati. Livello: S = stile, A = pattern architetturale o di sistemi distribuiti, C = connettore, D = design pattern, I = idioma o pratica.</figcaption>
 
 | Pattern | Liv. | Dove | Problema risolto / qualità |
 |---|---|---|---|
-| Porte e adattatori (esagonale) | S | `game-core/ports`, `apps/web/adapters`, `FactRepository`, `Mailer` | Sostituibilità della piattaforma, testabilità senza browser; tattica *encapsulate* e *intermediary* |
-| Client–server, a strati, proxy inverso | S | PWA/API; controller–servizio–repository; Caddy e nginx | Separazione delle responsabilità, punto di ingresso unico, TLS |
+| Porte e adattatori (esagonale) | S | `game-core/ports`, `apps/web/adapters`, `FactRepository`, `Mailer` | Adattabilità della piattaforma, testabilità senza browser; tattica *encapsulate* e *intermediary* |
+| Client–server, a strati | S | PWA/API; controller–servizio–repository | Separazione delle responsabilità |
+| Proxy inverso (distributore) | C | Caddy e nginx | Punto di ingresso unico, TLS, stessa origine per PWA e API |
 | Stato derivato dai fatti (event sourcing leggero) | A | `progress.ts`, `score.ts` | Nessun contatore da fondere; ritrasmissioni innocue; un calcolo per molte viste |
 | Transactional Outbox (sul dispositivo) | A | `LocalStore.loadPending`, `syncOutbox` | Disaccoppia il momento dell'azione da quello della consegna |
 | Idempotent Receiver | A | `reconcile`, `ON CONFLICT DO NOTHING` | Ritrasmissioni sicure (QS2) |
@@ -154,15 +155,16 @@ La Tabella {ref:tab:patterns} raccoglie i pattern con il loro livello, il punto 
 | Retry con backoff esponenziale, timeout | A | `retryDelayMs`, `REQUEST_TIMEOUT_MS` | Tattiche di disponibilità *retry* |
 | Mutua esclusione (lock consultivo, Web Locks) | A | `PostgresFactRepository.exclusive`, `useSync` | Serializzare le sync dello stesso giocatore |
 | Publish–subscribe tra schede | A | `BroadcastChannel` in `useGame` | Coerenza tra schede dello stesso browser |
-| Cache con single flight | A | `LeaderboardService` | Tattica di prestazione *cache*; carico della classifica |
+| Cache con single flight | I | `LeaderboardService` | Tattica di prestazione *cache*, realizzata con un idioma; carico della classifica |
 | Pull-based deployment, immagine immutabile, config dall'ambiente | A | `auto-update.sh`, GHCR, `.env.prod` | Rilascio sicuro e reversibile; superficie d'attacco minima |
 | Multi-stage build | I | `apps/*/Dockerfile` | Immagini piccole senza strumenti di build |
 | Adapter (GoF) | D | `browserLocation`, `dexieLocalStore`, `httpApiClient`, `acsMailer` | Convertire un'API esterna nella porta attesa |
 | Strategy (GoF) | D | `placeHere`, scelta del repository e del mailer, sorgente dei tile | Politiche intercambiabili |
 | Observer (GoF) | D | `watchGeofences`, `HeadingProvider.watch` | Eventi di posizione verso i consumatori, con disiscrizione |
-| Macchina a stati | D | `watchGeofences` (stato per luogo) | Un evento per transizione; isteresi (QS3) |
-| Facade (GoF) | D | `useGame` verso i componenti React | L'interfaccia non conosce le regole |
-| Specification | D | `canAnswer`, `canStamp`, `canTakeQuizHere` | Regola riusata da interfaccia e server |
+| Macchina a stati finiti | I | `watchGeofences` (stato per luogo, in una funzione pura; non il pattern State dei GoF) | Un evento per transizione; isteresi (QS3) |
+| Facade (GoF) | D | `useGame` verso i componenti React | L'interfaccia chiama casi d'uso, non regole; l'eccezione `canStamp` è erosione (Sezione {ref:sec:impl-web}) |
+| Repository | D | `FactRepository` con adattatori PostgreSQL e in memoria | Persistenza dietro una porta; servizio di sync provato senza database |
+| Specification | D | `canAnswer` (interfaccia e `reconcile` sul server), `canTakeQuizHere` (interfaccia) | Una regola scritta una volta e interrogata da più chiamanti |
 | Dependency Injection, Guard | D | Moduli e provider NestJS, `JwtAuthGuard` | Wiring delle porte; autenticazione trasversale |
 | Parse, don't validate | I | `parseSyncRequest`, `parseFactList` | Input non fidato trasformato in tipi sicuri al confine |
 | Funzione pura deterministica con seme | I | `weeklyQuestions` (FNV-1a, Mulberry32, Fisher–Yates) | Stesso sorteggio su client e server senza stato condiviso |

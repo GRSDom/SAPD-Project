@@ -146,7 +146,7 @@ blockquote { margin: 3mm 0 3mm 4mm; padding-left: 3mm; border-left: 2px solid va
 figure { margin: 4mm 0 5mm; break-inside: avoid; }
 figure img { display: block; margin: 0 auto; max-width: 100%; }
 figcaption { font-size: 8.8pt; color: #333; margin: 2mm 0 0; line-height: 1.35; }
-figure.table figcaption { margin: 0 0 1.5mm; }
+figure.table figcaption { margin: 0 0 1.5mm; break-after: avoid; page-break-after: avoid; }
 .capnum { font-weight: 700; color: var(--ink); }
 table { border-collapse: collapse; width: 100%; font-size: 8.8pt; line-height: 1.32; margin: 0 0 3mm; }
 th { background: var(--ink); color: #fff; font-weight: 600; text-align: left; padding: 1.4mm 1.8mm; vertical-align: bottom; }

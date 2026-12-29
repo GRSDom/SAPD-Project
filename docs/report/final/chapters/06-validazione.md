@@ -1,6 +1,6 @@
 # Validazione {#ch:validation}
 
-La validazione segue i livelli descritti nella Sezione {ref:sec:method-verification}, dal test unitario del nucleo alla beta con giocatori reali, e si chiude collegando le evidenze agli scenari di qualità della Sezione {ref:sec:arch-scenarios}. Per ogni risultato distinguiamo ciò che è stato misurato da ciò che è stato solo osservato, e dichiariamo cosa non è stato verificato.
+La validazione segue i livelli descritti nella Sezione {ref:sec:method-verification}, dal test unitario del nucleo alla beta con giocatori reali, e si chiude collegando le evidenze agli scenari di qualità della Sezione {ref:sec:arch-scenarios}. I livelli ricalcano la catena della qualità di ISO/IEC 9126 vista a lezione {cite:course_l03}: qualità del processo (pull request e CI), qualità interna (compilatore e lint sul confine), qualità esterna (test, test di carico, verifiche in Chrome) e qualità in uso (prova sul campo e beta); una buona qualità interna è necessaria ma non sufficiente per quella in uso. Per ogni risultato distinguiamo ciò che è stato misurato da ciò che è stato solo osservato, e dichiariamo cosa non è stato verificato.
 
 ## Test automatici {#sec:val-tests}
 
@@ -78,13 +78,13 @@ Il 23 novembre 2026 il gruppo ha verificato sul posto i centri dei 23 cerchi, ch
 - **Aree sovrapposte.** Davanti alla cattedrale l'app propone la cattedrale e, dopo il timbro, il museo diocesano, senza ambiguità per il giocatore.
 - **Offline.** In modalità aereo il timbro resta in attesa di invio e viene confermato al ritorno della rete; l'app si riapre anche senza connessione.
 - **Due telefoni con lo stesso account.** Dopo un aggiornamento della pagina timbri e punti coincidono sui due dispositivi, come previsto dal ripristino dei progressi dal server (Sezione {ref:sec:impl-sync}).
-- **Batteria.** Il consumo è apparso contenuto, ma non è stato misurato in modo sistematico.
+- **Batteria.** Il consumo è apparso contenuto, ma non è stato misurato in modo sistematico. È un compromesso tra la tempestività degli eventi e l'efficienza energetica: la posizione è letta di continuo mentre l'app è aperta. La letteratura propone intervalli di rilevamento variabili {cite:nakagawa_variable_2013}, una tattica di riduzione della domanda che resta uno sviluppo futuro.
 
 Il caso di Vico Ciacianella mostra il compromesso del raggio unico: 50 m tollerano l'errore del GPS nelle vie normali, ma in un vicolo così stretto bastano per timbrarlo dalla strada accanto. Il modello dei dati prevede già un raggio per ogni luogo (`geofence.radiusMeters`), quindi un'area più stretta per i vicoli è una modifica dei contenuti, non dell'architettura; resta da bilanciare con il filtro di accuratezza, perché proprio lì il GPS è meno preciso (Capitolo {ref:ch:conclusions}).
 
 ## Beta pubblica {#sec:val-beta}
 
-Dal 23 novembre al 30 dicembre 2026 ArtDex è aperta al pubblico su <https://game.artdexapp.tech>. La beta è la parte della validazione che nessun test può sostituire: giocatori che non hanno scritto il codice, telefoni e reti reali, la città vera. È anche, nel vocabolario del corso, la valutazione della **qualità in uso** (ISO/IEC 25019) e l'avvio del **monitoraggio in esercizio** {cite:iso_25019_2023,course_l03}.
+Dal 23 novembre al 30 dicembre 2026 ArtDex è aperta al pubblico su <https://game.artdexapp.tech>. La beta è la parte della validazione che nessun test può sostituire: giocatori che non hanno scritto il codice, telefoni e reti reali, la città vera. È anche, nel vocabolario del corso, la valutazione della **qualità in uso** (ISO/IEC 25019) e una prima forma di **monitoraggio in esercizio**, limitata a misure aggregate lette a fine beta {cite:iso_25019_2023,course_l03}. ISO/IEC 25019 distingue tre caratteristiche: *beneficialness* (usabilità, accessibilità, idoneità), *freedom from risk* e *acceptability* (esperienza, fiducia, conformità). La beta tocca soprattutto la prima e la terza: l'adozione e il gioco prolungato, e la fiducia nel timbro che il questionario chiede.
 
 **Organizzazione.** I partecipanti arrivano tramite una locandina con QR code (`docs/beta/locandina/`) e il passaparola. La registrazione richiede di avere almeno 14 anni e di accettare l'informativa, che indica anche la data di cancellazione dei dati della beta. I problemi si segnalano dal profilo («Segnala un problema»), con un questionario finale anonimo o con un messaggio; ogni segnalazione diventa una issue GitHub con un modulo dedicato (bug bloccante, bug, estetico, opinione) da cui vengono rimossi email, nomi e coordinate. Una correzione approvata è in produzione entro una decina di minuti, grazie al rilascio di tipo pull.
 
@@ -130,7 +130,7 @@ Prima della consegna il repository è stato rivisto da capo, con una revisione d
 | Refusi nei nomi di due luoghi visti dai giocatori | Minore | **Corretti** (gli id, salvati nei fatti, non cambiano) |
 | Documenti non allineati: ADR ancora «proposti», brief con decisioni già prese, affermazione su PostGIS mai realizzata, file inutilizzati | Minore | **Corretti**; emendamento all'ADR 0002 |
 | I fatti con una versione delle regole precedente sarebbero rinviati per sempre | Latente | **Documentato**: con `RULES_VERSION` = 1 non si manifesta; serve una derivazione per versione prima di cambiare le regole (Capitolo {ref:ch:conclusions}) |
-| `canStamp` e la scelta del luogo più vicino sono calcolati nell'hook `useGame`; un movimento da tastiera attivo solo in sviluppo aggira la porta della posizione | Debito | **Documentato**: da spostare in `game-core` e da riscrivere come adattatore `LocationProvider` |
+| `canStamp` e la scelta del luogo più vicino sono calcolati nell'hook `useGame`; un movimento da tastiera attivo solo in sviluppo aggira la porta della posizione | Erosione (debito) | **Documentato**: da spostare in `game-core` e da riscrivere come adattatore `LocationProvider` |
 | `update-profile` verifica la password con il limite generale di richieste | Da valutare | **Non cambiato durante la beta**: la stessa rotta salva tutorial e avatar e un limite stretto bloccherebbe una classe; da separare in una rotta dedicata |
 | L'ADR 0008 cita una Content Security Policy non ancora configurata | Minore | **Documentato** come lavoro futuro (serve consentire Google Identity e i worker di MapLibre) |
 
@@ -149,12 +149,14 @@ La prima segnalazione è la più istruttiva. Era un difetto di concorrenza intro
 | QS2 Integrità sotto ritrasmissioni | Test con risposte perse e duplicati; `ON CONFLICT DO NOTHING` | Soddisfatto (test) |
 | QS3 Correttezza del geofence | Test di isteresi, primo fix, accuratezza, cerchi sovrapposti; centri verificati sul posto; prova sul campo | Soddisfatto, con un'eccezione: Vico Ciacianella si timbra dalle vie vicine |
 | QS4 Arbitraggio tra dispositivi | Test di concorrenza; verifica con due telefoni in Chrome e sul campo; correzione dello stallo del pool | Soddisfatto dopo la correzione |
-| QS5 Sostituibilità | Confine verificato da compilatore e lint; nucleo testato senza browser | Soddisfatto come proprietà strutturale; non provato con un guscio nativo reale |
+| QS5 Adattabilità | Confine verificato da compilatore e lint; nucleo testato senza browser | Soddisfatto come proprietà strutturale; non provato con un guscio nativo reale |
 | QS6 Riservatezza della posizione | I fatti non hanno coordinate; schema del database senza colonne di posizione; tile della mappa serviti dal nostro server | Soddisfatto per costruzione |
 | QS7 Capacità | Test di carico: classe di 30 su un indirizzo con 0 rifiuti e p95 21 ms | Soddisfatto sul budget di produzione |
 | QS8 Rilasciabilità e ripristino | Rilascio pull e rollback per tag in uso da novembre; backup notturni su Blob | Rilascio soddisfatto; ripristino dal backup scritto ma non provato |
 
 </figure>
+
+Due requisiti non hanno uno scenario e lo dichiariamo. L'onestà dell'interfaccia (RNF6: in attesa, confermato, rifiutato) è stata verificata nelle prove in Chrome e sul campo, ma senza una misura. La conformità a WCAG 2.2 AA (RNF8) è un obiettivo di progetto non misurato con uno strumento o un audit di accessibilità.
 
 ## Minacce alla validità {#sec:val-threats}
 
