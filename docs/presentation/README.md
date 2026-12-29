@@ -28,6 +28,6 @@ npm install --prefix /tmp/deck pptxgenjs@3
 NODE_PATH=/tmp/deck/node_modules GROUP=<group number> node docs/presentation/build-deck.cjs
 ```
 
-- `GROUP` sets the group number on the cover (default `N`).
+- `GROUP` sets the group number on the cover (group 4; the default `N` is only a placeholder).
 - `beta.json` holds the beta results shown on slide 12 (three numbers, a note, and the speaker notes in `notes`); without it the slide describes the measures instead. `beta.example.json` shows the shape.
 - `img/` holds the report figures (`docs/report/final/figures/*.svg`) rendered at 2x with Chrome, the logo, the QR code of the beta poster and the photo of the Fortezza (Biagiofg, CC BY-SA 4.0, credited on the cover).
