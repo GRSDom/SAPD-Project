@@ -1,6 +1,6 @@
 # Validazione {#ch:validation}
 
-La validazione segue i livelli descritti nella Sezione {ref:sec:method-verification}, dal test unitario del nucleo alla beta con giocatori reali, e si chiude collegando le evidenze agli scenari di qualità della Sezione {ref:sec:arch-scenarios}. Per ogni risultato distinguiamo ciò che è stato misurato da ciò che è stato solo osservato, e dichiariamo cosa non è stato verificato.
+La validazione segue i livelli descritti nella Sezione {ref:sec:method-verification}, dal test unitario del nucleo alla beta con giocatori reali, e si chiude collegando le evidenze agli scenari di qualità della Sezione {ref:sec:arch-scenarios}. I livelli ricalcano la catena della qualità di ISO/IEC 9126 vista a lezione {cite:course_l03}: qualità del processo (pull request e CI), qualità interna (compilatore e lint sul confine), qualità esterna (test, test di carico, verifiche in Chrome) e qualità in uso (prova sul campo e beta); una buona qualità interna è necessaria ma non sufficiente per quella in uso. Per ogni risultato distinguiamo ciò che è stato misurato da ciò che è stato solo osservato, e dichiariamo cosa non è stato verificato.
 
 ## Test automatici {#sec:val-tests}
 
@@ -72,34 +72,49 @@ Il test ha anche un limite che la revisione finale ha messo in luce: con tempi d
 
 Il 23 novembre 2026 il gruppo ha verificato sul posto i centri dei 23 cerchi, che erano partiti da OpenStreetMap e Wikidata e in alcuni casi differivano di decine di metri dalla posizione reale del monumento. La lista di controllo per la prova (`docs/beta/field-test.it.md`) copre, luogo per luogo, a che distanza scatta il timbro, se la posizione risulta incerta nelle vie strette, la correttezza di foto e quiz, e poi il gioco in modalità aereo (timbro, avvio a freddo, quiz offline), due telefoni sullo stesso account, il reset della password e la batteria consumata.
 
-<div class="todo" markdown="1">
-**Da completare dal gruppo.** Riportare qui i risultati della prova sul campo dalla lista compilata: telefoni e browser usati, distanza tipica a cui scatta il timbro, luoghi con posizione incerta, esito delle prove offline e con due telefoni, consumo di batteria per un'ora di gioco. Se la lista non è stata compilata per intero, dirlo e riportare solo ciò che è stato osservato.
-</div>
+**Risultati.** La prova è stata svolta con telefoni Android e iPhone, con Chrome e Safari. Gli esiti, osservati dal gruppo e non misurati con strumenti, sono questi.
+
+- **Timbro.** Il timbro si attiva in tutti i luoghi provati. L'unico luogo in cui la posizione risulta imprecisa è Vico Ciacianella, noto come uno dei vicoli più stretti d'Europa: tra muri così vicini il GPS perde precisione, e l'area di 50 m si estende alle vie vicine, tanto che si riesce a timbrare il vicolo anche senza vederlo.
+- **Aree sovrapposte.** Davanti alla cattedrale l'app propone la cattedrale e, dopo il timbro, il museo diocesano, senza ambiguità per il giocatore.
+- **Offline.** In modalità aereo il timbro resta in attesa di invio e viene confermato al ritorno della rete; l'app si riapre anche senza connessione.
+- **Due telefoni con lo stesso account.** Dopo un aggiornamento della pagina timbri e punti coincidono sui due dispositivi, come previsto dal ripristino dei progressi dal server (Sezione {ref:sec:impl-sync}).
+- **Batteria.** Il consumo è apparso contenuto, ma non è stato misurato in modo sistematico. È un compromesso tra la tempestività degli eventi e l'efficienza energetica: la posizione è letta di continuo mentre l'app è aperta. La letteratura propone intervalli di rilevamento variabili {cite:nakagawa_variable_2013}, una tattica di riduzione della domanda che resta uno sviluppo futuro.
+
+Il caso di Vico Ciacianella mostra il compromesso del raggio unico: 50 m tollerano l'errore del GPS nelle vie normali, ma in un vicolo così stretto bastano per timbrarlo dalla strada accanto. Il modello dei dati prevede già un raggio per ogni luogo (`geofence.radiusMeters`), quindi un'area più stretta per i vicoli è una modifica dei contenuti, non dell'architettura; resta da bilanciare con il filtro di accuratezza, perché proprio lì il GPS è meno preciso (Capitolo {ref:ch:conclusions}).
 
 ## Beta pubblica {#sec:val-beta}
 
-Dal 23 novembre al 30 dicembre 2026 ArtDex è aperta al pubblico su <https://game.artdexapp.tech>. La beta è la parte della validazione che nessun test può sostituire: giocatori che il gruppo non conosce, telefoni e reti reali, la città vera. È anche, nel vocabolario del corso, la valutazione della **qualità in uso** (ISO/IEC 25019) e l'avvio del **monitoraggio in esercizio** {cite:iso_25019_2023,course_l03}.
+Dal 23 novembre al 30 dicembre 2026 ArtDex è aperta al pubblico su <https://game.artdexapp.tech>. La beta è la parte della validazione che nessun test può sostituire: giocatori che non hanno scritto il codice, telefoni e reti reali, la città vera. È anche, nel vocabolario del corso, la valutazione della **qualità in uso** (ISO/IEC 25019) e una prima forma di **monitoraggio in esercizio**, limitata a misure aggregate lette a fine beta {cite:iso_25019_2023,course_l03}. ISO/IEC 25019 distingue tre caratteristiche: *beneficialness* (usabilità, accessibilità, idoneità), *freedom from risk* e *acceptability* (esperienza, fiducia, conformità). La beta tocca soprattutto la prima e la terza: l'adozione e il gioco prolungato, e la fiducia nel timbro che il questionario chiede.
 
 **Organizzazione.** I partecipanti arrivano tramite una locandina con QR code (`docs/beta/locandina/`) e il passaparola. La registrazione richiede di avere almeno 14 anni e di accettare l'informativa, che indica anche la data di cancellazione dei dati della beta. I problemi si segnalano dal profilo («Segnala un problema»), con un questionario finale anonimo o con un messaggio; ogni segnalazione diventa una issue GitHub con un modulo dedicato (bug bloccante, bug, estetico, opinione) da cui vengono rimossi email, nomi e coordinate. Una correzione approvata è in produzione entro una decina di minuti, grazie al rilascio di tipo pull.
 
 **Misure.** Le misure sono solo aggregate e si ottengono con un account di sola lettura sul database (`docs/beta/metriche.sql`): partecipanti e registrazioni per settimana, giocatori attivi e ritorni in giorni diversi, timbri per luogo, distribuzione dei luoghi timbrati per giocatore, **quota di azioni arrivate al server più di due minuti dopo essere state compiute** (cioè giocate offline, misurate dalla differenza tra la data del dispositivo e quella di ricezione), ritardo al 90° percentile, risposte ai quiz per domanda, attività per giorno e ora. Il questionario anonimo (`docs/beta/questionario.it.md`) misura la comprensione del gioco, la percezione di timbro, posizione e funzionamento offline, l'apprendimento percepito, l'effetto della classifica e l'usabilità con la System Usability Scale.
 
-<div class="todo" markdown="1">
-**Da completare il 30–31 dicembre**, alla chiusura della beta, con i numeri di `metriche.sql` e del questionario. Tabella da riempire:
+**Risultati.** Alla chiusura della beta gli account registrati sono 10. Quattro iscritti hanno giocato con continuità, timbrando luoghi e rispondendo ai quiz; gli altri sei hanno aperto l'app ed esplorato la mappa senza timbrare nessun luogo. Il dato si legge direttamente dalla classifica globale (Tabella {ref:tab:beta}): il primo timbro di ogni luogo vale 100 punti, quindi un giocatore a 0 punti non ha timbrato nulla. Il quarto attivo è l'account con cui un membro del gruppo ha registrato il video dimostrativo durante la beta: i giocatori attivi esterni al gruppo sono tre.
 
-| Misura | Valore |
-|---|---|
-| Account registrati (di cui con Google) | – |
-| Giocatori attivi (almeno un timbro); tornati almeno un altro giorno | – |
-| Timbri totali; luoghi timbrati per giocatore (mediana) | – |
-| Azioni registrate; quota arrivata > 2 min dopo (offline); ritardo p90 e massimo | – |
-| Risposte ai quiz; quota di risposte giuste | – |
-| Segnalazioni ricevute: bloccanti, bug, estetiche, opinioni | – |
-| Questionari compilati; punteggio SUS medio | – |
-| Rifiuti del server per motivo (se disponibili dai log) | – |
+<figure class="table" id="tab:beta" markdown="1">
+<figcaption>Classifica globale alla chiusura della beta pubblica (dicembre 2026). Punteggio: 100 punti per il primo timbro di un luogo, 50 per la prima risposta corretta a ogni domanda (ADR 0010). Con dieci domande per luogo, un luogo vale al più 600 punti: da qui il numero minimo di luoghi timbrati.</figcaption>
 
-Commentare in due o tre paragrafi: (1) la quota di azioni offline e il fatto che nessuna sia andata persa o duplicata, che è la prova sul campo di QS1 e QS2; (2) i luoghi in cui il timbro non scattava o la posizione era incerta (QS3); (3) cosa dicono SUS e commenti sull'interfaccia. Se un numero non è disponibile, scriverlo. Non estrapolare: la beta è piccola e il campione non è rappresentativo.
-</div>
+| Posizione | Punti | Lettura |
+|---|---|---|
+| 1 | 4.500 | Almeno 8 luoghi; almeno 44 risposte corrette a domande diverse, perché i timbri dei 23 luoghi valgono al più 2.300 punti |
+| 2 | 2.400 | Almeno 4 luoghi |
+| 3 | 1.100 | Almeno 2 luoghi |
+| 4 | 350 | 2 luoghi e 3 risposte corrette: l'account del video dimostrativo, di un membro del gruppo |
+| 5–10 | 0 | Nessun timbro: app e mappa esplorate senza giocare sul posto |
+| **Totale** | **8.350** | 4 giocatori attivi su 10 iscritti |
+
+</figure>
+
+Tre osservazioni, che con un campione di dieci persone sono indicazioni e non misure.
+
+**Il sistema ha retto l'esercizio reale.** Per cinque settimane il gioco è rimasto disponibile su Internet, con giocatori su telefoni e reti che il gruppo non controllava, e con rilasci in produzione durante la beta. Ogni punto della Tabella {ref:tab:beta} è un fatto registrato sul telefono di un giocatore, inviato dall'outbox e accettato da `reconcile`: la catena del secondo driver ha funzionato con utenti reali, anche se la beta non permette di dire quante di queste azioni siano state compiute offline.
+
+**Il quiz premia chi gioca a lungo.** Il primo classificato ha risposto correttamente ad almeno 44 domande diverse. Le domande si sbloccano due per luogo a settimana e solo sul posto, quindi un risultato simile richiede quasi tutti i luoghi in una settimana oppure ritorni sugli stessi luoghi in settimane diverse: in entrambi i casi è il gioco prolungato che la classifica settimanale vuole premiare (ADR 0010).
+
+**Sei iscritti su dieci non hanno timbrato.** Il timbro richiede di trovarsi nell'area del luogo, a Lucera. Una spiegazione plausibile, non verificata, è che questi iscritti abbiano provato l'app da lontano, dopo averla ricevuta con il passaparola. Per un gioco basato sulla posizione la conversione da iscritto a giocatore dipende dalla presenza fisica più che dall'interfaccia, e un'esperienza parziale per chi è lontano (storie e mappa consultabili, quiz solo sul posto) è un possibile sviluppo.
+
+**Cosa la beta non misura.** Con quattro giocatori attivi la quota di azioni arrivate offline, il ritardo di sincronizzazione e il punteggio SUS del questionario non avrebbero valore statistico, e non li riportiamo come risultati. Le proprietà offline (QS1, QS2) restano dimostrate dai test, dalle verifiche in Chrome e dalla prova sul campo della Sezione {ref:sec:val-field}, non dai numeri della beta.
 
 ## Revisione prima della consegna {#sec:val-review}
 
@@ -115,7 +130,7 @@ Prima della consegna il repository è stato rivisto da capo, con una revisione d
 | Refusi nei nomi di due luoghi visti dai giocatori | Minore | **Corretti** (gli id, salvati nei fatti, non cambiano) |
 | Documenti non allineati: ADR ancora «proposti», brief con decisioni già prese, affermazione su PostGIS mai realizzata, file inutilizzati | Minore | **Corretti**; emendamento all'ADR 0002 |
 | I fatti con una versione delle regole precedente sarebbero rinviati per sempre | Latente | **Documentato**: con `RULES_VERSION` = 1 non si manifesta; serve una derivazione per versione prima di cambiare le regole (Capitolo {ref:ch:conclusions}) |
-| `canStamp` e la scelta del luogo più vicino sono calcolati nell'hook `useGame`; un movimento da tastiera attivo solo in sviluppo aggira la porta della posizione | Debito | **Documentato**: da spostare in `game-core` e da riscrivere come adattatore `LocationProvider` |
+| `canStamp` e la scelta del luogo più vicino sono calcolati nell'hook `useGame`; un movimento da tastiera attivo solo in sviluppo aggira la porta della posizione | Erosione (debito) | **Documentato**: da spostare in `game-core` e da riscrivere come adattatore `LocationProvider` |
 | `update-profile` verifica la password con il limite generale di richieste | Da valutare | **Non cambiato durante la beta**: la stessa rotta salva tutorial e avatar e un limite stretto bloccherebbe una classe; da separare in una rotta dedicata |
 | L'ADR 0008 cita una Content Security Policy non ancora configurata | Minore | **Documentato** come lavoro futuro (serve consentire Google Identity e i worker di MapLibre) |
 
@@ -130,21 +145,23 @@ La prima segnalazione è la più istruttiva. Era un difetto di concorrenza intro
 
 | Scenario | Evidenza | Esito |
 |---|---|---|
-| QS1 Disponibilità offline | Test di outbox e ripristino; mappa e app da cache in Chrome; prove in modalità aereo previste sul campo; quota di azioni offline nella beta | Soddisfatto in laboratorio; sul campo da confermare con i dati della beta |
+| QS1 Disponibilità offline | Test di outbox e ripristino; mappa e app da cache in Chrome; prove in modalità aereo sul campo con Android e iPhone; beta in esercizio per cinque settimane | Soddisfatto in laboratorio e osservato sul campo; non misurato su un campione ampio |
 | QS2 Integrità sotto ritrasmissioni | Test con risposte perse e duplicati; `ON CONFLICT DO NOTHING` | Soddisfatto (test) |
-| QS3 Correttezza del geofence | Test di isteresi, primo fix, accuratezza, cerchi sovrapposti; centri verificati sul posto | Soddisfatto nei test; soglie da tarare con i dati sul campo |
-| QS4 Arbitraggio tra dispositivi | Test di concorrenza; verifica con due telefoni in Chrome; correzione dello stallo del pool | Soddisfatto dopo la correzione |
-| QS5 Sostituibilità | Confine verificato da compilatore e lint; nucleo testato senza browser | Soddisfatto come proprietà strutturale; non provato con un guscio nativo reale |
+| QS3 Correttezza del geofence | Test di isteresi, primo fix, accuratezza, cerchi sovrapposti; centri verificati sul posto; prova sul campo | Soddisfatto, con un'eccezione: Vico Ciacianella si timbra dalle vie vicine |
+| QS4 Arbitraggio tra dispositivi | Test di concorrenza; verifica con due telefoni in Chrome e sul campo; correzione dello stallo del pool | Soddisfatto dopo la correzione |
+| QS5 Adattabilità | Confine verificato da compilatore e lint; nucleo testato senza browser | Soddisfatto come proprietà strutturale; non provato con un guscio nativo reale |
 | QS6 Riservatezza della posizione | I fatti non hanno coordinate; schema del database senza colonne di posizione; tile della mappa serviti dal nostro server | Soddisfatto per costruzione |
 | QS7 Capacità | Test di carico: classe di 30 su un indirizzo con 0 rifiuti e p95 21 ms | Soddisfatto sul budget di produzione |
 | QS8 Rilasciabilità e ripristino | Rilascio pull e rollback per tag in uso da novembre; backup notturni su Blob | Rilascio soddisfatto; ripristino dal backup scritto ma non provato |
 
 </figure>
 
+Due requisiti non hanno uno scenario e lo dichiariamo. L'onestà dell'interfaccia (RNF6: in attesa, confermato, rifiutato) è stata verificata nelle prove in Chrome e sul campo, ma senza una misura. La conformità a WCAG 2.2 AA (RNF8) è un obiettivo di progetto non misurato con uno strumento o un audit di accessibilità.
+
 ## Minacce alla validità {#sec:val-threats}
 
 - **Test e realtà.** I test del nucleo provano la correttezza delle regole con adattatori finti; non provano il comportamento di un GPS reale, che è stato osservato sul campo ma non misurato in modo sistematico.
-- **Campione della beta.** I partecipanti sono pochi e reclutati attorno al gruppo: i numeri descrivono questa beta, non un pubblico. Il questionario è anonimo e volontario, quindi risponde chi è più motivato.
+- **Campione della beta.** Dieci iscritti, quattro dei quali attivi, arrivati con la locandina e il passaparola attorno al gruppo: i numeri descrivono questa beta, non un pubblico, e la classifica è dominata dal primo giocatore (54 % dei punti). Il questionario è anonimo e volontario, quindi risponde chi è più motivato.
 - **Nessun confronto.** Non abbiamo costruito un'architettura alternativa (per esempio con un CRDT o sempre online) da confrontare: i benefici dell'esagonale e della classificazione delle operazioni sono argomentati e verificati come proprietà, non misurati rispetto a un riferimento.
 - **Autori e revisori.** Chi ha scritto il codice ha anche scritto molti dei test; la revisione incrociata tra agenti e persone attenua il problema ma non lo elimina, come mostra il difetto trovato solo nella revisione finale.
 - **Apprendimento.** Il questionario chiede l'apprendimento *percepito*; non c'è un pre-test né un gruppo di controllo, coerentemente con la lacuna G2 della rassegna, che il progetto non pretende di colmare.

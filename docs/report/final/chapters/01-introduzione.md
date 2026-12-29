@@ -18,7 +18,7 @@ Il corso valuta l'architettura e la sua giustificazione più del numero di funzi
 - **O1. Giocabilità senza rete.** Timbrare un luogo, leggerne la storia e rispondere al quiz devono funzionare offline, con la mappa e le foto già sul telefono, senza perdere né duplicare nulla al ritorno della rete.
 - **O2. Eventi di geofence affidabili con un GPS rumoroso.** Un ingresso nel cerchio di un luogo deve produrre un solo evento, una posizione imprecisa non deve sbloccare nulla e due luoghi vicini non devono confondersi.
 - **O3. Un server arbitro, non un contatore.** Le regole che devono valere tra dispositivi (una domanda a settimana, un timbro per luogo, la classifica) le decide il server, con le stesse funzioni che il client usa per mostrare subito uno stato provvisorio.
-- **O4. Un nucleo sostituibile.** Le regole di gioco non devono dipendere dalla PWA, perché un guscio nativo (Capacitor, React Native) potrebbe sostituirla; devono essere verificabili senza browser né GPS.
+- **O4. Un nucleo indipendente dalla piattaforma.** Le regole di gioco non devono dipendere dalla PWA, perché un guscio nativo (Capacitor, React Native) potrebbe sostituirla (in ISO/IEC 25010, *adaptability*); devono essere verificabili senza browser né GPS.
 - **O5. Privacy per progetto.** La posizione è un dato personale: non deve lasciare il dispositivo, né comparire in un log.
 - **O6. Un sistema vero, in esercizio.** Docker e Git sono obbligatori nel corso; abbiamo voluto anche portare il gioco su Internet, con HTTPS, backup e una beta con giocatori reali, per verificare le scelte fuori dal laboratorio.
 

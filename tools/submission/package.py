@@ -4,7 +4,7 @@
   python tools/submission/package.py --group 7 --video path/to/demo-artdex.mp4
 
 The zip is named [GroupNumber]_Final-Submission_[SpokespersonLastName]_[PlatformName].zip
-(here <group>_Final-Submission_Grasso_ArtDex.zip) and contains:
+(here <group>_Final-Submission_Piras_ArtDex.zip) and contains:
 
   1_Relazione-finale_ArtDex.pdf        docs/report/final/relazione-finale.pdf
   2_Presentazione_ArtDex.pptx          docs/presentation/presentazione-finale.pptx
@@ -33,7 +33,7 @@ REPORT_HTML = ROOT / "docs/report/final/relazione-finale.html"
 DECK = ROOT / "docs/presentation/presentazione-finale.pptx"
 REPO_URL = "https://github.com/GRSDom/SAPD-Project"
 APP_URL = "https://game.artdexapp.tech"
-SPOKESPERSON = "Grasso"
+SPOKESPERSON = "Piras"
 PLATFORM = "ArtDex"
 
 

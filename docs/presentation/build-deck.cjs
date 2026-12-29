@@ -34,7 +34,7 @@ const WHITE = "FFFFFF";
 
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE"; // 13.333 x 7.5 in
-pres.author = "Domenico Grasso, Samuel Piras";
+pres.author = "Samuel Piras, Domenico Grasso";
 pres.title = "ArtDex – Presentazione finale";
 pres.subject = "Software Architecture and Design Patterns, Proposta 3";
 pres.theme = { headFontFace: "Cambria", bodyFontFace: "Calibri" };
@@ -75,7 +75,7 @@ pres.defineSlideMaster({
   objects: [
     {
       placeholder: {
-        options: { name: "title", type: "title", x: 0.7, y: 1.6, w: 7.0, h: 1.2, fontSize: 54, bold: true, color: WHITE, margin: 0, valign: "middle", align: "left" },
+        options: { name: "title", type: "title", x: 0.7, y: 2.4, w: 7.0, h: 1.2, fontSize: 54, bold: true, color: WHITE, margin: 0, valign: "middle", align: "left" },
         text: "",
       },
     },
@@ -142,7 +142,7 @@ pres.addSection({ title: "Apertura" });
   text(
     s,
     [
-      { text: `Gruppo ${GROUP} · Domenico Grasso (portavoce) · Samuel Piras`, options: { bold: true, breakLine: true } },
+      { text: `Gruppo ${GROUP} · Samuel Piras (portavoce) · Domenico Grasso`, options: { bold: true, breakLine: true } },
       { text: "Software Architecture and Design Patterns · Proposta 3 · A.A. 2026/27", options: { breakLine: true } },
       { text: "Politecnico di Bari · Prof.ssa Marina Mongiello" },
     ],
@@ -198,7 +198,7 @@ pres.addSection({ title: "Requisiti e metodo" });
     ["QS2", "Integrità sotto ritrasmissioni", "Punti identici dopo N ritrasmissioni; 0 doppioni", "A, A"],
     ["QS3", "Correttezza del geofence", "0 ingressi ripetuti entro 15 m; 0 timbri con errore > 35 m", "A, A"],
     ["QS4", "Arbitraggio tra dispositivi", "1 sola risposta contata; nessuno stallo sotto concorrenza", "A, A"],
-    ["QS5", "Sostituibilità della piattaforma", "Con un guscio nativo, 0 moduli di game-core modificati", "A, M"],
+    ["QS5", "Adattabilità della piattaforma", "Con un guscio nativo, 0 moduli di game-core modificati", "A, M"],
     ["QS6", "Riservatezza della posizione", "0 coordinate in richieste, database e log", "A, M"],
     ["QS7", "Capacità", "Classe di 30 su un Wi-Fi: 0 rifiuti, sync p95 < 100 ms", "M, M"],
     ["QS8", "Rilascio e ripristino", "Rollback con un comando; perdita di dati ≤ 1 giorno", "M, B"],
@@ -216,11 +216,11 @@ pres.addSection({ title: "Requisiti e metodo" });
     text(s, name, { x: x + 0.2, y: y + 0.62, w: 2.5, h: 0.62, fontSize: 15, bold: true, color: INK });
     text(s, measure, { x: x + 0.2, y: y + 1.28, w: 2.5, h: 0.95, fontSize: 14, color: TEXT });
   });
-  caption(s, "Scenari in sei parti (fonte, stimolo, ambiente, artefatto, risposta, misura) nella relazione, Tabella 4.4. (I, D) = importanza e difficoltà, come nell'utility tree di ATAM.", 0.6, 6.6, 12.1);
+  caption(s, "Qualità di ISO/IEC 25010:2023 in scenari di sei parti (relazione, Tabella 4.4). (I, D) = importanza e difficoltà, come nell'utility tree di ATAM.", 0.6, 6.6, 12.1);
   s.addNotes(
     "[0:50] I requisiti non funzionali li abbiamo scritti come scenari di qualità in sei parti, come visto a lezione, con una misura verificabile; qui ne leggete solo la misura. " +
       "La priorità segue l'utility tree di ATAM: importanza e difficoltà. I quattro scenari ad alta importanza e alta difficoltà, in arancione, sono proprio i due driver: funzionare offline, non contare due volte un'azione ritrasmessa, non generare timbri falsi con un GPS rumoroso, arbitrare tra due telefoni dello stesso giocatore. " +
-      "Sostituibilità e privacy della posizione sono vincoli che il progetto si è dato fin dall'inizio. Ognuno di questi scenari torna nella validazione con la sua evidenza.",
+      "Adattabilità a un'altra piattaforma e privacy della posizione hanno importanza alta e difficoltà media. I requisiti sono classificati come prodotto, organizzativi, esterni e fisici, e ognuno è collegato a una caratteristica di ISO/IEC 25010:2023. Ognuno di questi scenari torna nella validazione con la sua evidenza.",
   );
 }
 
@@ -283,7 +283,7 @@ pres.addSection({ title: "Architettura" });
   s.addNotes(
     "[0:45] Questa è la vista a componenti e connettori, al livello dei container di C4. " +
       "Il telefono porta con sé regole, contenuti, mappa e stato: la PWA funziona da sola. Il server non è un oracolo da interrogare a ogni passo, ma un arbitro che riceve i fatti e li giudica con lo stesso codice delle regole. " +
-      "Nella tassonomia di Mehta i connettori sono chiamate di procedura remote su HTTPS, accesso ai dati, ed eventi dal browser. Notate cosa manca: le coordinate del giocatore non lasciano mai il telefono.",
+      "Nella tassonomia di Mehta i connettori sono chiamate di procedura remote su HTTPS, accesso ai dati, eventi dal browser e il collegamento con cui l'API importa il nucleo compilato. Il server è un componente, perché calcola e ha stato; il connettore arbitro è il lock per giocatore. Notate cosa manca: le coordinate del giocatore non lasciano mai il telefono.",
   );
 }
 
@@ -306,7 +306,7 @@ pres.addSection({ title: "Architettura" });
   const fh = figure(s, "hexagon.png", 5.5, 1.5, 7.25, 4.85, "Nucleo game-core con le sue porte, circondato dagli adattatori del browser, dei test e del server");
   caption(s, "Porte e adattatori: il nucleo non conosce la piattaforma. Relazione, Figura 4.2.", 5.6, 1.5 + fh.h + 0.1, 7.1);
   s.addNotes(
-    "[0:50] Il requisito di sostituibilità ci ha portato all'architettura esagonale, porte e adattatori. Tutte le regole stanno in game-core, TypeScript puro, che parla con l'esterno solo tramite sei porte. " +
+    "[0:50] Il requisito di adattabilità a un'altra piattaforma ci ha portato all'architettura esagonale, porte e adattatori. Tutte le regole stanno in game-core, TypeScript puro, che parla con l'esterno solo tramite sei porte. " +
       "Il browser fornisce gli adattatori reali; i test quelli finti, con un GPS simulato e un orologio fisso, così ogni regola è deterministica. " +
       "Il punto importante è che il confine non è una raccomandazione: è verificato a ogni pull request dal compilatore e da ESLint. E lo stesso nucleo, compilato, gira nel server: client e server non possono dare risultati diversi.",
   );
@@ -389,7 +389,7 @@ pres.addSection({ title: "Architettura" });
       text(s, d, { x: x + 0.3, y: y + 0.38, w: 5.3, h: 0.65, fontSize: 14 });
     });
   });
-  caption(s, "Missioni e sfide sono progettate ma non realizzate: la classificazione indica già come aggiungerle. Relazione, Tabella 4.7.", 0.6, 6.55, 12.1);
+  caption(s, "Missioni e sfide sono progettate ma non realizzate: la classificazione indica già come aggiungerle. Relazione, Tabella 4.8.", 0.6, 6.55, 12.1);
   s.addNotes(
     "[0:45] Offline-first significa scegliere la disponibilità durante una partizione, ma non per tutto. Seguendo la distinzione tra operazioni Weak e Strong, classifichiamo ogni operazione. " +
       "Timbrare è unibile: due timbri dello stesso luogo da due telefoni sono lo stesso fatto. Rispondere è unibile con un arbitro: vince la prima risposta che il server riceve, e l'altra viene rifiutata con un motivo che il giocatore vede. " +
@@ -402,9 +402,9 @@ pres.addSection({ title: "Implementazione" });
 {
   const s = content("Implementazione", "Pattern su tre livelli");
   const cols = [
-    ["Stili architetturali", INK, ["Porte e adattatori (esagonale)", "Client–server a strati", "Offline-first / local-first", "Proxy inverso"]],
-    ["Pattern architetturali", ACC, ["Stato derivato dai fatti", "Transactional Outbox", "Idempotent Receiver", "Server arbitro, Weak / Strong", "Shared kernel", "Cache con single flight", "Pull-based deployment"]],
-    ["Design pattern", INK, ["Adapter", "Strategy", "Observer", "Macchina a stati", "Facade", "Specification", "Dependency Injection"]],
+    ["Stili architetturali", INK, ["Porte e adattatori (esagonale)", "Client–server", "A strati (API NestJS)", "Offline-first / local-first"]],
+    ["Pattern architetturali", ACC, ["Stato derivato dai fatti", "Transactional Outbox", "Idempotent Receiver", "Server arbitro, Weak / Strong", "Shared kernel", "Pull-based deployment"]],
+    ["Design pattern", INK, ["Adapter", "Strategy", "Observer", "Facade", "Specification", "Repository", "Dependency Injection"]],
   ];
   cols.forEach(([head, color, items], ci) => {
     const x = 0.6 + ci * 4.1;
@@ -415,11 +415,11 @@ pres.addSection({ title: "Implementazione" });
       text(s, it, { x: x + 0.2, y, w: 3.5, h: 0.5, fontSize: 15, color: TEXT, valign: "middle" });
     });
   });
-  caption(s, "Ogni pattern con livello, punto del codice e qualità servita: relazione, Tabella 5.2.", 0.6, 6.6, 12.1);
+  caption(s, "Il livello segue la regola del corso: è architetturale ciò che è costoso da invertire e tocca molte parti. Relazione, Tabella 5.1.", 0.6, 6.6, 12.1);
   s.addNotes(
-    "[0:40] Nominiamo i pattern al loro livello di astrazione, come chiede il corso. Gli stili: esagonale, client–server, offline-first. " +
+    "[0:40] Nominiamo i pattern al loro livello di astrazione, come chiede il corso, con la sua regola pratica: è architetturale una decisione costosa da invertire che tocca molte parti. Outbox e ricevente idempotente cambiano il protocollo tra client e server, quindi sono architetturali; la Strategy di placeHere sta in una funzione, quindi è un design pattern. Gli stili: esagonale, client–server, a strati nel server, offline-first. " +
       "I pattern dei sistemi distribuiti sono il cuore del secondo driver: outbox, ricevente idempotente, server arbitro, shared kernel. " +
-      "E i design pattern classici dove servono: Adapter per ogni porta, Strategy per la scelta tra cerchi sovrapposti, Observer per gli eventi di posizione, Specification per le regole come «puoi rispondere a questa domanda», usata identica da interfaccia e server. La relazione li cataloga con il punto del codice e la qualità che servono.",
+      "E i design pattern classici dove servono: Adapter per ogni porta, Strategy per la scelta tra cerchi sovrapposti, Observer per gli eventi di posizione, Specification per le regole come «puoi rispondere a questa domanda», usata identica da interfaccia e server, Repository per i fatti con due adattatori, PostgreSQL e memoria. La relazione li cataloga con il punto del codice e la qualità che servono.",
   );
 }
 
@@ -482,7 +482,7 @@ pres.addSection({ title: "Validazione e conclusioni" });
     "[0:50] La validazione va dal test unitario alla città. 208 test automatici, molti con iniezione di guasti: un server finto che perde le risposte, due risposte simultanee. Il test di carico sul budget della VM ci ha fatto cambiare due decisioni, il limite di richieste per indirizzo e la cache della classifica: è il passo «valutare» del processo di qualità. " +
       "La storia più istruttiva: una revisione indipendente prima della consegna ha trovato uno stallo del pool di connessioni, introdotto proprio da una correzione di concorrenza. Nessun test lo vedeva, perché nessun test generava abbastanza concorrenza. " +
       (BETA
-        ? "Infine la beta: commentare i numeri a schermo, in particolare la quota di azioni giocate offline e il fatto che nessuna sia andata persa o duplicata."
+        ? BETA.notes || "Infine la beta: commentare i numeri a schermo."
         : "Infine la beta pubblica, la qualità in uso: chiude il 30 dicembre e i suoi numeri aggregati entrano nella relazione."),
   );
 }
@@ -491,7 +491,7 @@ pres.addSection({ title: "Validazione e conclusioni" });
 {
   const s = content("Validazione e conclusioni", "Lezioni apprese e sviluppi futuri");
   const lessons = [
-    ["Il confine ha retto", "42 emendamenti, nessuna modifica al confine esagonale: i cambiamenti sono rimasti negli adattatori."],
+    ["Il confine ha retto, quasi", "42 emendamenti senza cambiare forma al nucleo; due regole finite nell'hook useGame sono l'erosione da chiudere."],
     ["L'erosione nasce senza contesto", "Una PR scritta da un'AI senza le regole del repo ha triplicato una regola: le regole che contano diventano controlli automatici."],
     ["La concorrenza va provata", "I difetti di concorrenza sfuggono ai test che non la generano: la revisione dei lock è un passo di validazione."],
   ];
@@ -510,6 +510,7 @@ pres.addSection({ title: "Validazione e conclusioni" });
     "Versioni delle regole e attraversamenti tra due fix",
     "Editor dei contenuti, per portare il gioco in altre città",
     "Content Security Policy, monitoraggio, prova del ripristino",
+    "Safety: un avviso a guardare la strada mentre si gioca",
   ];
   text(
     s,
@@ -517,17 +518,16 @@ pres.addSection({ title: "Validazione e conclusioni" });
     { x: 7.5, y: 2.3, w: 5.0, h: 4.25, fontSize: 16, paraSpaceAfter: 10 },
   );
   s.addNotes(
-    "[0:35] Tre lezioni. Il confine esagonale ha retto a 42 emendamenti: la demo con percorso simulato è sparita, sono arrivati gli account, la classifica è cambiata, e il nucleo non ha mai dovuto cambiare forma. " +
+    "[0:35] Tre lezioni. Il confine esagonale ha retto a 42 emendamenti: la demo con percorso simulato è sparita, sono arrivati gli account, la classifica è cambiata, e il nucleo non ha mai dovuto cambiare forma. Non è perfetto: la regola del timbro e la scelta del luogo vicino sono finite nell'hook dell'interfaccia, ed è il primo debito da chiudere, con una fitness function nella direzione opposta. " +
       "Una pull request scritta con un'AI che non conosceva il repository ha messo la stessa regola in tre posti con tre risultati diversi: la cura è stata strutturale, regole come controlli automatici, fitness function. E la concorrenza va provata con la concorrenza. " +
-      "Il passo successivo più naturale è un guscio nativo, che sarebbe la verifica sperimentale della sostituibilità; poi squadre e missioni, già classificate.",
+      "Il passo successivo più naturale è un guscio nativo, che sarebbe la verifica sperimentale dell'adattabilità; poi squadre e missioni, già classificate.",
   );
 }
 
 // ---------- 14. Closing ----------
 {
   const s = pres.addSlide({ masterName: "CLOSING", sectionTitle: "Validazione e conclusioni" });
-  s.addText("Grazie", { placeholder: "title" });
-  text(s, "Domande?", { x: 0.7, y: 2.85, w: 6.0, h: 0.6, fontSize: 26, italic: true, color: ACC_LIGHT });
+  s.addText("Grazie!", { placeholder: "title" });
   text(
     s,
     [
@@ -539,7 +539,7 @@ pres.addSection({ title: "Validazione e conclusioni" });
     ],
     { x: 0.7, y: 4.2, w: 6.5, h: 2.0, fontSize: 20, color: WHITE },
   );
-  logoTile(s, 0.7, 0.3);
+  logoTile(s, 0.7, 0.6);
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 8.9, y: 1.5, w: 3.6, h: 3.6, rectRadius: 0.12, fill: { color: WHITE }, line: { type: "none" }, objectName: "qr card" });
   s.addImage({ path: IMG("qr.png"), x: 9.2, y: 1.8, w: 3.0, h: 3.0, altText: "QR code per game.artdexapp.tech" });
   text(s, "Inquadra per giocare a Lucera", { x: 8.9, y: 5.3, w: 3.6, h: 0.4, fontSize: 15, color: "D9DDF0", align: "center" });
