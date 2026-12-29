@@ -90,7 +90,7 @@ Dal 23 novembre al 30 dicembre 2026 ArtDex è aperta al pubblico su <https://gam
 
 **Misure.** Le misure sono solo aggregate e si ottengono con un account di sola lettura sul database (`docs/beta/metriche.sql`): partecipanti e registrazioni per settimana, giocatori attivi e ritorni in giorni diversi, timbri per luogo, distribuzione dei luoghi timbrati per giocatore, **quota di azioni arrivate al server più di due minuti dopo essere state compiute** (cioè giocate offline, misurate dalla differenza tra la data del dispositivo e quella di ricezione), ritardo al 90° percentile, risposte ai quiz per domanda, attività per giorno e ora. Il questionario anonimo (`docs/beta/questionario.it.md`) misura la comprensione del gioco, la percezione di timbro, posizione e funzionamento offline, l'apprendimento percepito, l'effetto della classifica e l'usabilità con la System Usability Scale.
 
-**Risultati.** Alla chiusura della beta gli account registrati sono 10. Quattro iscritti hanno giocato con continuità, timbrando luoghi e rispondendo ai quiz; gli altri sei hanno aperto l'app ed esplorato la mappa senza timbrare nessun luogo. Il dato si legge direttamente dalla classifica globale (Tabella {ref:tab:beta}): il primo timbro di ogni luogo vale 100 punti, quindi un giocatore a 0 punti non ha timbrato nulla.
+**Risultati.** Alla chiusura della beta gli account registrati sono 10. Quattro iscritti hanno giocato con continuità, timbrando luoghi e rispondendo ai quiz; gli altri sei hanno aperto l'app ed esplorato la mappa senza timbrare nessun luogo. Il dato si legge direttamente dalla classifica globale (Tabella {ref:tab:beta}): il primo timbro di ogni luogo vale 100 punti, quindi un giocatore a 0 punti non ha timbrato nulla. Il quarto attivo è l'account con cui un membro del gruppo ha registrato il video dimostrativo durante la beta: i giocatori attivi esterni al gruppo sono tre.
 
 <figure class="table" id="tab:beta" markdown="1">
 <figcaption>Classifica globale alla chiusura della beta pubblica (dicembre 2026). Punteggio: 100 punti per il primo timbro di un luogo, 50 per la prima risposta corretta a ogni domanda (ADR 0010). Con dieci domande per luogo, un luogo vale al più 600 punti: da qui il numero minimo di luoghi timbrati.</figcaption>
@@ -100,7 +100,7 @@ Dal 23 novembre al 30 dicembre 2026 ArtDex è aperta al pubblico su <https://gam
 | 1 | 4.500 | Almeno 8 luoghi; almeno 44 risposte corrette a domande diverse, perché i timbri dei 23 luoghi valgono al più 2.300 punti |
 | 2 | 2.400 | Almeno 4 luoghi |
 | 3 | 1.100 | Almeno 2 luoghi |
-| 4 | 350 | Almeno 1 luogo |
+| 4 | 350 | 2 luoghi e 3 risposte corrette: l'account del video dimostrativo, di un membro del gruppo |
 | 5–10 | 0 | Nessun timbro: app e mappa esplorate senza giocare sul posto |
 | **Totale** | **8.350** | 4 giocatori attivi su 10 iscritti |
 

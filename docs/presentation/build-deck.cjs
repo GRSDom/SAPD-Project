@@ -34,7 +34,7 @@ const WHITE = "FFFFFF";
 
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE"; // 13.333 x 7.5 in
-pres.author = "Domenico Grasso, Samuel Piras";
+pres.author = "Samuel Piras, Domenico Grasso";
 pres.title = "ArtDex – Presentazione finale";
 pres.subject = "Software Architecture and Design Patterns, Proposta 3";
 pres.theme = { headFontFace: "Cambria", bodyFontFace: "Calibri" };
@@ -75,7 +75,7 @@ pres.defineSlideMaster({
   objects: [
     {
       placeholder: {
-        options: { name: "title", type: "title", x: 0.7, y: 1.6, w: 7.0, h: 1.2, fontSize: 54, bold: true, color: WHITE, margin: 0, valign: "middle", align: "left" },
+        options: { name: "title", type: "title", x: 0.7, y: 2.4, w: 7.0, h: 1.2, fontSize: 54, bold: true, color: WHITE, margin: 0, valign: "middle", align: "left" },
         text: "",
       },
     },
@@ -142,7 +142,7 @@ pres.addSection({ title: "Apertura" });
   text(
     s,
     [
-      { text: `Gruppo ${GROUP} · Domenico Grasso (portavoce) · Samuel Piras`, options: { bold: true, breakLine: true } },
+      { text: `Gruppo ${GROUP} · Samuel Piras (portavoce) · Domenico Grasso`, options: { bold: true, breakLine: true } },
       { text: "Software Architecture and Design Patterns · Proposta 3 · A.A. 2026/27", options: { breakLine: true } },
       { text: "Politecnico di Bari · Prof.ssa Marina Mongiello" },
     ],
@@ -527,8 +527,7 @@ pres.addSection({ title: "Validazione e conclusioni" });
 // ---------- 14. Closing ----------
 {
   const s = pres.addSlide({ masterName: "CLOSING", sectionTitle: "Validazione e conclusioni" });
-  s.addText("Grazie", { placeholder: "title" });
-  text(s, "Domande?", { x: 0.7, y: 2.85, w: 6.0, h: 0.6, fontSize: 26, italic: true, color: ACC_LIGHT });
+  s.addText("Grazie!", { placeholder: "title" });
   text(
     s,
     [
@@ -540,7 +539,7 @@ pres.addSection({ title: "Validazione e conclusioni" });
     ],
     { x: 0.7, y: 4.2, w: 6.5, h: 2.0, fontSize: 20, color: WHITE },
   );
-  logoTile(s, 0.7, 0.3);
+  logoTile(s, 0.7, 0.6);
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 8.9, y: 1.5, w: 3.6, h: 3.6, rectRadius: 0.12, fill: { color: WHITE }, line: { type: "none" }, objectName: "qr card" });
   s.addImage({ path: IMG("qr.png"), x: 9.2, y: 1.8, w: 3.0, h: 3.0, altText: "QR code per game.artdexapp.tech" });
   text(s, "Inquadra per giocare a Lucera", { x: 8.9, y: 5.3, w: 3.6, h: 0.4, fontSize: 15, color: "D9DDF0", align: "center" });
