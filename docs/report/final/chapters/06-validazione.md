@@ -72,9 +72,15 @@ Il test ha anche un limite che la revisione finale ha messo in luce: con tempi d
 
 Il 23 novembre 2026 il gruppo ha verificato sul posto i centri dei 23 cerchi, che erano partiti da OpenStreetMap e Wikidata e in alcuni casi differivano di decine di metri dalla posizione reale del monumento. La lista di controllo per la prova (`docs/beta/field-test.it.md`) copre, luogo per luogo, a che distanza scatta il timbro, se la posizione risulta incerta nelle vie strette, la correttezza di foto e quiz, e poi il gioco in modalità aereo (timbro, avvio a freddo, quiz offline), due telefoni sullo stesso account, il reset della password e la batteria consumata.
 
-<div class="todo" markdown="1">
-**Da completare dal gruppo.** Riportare qui i risultati della prova sul campo dalla lista compilata: telefoni e browser usati, distanza tipica a cui scatta il timbro, luoghi con posizione incerta, esito delle prove offline e con due telefoni, consumo di batteria per un'ora di gioco. Se la lista non è stata compilata per intero, dirlo e riportare solo ciò che è stato osservato.
-</div>
+**Risultati.** La prova è stata svolta con telefoni Android e iPhone, con Chrome e Safari. Gli esiti, osservati dal gruppo e non misurati con strumenti, sono questi.
+
+- **Timbro.** Il timbro si attiva in tutti i luoghi provati. L'unico luogo in cui la posizione risulta imprecisa è Vico Ciacianella, noto come uno dei vicoli più stretti d'Europa: tra muri così vicini il GPS perde precisione, e l'area di 50 m si estende alle vie vicine, tanto che si riesce a timbrare il vicolo anche senza vederlo.
+- **Aree sovrapposte.** Davanti alla cattedrale l'app propone la cattedrale e, dopo il timbro, il museo diocesano, senza ambiguità per il giocatore.
+- **Offline.** In modalità aereo il timbro resta in attesa di invio e viene confermato al ritorno della rete; l'app si riapre anche senza connessione.
+- **Due telefoni con lo stesso account.** Dopo un aggiornamento della pagina timbri e punti coincidono sui due dispositivi, come previsto dal ripristino dei progressi dal server (Sezione {ref:sec:impl-sync}).
+- **Batteria.** Il consumo è apparso contenuto, ma non è stato misurato in modo sistematico.
+
+Il caso di Vico Ciacianella mostra il compromesso del raggio unico: 50 m tollerano l'errore del GPS nelle vie normali, ma in un vicolo così stretto bastano per timbrarlo dalla strada accanto. Il modello dei dati prevede già un raggio per ogni luogo (`geofence.radiusMeters`), quindi un'area più stretta per i vicoli è una modifica dei contenuti, non dell'architettura; resta da bilanciare con il filtro di accuratezza, perché proprio lì il GPS è meno preciso (Capitolo {ref:ch:conclusions}).
 
 ## Beta pubblica {#sec:val-beta}
 
@@ -108,7 +114,7 @@ Tre osservazioni, che con un campione di dieci persone sono indicazioni e non mi
 
 **Sei iscritti su dieci non hanno timbrato.** Il timbro richiede di trovarsi nell'area del luogo, a Lucera. Una spiegazione plausibile, non verificata, è che questi iscritti abbiano provato l'app da lontano, dopo averla ricevuta con il passaparola. Per un gioco basato sulla posizione la conversione da iscritto a giocatore dipende dalla presenza fisica più che dall'interfaccia, e un'esperienza parziale per chi è lontano (storie e mappa consultabili, quiz solo sul posto) è un possibile sviluppo.
 
-**Cosa la beta non misura.** Con quattro giocatori attivi la quota di azioni arrivate offline, il ritardo di sincronizzazione e il punteggio SUS del questionario non avrebbero valore statistico, e non li riportiamo come risultati. Le proprietà offline (QS1, QS2) restano dimostrate dai test e dalle verifiche in Chrome, non dal campo.
+**Cosa la beta non misura.** Con quattro giocatori attivi la quota di azioni arrivate offline, il ritardo di sincronizzazione e il punteggio SUS del questionario non avrebbero valore statistico, e non li riportiamo come risultati. Le proprietà offline (QS1, QS2) restano dimostrate dai test, dalle verifiche in Chrome e dalla prova sul campo della Sezione {ref:sec:val-field}, non dai numeri della beta.
 
 ## Revisione prima della consegna {#sec:val-review}
 
@@ -139,10 +145,10 @@ La prima segnalazione è la più istruttiva. Era un difetto di concorrenza intro
 
 | Scenario | Evidenza | Esito |
 |---|---|---|
-| QS1 Disponibilità offline | Test di outbox e ripristino; mappa e app da cache in Chrome; prove in modalità aereo previste sul campo; beta in esercizio per cinque settimane | Soddisfatto in laboratorio; la beta, con 4 giocatori attivi, non basta per una misura sul campo |
+| QS1 Disponibilità offline | Test di outbox e ripristino; mappa e app da cache in Chrome; prove in modalità aereo sul campo con Android e iPhone; beta in esercizio per cinque settimane | Soddisfatto in laboratorio e osservato sul campo; non misurato su un campione ampio |
 | QS2 Integrità sotto ritrasmissioni | Test con risposte perse e duplicati; `ON CONFLICT DO NOTHING` | Soddisfatto (test) |
-| QS3 Correttezza del geofence | Test di isteresi, primo fix, accuratezza, cerchi sovrapposti; centri verificati sul posto | Soddisfatto nei test; soglie da tarare con i dati sul campo |
-| QS4 Arbitraggio tra dispositivi | Test di concorrenza; verifica con due telefoni in Chrome; correzione dello stallo del pool | Soddisfatto dopo la correzione |
+| QS3 Correttezza del geofence | Test di isteresi, primo fix, accuratezza, cerchi sovrapposti; centri verificati sul posto; prova sul campo | Soddisfatto, con un'eccezione: Vico Ciacianella si timbra dalle vie vicine |
+| QS4 Arbitraggio tra dispositivi | Test di concorrenza; verifica con due telefoni in Chrome e sul campo; correzione dello stallo del pool | Soddisfatto dopo la correzione |
 | QS5 Sostituibilità | Confine verificato da compilatore e lint; nucleo testato senza browser | Soddisfatto come proprietà strutturale; non provato con un guscio nativo reale |
 | QS6 Riservatezza della posizione | I fatti non hanno coordinate; schema del database senza colonne di posizione; tile della mappa serviti dal nostro server | Soddisfatto per costruzione |
 | QS7 Capacità | Test di carico: classe di 30 su un indirizzo con 0 rifiuti e p95 21 ms | Soddisfatto sul budget di produzione |

@@ -5,7 +5,7 @@
 ArtDex realizza il ciclo di gioco della proposta, cioè luogo raggiunto, timbro, storia, quiz e classifica, ed è in esercizio con giocatori reali. Rispetto agli obiettivi dell'introduzione:
 
 - **O1, gioco senza rete.** Raggiunto con un client che porta con sé regole, contenuti, mappa e stato, e registra le azioni come fatti in un outbox locale. Ritrasmissioni e duplicati sono innocui per costruzione, e i test con un server finto che perde le risposte lo verificano.
-- **O2, eventi di geofence affidabili.** Raggiunto con una macchina a stati per luogo, filtro di accuratezza, isteresi e una politica separata per i cerchi sovrapposti, verificati con test e con i centri controllati sul posto. Le soglie restano da tarare sui dati del campo.
+- **O2, eventi di geofence affidabili.** Raggiunto con una macchina a stati per luogo, filtro di accuratezza, isteresi e una politica separata per i cerchi sovrapposti, verificati con test, con i centri controllati sul posto e con una prova sul campo su Android e iPhone. L'eccezione è Vico Ciacianella, che si timbra dalle vie vicine.
 - **O3, un server arbitro.** Raggiunto con la stessa funzione `reconcile` su client e server, la classificazione delle operazioni in unibili e arbitrate e un lock per giocatore, ora su una sola connessione.
 - **O4, un nucleo sostituibile.** Raggiunto come proprietà strutturale verificata da compilatore e linter; non è stato provato con un guscio nativo.
 - **O5, privacy per progetto.** Raggiunto: le coordinate non lasciano il telefono, il server conserva solo fatti, la mappa non chiede nulla a server di terze parti.
@@ -40,7 +40,7 @@ Il contributo principale, rispetto allo stato dell'arte, è avere trattato in un
 1. **Squadre e missioni.** Le operazioni sono già classificate come *Strong* (Tabella {ref:tab:op-classes}): una missione si conclude al più una volta e una sfida esclusiva la vince la prima conclusione valida ricevuta dal server. Servono nuovi tipi di fatto, la loro regola in `reconcile` e una vista di squadra che non esponga chi ha visitato cosa e quando.
 2. **Guscio nativo.** Un'app Capacitor o React Native con adattatori per la posizione in background e il geofencing del sistema operativo, senza toccare `game-core`: è la verifica sperimentale di QS5.
 3. **Versioni delle regole.** Una derivazione per versione, in modo che un fatto registrato con le regole vecchie si giudichi con quelle, prima di cambiare `RULES_VERSION`.
-4. **Attraversamenti tra fix e soglie.** Controllare il segmento tra due fix consecutivi e tarare accuratezza e isteresi sui dati raccolti nella beta.
+4. **Attraversamenti tra fix e soglie.** Controllare il segmento tra due fix consecutivi; usare un raggio per luogo, già previsto dal modello dei dati, più stretto nei vicoli come Vico Ciacianella; tarare accuratezza e isteresi su misure raccolte sul campo.
 5. **Plausibilità degli spostamenti.** Rifiutare due timbri incompatibili con il tempo trascorso, usando solo le coordinate note dei luoghi e le date dei fatti, senza posizioni dei giocatori: è l'unico uso previsto di PostGIS.
 6. **Ruolo di editor.** Un'interfaccia per creare luoghi, storie e quiz, oggi versionati nel codice, che permetterebbe di estendere il gioco ad altre città.
 7. **Esercizio.** Content Security Policy, monitoraggio e allarmi, prova periodica del ripristino dal backup, migrazioni dello schema con uno strumento dedicato.
