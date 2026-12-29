@@ -482,7 +482,7 @@ pres.addSection({ title: "Validazione e conclusioni" });
     "[0:50] La validazione va dal test unitario alla città. 208 test automatici, molti con iniezione di guasti: un server finto che perde le risposte, due risposte simultanee. Il test di carico sul budget della VM ci ha fatto cambiare due decisioni, il limite di richieste per indirizzo e la cache della classifica: è il passo «valutare» del processo di qualità. " +
       "La storia più istruttiva: una revisione indipendente prima della consegna ha trovato uno stallo del pool di connessioni, introdotto proprio da una correzione di concorrenza. Nessun test lo vedeva, perché nessun test generava abbastanza concorrenza. " +
       (BETA
-        ? "Infine la beta: commentare i numeri a schermo, in particolare la quota di azioni giocate offline e il fatto che nessuna sia andata persa o duplicata."
+        ? BETA.notes || "Infine la beta: commentare i numeri a schermo."
         : "Infine la beta pubblica, la qualità in uso: chiude il 30 dicembre e i suoi numeri aggregati entrano nella relazione."),
   );
 }

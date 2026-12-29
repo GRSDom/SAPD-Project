@@ -30,6 +30,7 @@ Il contributo principale, rispetto allo stato dell'arte, è avere trattato in un
 - Squadre, sfide di squadra e missioni su più luoghi non sono realizzate (Sezione {ref:sec:intro-scope}).
 - Un attraversamento del cerchio avvenuto tra due fix non viene rilevato (lacuna G8 della rassegna). Con cerchi di 50 m e fix ogni pochi secondi a passo d'uomo è raro, ma è un limite dichiarato.
 - Una PWA non legge la posizione a schermo spento e non usa il geofencing del sistema operativo.
+- La beta ha avuto 10 iscritti e 4 giocatori attivi: abbastanza per mettere il sistema in esercizio con utenti reali, non per misurare sul campo il gioco offline, l'usabilità o l'apprendimento.
 - Le regole si fidano dell'orologio del dispositivo entro un margine (dieci minuti nel futuro, una settimana nel passato per le risposte); lo spoofing del GPS è fuori dal perimetro, come deciso all'inizio.
 - I fatti registrati con una versione delle regole precedente non sono ancora gestiti: finché le regole non cambiano il problema non si manifesta.
 - Il ripristino dal backup è documentato ma non provato; manca un monitoraggio con allarmi.

@@ -78,28 +78,37 @@ Il 23 novembre 2026 il gruppo ha verificato sul posto i centri dei 23 cerchi, ch
 
 ## Beta pubblica {#sec:val-beta}
 
-Dal 23 novembre al 30 dicembre 2026 ArtDex è aperta al pubblico su <https://game.artdexapp.tech>. La beta è la parte della validazione che nessun test può sostituire: giocatori che il gruppo non conosce, telefoni e reti reali, la città vera. È anche, nel vocabolario del corso, la valutazione della **qualità in uso** (ISO/IEC 25019) e l'avvio del **monitoraggio in esercizio** {cite:iso_25019_2023,course_l03}.
+Dal 23 novembre al 30 dicembre 2026 ArtDex è aperta al pubblico su <https://game.artdexapp.tech>. La beta è la parte della validazione che nessun test può sostituire: giocatori che non hanno scritto il codice, telefoni e reti reali, la città vera. È anche, nel vocabolario del corso, la valutazione della **qualità in uso** (ISO/IEC 25019) e l'avvio del **monitoraggio in esercizio** {cite:iso_25019_2023,course_l03}.
 
 **Organizzazione.** I partecipanti arrivano tramite una locandina con QR code (`docs/beta/locandina/`) e il passaparola. La registrazione richiede di avere almeno 14 anni e di accettare l'informativa, che indica anche la data di cancellazione dei dati della beta. I problemi si segnalano dal profilo («Segnala un problema»), con un questionario finale anonimo o con un messaggio; ogni segnalazione diventa una issue GitHub con un modulo dedicato (bug bloccante, bug, estetico, opinione) da cui vengono rimossi email, nomi e coordinate. Una correzione approvata è in produzione entro una decina di minuti, grazie al rilascio di tipo pull.
 
 **Misure.** Le misure sono solo aggregate e si ottengono con un account di sola lettura sul database (`docs/beta/metriche.sql`): partecipanti e registrazioni per settimana, giocatori attivi e ritorni in giorni diversi, timbri per luogo, distribuzione dei luoghi timbrati per giocatore, **quota di azioni arrivate al server più di due minuti dopo essere state compiute** (cioè giocate offline, misurate dalla differenza tra la data del dispositivo e quella di ricezione), ritardo al 90° percentile, risposte ai quiz per domanda, attività per giorno e ora. Il questionario anonimo (`docs/beta/questionario.it.md`) misura la comprensione del gioco, la percezione di timbro, posizione e funzionamento offline, l'apprendimento percepito, l'effetto della classifica e l'usabilità con la System Usability Scale.
 
-<div class="todo" markdown="1">
-**Da completare il 30–31 dicembre**, alla chiusura della beta, con i numeri di `metriche.sql` e del questionario. Tabella da riempire:
+**Risultati.** Alla chiusura della beta gli account registrati sono 10. Quattro iscritti hanno giocato con continuità, timbrando luoghi e rispondendo ai quiz; gli altri sei hanno aperto l'app ed esplorato la mappa senza timbrare nessun luogo. Il dato si legge direttamente dalla classifica globale (Tabella {ref:tab:beta}): il primo timbro di ogni luogo vale 100 punti, quindi un giocatore a 0 punti non ha timbrato nulla.
 
-| Misura | Valore |
-|---|---|
-| Account registrati (di cui con Google) | – |
-| Giocatori attivi (almeno un timbro); tornati almeno un altro giorno | – |
-| Timbri totali; luoghi timbrati per giocatore (mediana) | – |
-| Azioni registrate; quota arrivata > 2 min dopo (offline); ritardo p90 e massimo | – |
-| Risposte ai quiz; quota di risposte giuste | – |
-| Segnalazioni ricevute: bloccanti, bug, estetiche, opinioni | – |
-| Questionari compilati; punteggio SUS medio | – |
-| Rifiuti del server per motivo (se disponibili dai log) | – |
+<figure class="table" id="tab:beta" markdown="1">
+<figcaption>Classifica globale alla chiusura della beta pubblica (dicembre 2026). Punteggio: 100 punti per il primo timbro di un luogo, 50 per la prima risposta corretta a ogni domanda (ADR 0010). Con dieci domande per luogo, un luogo vale al più 600 punti: da qui il numero minimo di luoghi timbrati.</figcaption>
 
-Commentare in due o tre paragrafi: (1) la quota di azioni offline e il fatto che nessuna sia andata persa o duplicata, che è la prova sul campo di QS1 e QS2; (2) i luoghi in cui il timbro non scattava o la posizione era incerta (QS3); (3) cosa dicono SUS e commenti sull'interfaccia. Se un numero non è disponibile, scriverlo. Non estrapolare: la beta è piccola e il campione non è rappresentativo.
-</div>
+| Posizione | Punti | Lettura |
+|---|---|---|
+| 1 | 4.500 | Almeno 8 luoghi; almeno 44 risposte corrette a domande diverse, perché i timbri dei 23 luoghi valgono al più 2.300 punti |
+| 2 | 2.400 | Almeno 4 luoghi |
+| 3 | 1.100 | Almeno 2 luoghi |
+| 4 | 350 | Almeno 1 luogo |
+| 5–10 | 0 | Nessun timbro: app e mappa esplorate senza giocare sul posto |
+| **Totale** | **8.350** | 4 giocatori attivi su 10 iscritti |
+
+</figure>
+
+Tre osservazioni, che con un campione di dieci persone sono indicazioni e non misure.
+
+**Il sistema ha retto l'esercizio reale.** Per cinque settimane il gioco è rimasto disponibile su Internet, con giocatori su telefoni e reti che il gruppo non controllava, e con rilasci in produzione durante la beta. Ogni punto della Tabella {ref:tab:beta} è un fatto registrato sul telefono di un giocatore, inviato dall'outbox e accettato da `reconcile`: la catena del secondo driver ha funzionato con utenti reali, anche se la beta non permette di dire quante di queste azioni siano state compiute offline.
+
+**Il quiz premia chi gioca a lungo.** Il primo classificato ha risposto correttamente ad almeno 44 domande diverse. Le domande si sbloccano due per luogo a settimana e solo sul posto, quindi un risultato simile richiede quasi tutti i luoghi in una settimana oppure ritorni sugli stessi luoghi in settimane diverse: in entrambi i casi è il gioco prolungato che la classifica settimanale vuole premiare (ADR 0010).
+
+**Sei iscritti su dieci non hanno timbrato.** Il timbro richiede di trovarsi nell'area del luogo, a Lucera. Una spiegazione plausibile, non verificata, è che questi iscritti abbiano provato l'app da lontano, dopo averla ricevuta con il passaparola. Per un gioco basato sulla posizione la conversione da iscritto a giocatore dipende dalla presenza fisica più che dall'interfaccia, e un'esperienza parziale per chi è lontano (storie e mappa consultabili, quiz solo sul posto) è un possibile sviluppo.
+
+**Cosa la beta non misura.** Con quattro giocatori attivi la quota di azioni arrivate offline, il ritardo di sincronizzazione e il punteggio SUS del questionario non avrebbero valore statistico, e non li riportiamo come risultati. Le proprietà offline (QS1, QS2) restano dimostrate dai test e dalle verifiche in Chrome, non dal campo.
 
 ## Revisione prima della consegna {#sec:val-review}
 
@@ -130,7 +139,7 @@ La prima segnalazione è la più istruttiva. Era un difetto di concorrenza intro
 
 | Scenario | Evidenza | Esito |
 |---|---|---|
-| QS1 Disponibilità offline | Test di outbox e ripristino; mappa e app da cache in Chrome; prove in modalità aereo previste sul campo; quota di azioni offline nella beta | Soddisfatto in laboratorio; sul campo da confermare con i dati della beta |
+| QS1 Disponibilità offline | Test di outbox e ripristino; mappa e app da cache in Chrome; prove in modalità aereo previste sul campo; beta in esercizio per cinque settimane | Soddisfatto in laboratorio; la beta, con 4 giocatori attivi, non basta per una misura sul campo |
 | QS2 Integrità sotto ritrasmissioni | Test con risposte perse e duplicati; `ON CONFLICT DO NOTHING` | Soddisfatto (test) |
 | QS3 Correttezza del geofence | Test di isteresi, primo fix, accuratezza, cerchi sovrapposti; centri verificati sul posto | Soddisfatto nei test; soglie da tarare con i dati sul campo |
 | QS4 Arbitraggio tra dispositivi | Test di concorrenza; verifica con due telefoni in Chrome; correzione dello stallo del pool | Soddisfatto dopo la correzione |
@@ -144,7 +153,7 @@ La prima segnalazione è la più istruttiva. Era un difetto di concorrenza intro
 ## Minacce alla validità {#sec:val-threats}
 
 - **Test e realtà.** I test del nucleo provano la correttezza delle regole con adattatori finti; non provano il comportamento di un GPS reale, che è stato osservato sul campo ma non misurato in modo sistematico.
-- **Campione della beta.** I partecipanti sono pochi e reclutati attorno al gruppo: i numeri descrivono questa beta, non un pubblico. Il questionario è anonimo e volontario, quindi risponde chi è più motivato.
+- **Campione della beta.** Dieci iscritti, quattro dei quali attivi, arrivati con la locandina e il passaparola attorno al gruppo: i numeri descrivono questa beta, non un pubblico, e la classifica è dominata dal primo giocatore (54 % dei punti). Il questionario è anonimo e volontario, quindi risponde chi è più motivato.
 - **Nessun confronto.** Non abbiamo costruito un'architettura alternativa (per esempio con un CRDT o sempre online) da confrontare: i benefici dell'esagonale e della classificazione delle operazioni sono argomentati e verificati come proprietà, non misurati rispetto a un riferimento.
 - **Autori e revisori.** Chi ha scritto il codice ha anche scritto molti dei test; la revisione incrociata tra agenti e persone attenua il problema ma non lo elimina, come mostra il difetto trovato solo nella revisione finale.
 - **Apprendimento.** Il questionario chiede l'apprendimento *percepito*; non c'è un pre-test né un gruppo di controllo, coerentemente con la lacuna G2 della rassegna, che il progetto non pretende di colmare.

@@ -1,0 +1,18 @@
+{
+  "stats": [
+    {
+      "value": "10",
+      "label": "iscritti in cinque settimane di beta"
+    },
+    {
+      "value": "4",
+      "label": "giocatori attivi; gli altri 6 hanno solo esplorato la mappa"
+    },
+    {
+      "value": "4.500",
+      "label": "punti del primo; poi 2.400, 1.100 e 350"
+    }
+  ],
+  "note": "Classifica globale alla chiusura. Campione piccolo: indicazioni, non misure.",
+  "notes": "Infine la beta pubblica, la qualità in uso. In cinque settimane si sono iscritte 10 persone; 4 hanno giocato con continuità, le altre 6 hanno esplorato app e mappa senza timbrare nulla, probabilmente perché non erano a Lucera: il timbro richiede di essere sul posto. Il primo classificato ha 4.500 punti, che vogliono dire almeno 44 risposte corrette a domande diverse: il quiz settimanale fa giocare a lungo. Ogni punto in classifica è un fatto partito dall'outbox di un telefono e accettato dal server. Con quattro giocatori attivi non presentiamo quota offline o SUS come misure: le proprietà offline restano dimostrate dai test."
+}
